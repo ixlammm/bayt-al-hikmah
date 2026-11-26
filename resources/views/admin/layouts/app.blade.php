@@ -1,25 +1,36 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" class="dark">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="csrf-token" content="{{ csrf_token() }}">
 	<title>@yield('title', __('admin.sections.dashboard')) · {{ __('admin.brand') }}</title>
-	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ab8b64' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E">
-	<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=2">
+	<script>
+		(() => {
+			if (localStorage.getItem('kitabok-admin-theme') === 'light') {
+				document.documentElement.classList.remove('dark');
+			}
+		})();
+	</script>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E">
+	<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=3">
 	@stack('head')
 </head>
 <body>
-	<div class="shell">
-		<aside class="sidebar">
-			<div>
+	<div class="app" id="app">
+		<button type="button" class="nav-overlay" id="nav-overlay" aria-label="{{ __('admin.nav_close') }}"></button>
+
+		<aside class="sidebar" id="sidebar">
+			<div class="sidebar-brand">
 				<a class="brand" href="{{ route('admin.dashboard') }}">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
-					</svg>
-					<span>{{ __('admin.brand') }}</span>
+					<span class="brand-mark" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+						</svg>
+					</span>
+					<span class="brand-name">{{ __('admin.brand') }}</span>
 				</a>
-				<p class="brand-sub">{{ __('admin.subtitle') }}</p>
+				<span class="brand-sub">{{ __('admin.badge') }}</span>
 			</div>
 
 			<nav class="side-nav" aria-label="{{ __('admin.sections.content') }}">
@@ -45,30 +56,72 @@
 			</nav>
 
 			<div class="sidebar-foot">
-				<a class="side-link" href="{{ config('frontend.url') }}" target="_blank" rel="noopener">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-					</svg>
-					{{ __('admin.view_site') }}
-				</a>
+
+
+				<div class="user-card">
+					<span class="avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()?->name ?? 'A', 0, 1)) }}</span>
+					<div class="user-meta">
+						<span class="user-name">{{ auth()->user()?->name }}</span>
+						<span class="user-role">{{ __('admin.role') }}</span>
+					</div>
+					<form method="POST" action="{{ route('admin.logout') }}" class="user-action">
+						@csrf
+						<button type="submit" class="btn btn-ghost btn-icon" title="{{ __('admin.sign_out') }}" aria-label="{{ __('admin.sign_out') }}">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+							</svg>
+						</button>
+					</form>
+				</div>
 			</div>
 		</aside>
 
-		<main class="main">
-			<div class="main-inner">
-				<header class="topbar">
+		<div class="main">
+			<header class="topbar">
+				<button type="button" class="btn btn-icon mobile-menu-btn" id="nav-toggle" aria-label="{{ __('admin.nav_open') }}" aria-expanded="false" aria-controls="sidebar">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>
+					</svg>
+				</button>
+
+				<nav class="crumbs" aria-label="{{ __('admin.breadcrumb') }}">
+					<span class="crumb-dot" aria-hidden="true"></span>
+					<a class="crumb-link" href="{{ route('admin.dashboard') }}">{{ __('admin.brand') }}</a>
+					<span class="crumb-sep" aria-hidden="true">/</span>
+					<span class="crumb-current">@yield('title', __('admin.sections.dashboard'))</span>
+				</nav>
+
+				<div class="topbar-actions">
+					<span class="chip"><span class="dot dot-success" aria-hidden="true"></span> {{ __('admin.sections.content') }}</span>
+					<a class="btn btn-secondary btn-sm" href="{{ config('frontend.url') }}" target="_blank" rel="noopener">
+						{{ __('admin.view_site') }}
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+						</svg>
+					</a>
+					<button type="button" class="btn btn-icon theme-toggle" id="theme-toggle" aria-label="{{ __('admin.theme_toggle') }}">
+						<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+						</svg>
+						<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+						</svg>
+					</button>
+				</div>
+			</header>
+
+			<main class="content">
+				<div class="page-head">
 					<div>
-						<p class="eyebrow">@yield('eyebrow', __('admin.sections.dashboard'))</p>
-						<h1>@yield('heading', __('admin.sections.dashboard'))</h1>
+						<h1 class="page-title">@yield('heading', __('admin.sections.dashboard'))</h1>
+						@hasSection('subheading')
+							<p class="page-desc">@yield('subheading')</p>
+						@endif
 					</div>
-					<div class="user-box">
-						<span class="user-name">{{ auth()->user()?->name }}</span>
-						<form method="POST" action="{{ route('admin.logout') }}">
-							@csrf
-							<button type="submit" class="btn btn-ghost btn-sm">{{ __('admin.sign_out') }}</button>
-						</form>
-					</div>
-				</header>
+					@hasSection('actions')
+						<div class="page-actions">@yield('actions')</div>
+					@endif
+				</div>
 
 				@if (session('status'))
 					<div class="alert alert-success" role="status">{{ session('status') }}</div>
@@ -86,15 +139,35 @@
 				@endif
 
 				@yield('content')
-			</div>
-		</main>
+			</main>
+		</div>
 	</div>
 
 	<script>
-		document.addEventListener('submit', (event) => {
-			const form = event.target.closest('form[data-confirm]');
-			if (form && !confirm(form.dataset.confirm)) event.preventDefault();
-		});
+		(() => {
+			const app = document.getElementById('app');
+			const toggle = document.getElementById('nav-toggle');
+			const overlay = document.getElementById('nav-overlay');
+
+			const syncNavState = () => {
+				toggle?.setAttribute('aria-expanded', String(app?.classList.contains('nav-open') ?? false));
+			};
+
+			toggle?.addEventListener('click', () => {
+				app?.classList.toggle('nav-open');
+				syncNavState();
+			});
+
+			overlay?.addEventListener('click', () => {
+				app?.classList.remove('nav-open');
+				syncNavState();
+			});
+
+			document.getElementById('theme-toggle')?.addEventListener('click', () => {
+				const dark = document.documentElement.classList.toggle('dark');
+				localStorage.setItem('kitabok-admin-theme', dark ? 'dark' : 'light');
+			});
+		})();
 	</script>
 
 	@stack('scripts')

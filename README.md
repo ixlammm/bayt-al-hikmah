@@ -4,7 +4,10 @@ Laravel backend for the كتابك storefront. It serves the public site content
 reads and an English, left-to-right admin panel where the team edits the main navigation and the
 rotating top bar message. The content itself stays Arabic and its previews render right-to-left.
 
-The admin screens are Svelte 5 components mounted on Blade pages: a ClickUp-style tree editor built
+The admin follows the ReUI **Signal** surface: dark first with a light theme toggle, square panels held
+together by one-pixel borders, Inter, and color used only as signal. The theme choice is stored in
+`localStorage` as `kitabok-admin-theme`. Screens are Svelte 5 components mounted on Blade pages: a
+ClickUp-style tree editor built
 with [@svgrid/grid](https://svgrid.com) and drag-to-reorder from
 [@dnd-kit/svelte](https://dndkit.com/svelte), plus a Markdown editor built with
 [@vizel/svelte](https://github.com/seijikohara/vizel). Vite bundles them into `public/build`.

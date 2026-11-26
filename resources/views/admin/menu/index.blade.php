@@ -3,6 +3,7 @@
 @section('title', __('admin.menu.title'))
 @section('eyebrow', __('admin.menu.eyebrow'))
 @section('heading', __('admin.menu.title'))
+@section('subheading', __('admin.menu.subheading'))
 
 @php($assetsReady = file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
 

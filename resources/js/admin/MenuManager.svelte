@@ -126,7 +126,7 @@
 		return count;
 	});
 
-	const gridHeight = $derived(Math.min(640, Math.max(240, visibleRowCount * 34 + 48)));
+	const gridHeight = $derived(Math.min(760, Math.max(240, visibleRowCount * 44 + 48)));
 
 	onMount(load);
 
@@ -649,146 +649,179 @@
 		<div class="alert alert-error manager-error" role="alert">{error}</div>
 	{/if}
 
-	<div class="site-preview menu-preview">
-		<div class="site-preview-nav" dir="rtl">
-			{#each visibleItems as item (item.uid)}
-				<span>{item.label} {#if item.groups.length}<em>⌄</em>{/if}</span>
-			{:else}
-				<span class="muted">{t('menu.previewEmpty')}</span>
-			{/each}
-		</div>
-		<div class="site-preview-foot">{t('menu.previewHelp')}</div>
-	</div>
-
-	<div class="manager-toolbar">
-		<button type="button" class="btn btn-primary" onclick={save} disabled={saving || !dirty}>
-			{saving ? t('common.saving') : t('common.save')}
-		</button>
-		<button type="button" class="btn btn-secondary" onclick={addItem}>+ {t('menu.addItem')}</button>
-		{#if dirty}
-			<span class="manager-status">{t('common.unsaved')}</span>
-		{:else if savedAt}
-			<span class="manager-status">{t('common.saved')}</span>
-		{/if}
-		<button type="button" class="btn btn-ghost btn-sm" onclick={discard} disabled={saving || !dirty}>
-			{t('common.discard')}
-		</button>
-	</div>
-
 	<div class="menu-layout">
-		<div class="grid-shell" bind:this={gridShell}>
-			<SvGrid
-				data={rows}
-				columns={[
-					{ field: 'name', header: t('menu.name'), width: 260, editorType: 'text' },
-					{
-						id: 'kind',
-						header: t('menu.type'),
-						width: 84,
-						cell: (context) => renderSnippet(KindCell, { row: context.row.original })
-					},
-					{
-						field: 'href',
-						header: t('menu.link'),
-						width: 160,
-						editorType: 'text',
-						editable: (context) => context.row.original.kind !== 'group'
-					},
-					{
-						id: 'visible',
-						header: t('menu.visible'),
-						width: 96,
-						cell: (context) =>
-							renderSnippet(VisibleCell, { row: context.row.original, ontoggle: toggleVisible })
-					},
-					{
-						id: 'actions',
-						header: '',
-						width: 110,
-						cell: (context) =>
-							renderSnippet(ActionsCell, {
-								row: context.row.original,
-								onadd: addChild,
-								ondelete: deleteRow,
-								dragLabel: t('menu.drag')
-							})
-					}
-				] satisfies GridColumns<Row>}
-				getRowId={(row: Row) => row.id}
-				treeData={{ parentField: 'parentUid', idField: 'id', column: 'name', indentPx: 22 }}
-				{expanded}
-				onExpandedChange={(map) => (expanded = map)}
-				height={gridHeight}
-				editable
-				selectionMode="none"
-				onCellValueChange={handleCellChange}
-				onRowClick={(event) => selectRow(event.row)}
-			/>
+		<section class="panel">
+			<div class="panel-head has-border">
+				<div>
+					<h2 class="panel-title">{t('menu.structure_title')}</h2>
+					<p class="panel-desc">{t('menu.structure_desc')}</p>
+				</div>
+				<div class="panel-actions">
+					{#if dirty}
+						<span class="badge badge-warning">{t('common.unsaved')}</span>
+					{:else if savedAt}
+						<span class="badge badge-success">{t('common.saved')}</span>
+					{/if}
+					<button type="button" class="btn btn-primary btn-sm" onclick={save} disabled={saving || !dirty}>
+						{saving ? t('common.saving') : t('common.save')}
+					</button>
+					<button type="button" class="btn btn-secondary btn-sm" onclick={addItem}>+ {t('menu.addItem')}</button>
+					<button type="button" class="btn btn-ghost btn-sm" onclick={discard} disabled={saving || !dirty}>
+						{t('common.discard')}
+					</button>
+				</div>
+			</div>
 
-			{#if dropHint}
-				<div
-					class="drop-marker"
-					class:is-into={dropHint.side === 'into'}
-					style:top="{dropHint.top}px"
-					style:left="{dropHint.left}px"
-					style:width="{dropHint.width}px"
-					style:height="{dropHint.height}px"
-				></div>
-			{/if}
-		</div>
+			<div class="panel-body flush">
+				<div class="grid-shell" style:--grid-height="{gridHeight}px" bind:this={gridShell}>
+					<SvGrid
+						data={rows}
+						columns={[
+							{ field: 'name', header: t('menu.name'), width: 260, editorType: 'text' },
+							{
+								id: 'kind',
+								header: t('menu.type'),
+								width: 84,
+								cell: (context) => renderSnippet(KindCell, { row: context.row.original })
+							},
+							{
+								field: 'href',
+								header: t('menu.link'),
+								width: 160,
+								editorType: 'text',
+								editable: (context) => context.row.original.kind !== 'group'
+							},
+							{
+								id: 'visible',
+								header: t('menu.visible'),
+								width: 96,
+								cell: (context) =>
+									renderSnippet(VisibleCell, { row: context.row.original, ontoggle: toggleVisible })
+							},
+							{
+								id: 'actions',
+								header: '',
+								width: 110,
+								cell: (context) =>
+									renderSnippet(ActionsCell, {
+										row: context.row.original,
+										onadd: addChild,
+										ondelete: deleteRow,
+										dragLabel: t('menu.drag')
+									})
+							}
+						] satisfies GridColumns<Row>}
+						getRowId={(row: Row) => row.id}
+						treeData={{ parentField: 'parentUid', idField: 'id', column: 'name', indentPx: 22 }}
+						{expanded}
+						onExpandedChange={(map) => (expanded = map)}
+						rowHeight={44}
+						editable
+						selectionMode="none"
+						onCellValueChange={handleCellChange}
+						onRowClick={(event) => selectRow(event.row)}
+					/>
 
-		<aside class="manager-card inspector">
-			<h2>{t('menu.inspector')} <span class="muted">({t('common.optional')})</span></h2>
+					{#if dropHint}
+						<div
+							class="drop-marker"
+							class:is-into={dropHint.side === 'into'}
+							style:top="{dropHint.top}px"
+							style:left="{dropHint.left}px"
+							style:width="{dropHint.width}px"
+							style:height="{dropHint.height}px"
+						></div>
+					{/if}
+				</div>
+			</div>
 
-			{#if selectedItem}
-				<p class="muted">{t('menu.inspectorHelp')}</p>
-				<label class="field">
-					<span class="field-label">{t('menu.promoTitle')}</span>
-					<input
-						class="input"
-						type="text"
-						maxlength="150"
-						dir="auto"
-						value={selectedItem.promo.title}
-						oninput={(event) => updatePromo('title', event.currentTarget.value)}
-					/>
-				</label>
-				<label class="field">
-					<span class="field-label">{t('menu.promoText')}</span>
-					<input
-						class="input"
-						type="text"
-						maxlength="255"
-						dir="auto"
-						value={selectedItem.promo.text}
-						oninput={(event) => updatePromo('text', event.currentTarget.value)}
-					/>
-				</label>
-				<label class="field">
-					<span class="field-label">{t('menu.promoCta')}</span>
-					<input
-						class="input"
-						type="text"
-						maxlength="100"
-						dir="auto"
-						value={selectedItem.promo.cta}
-						oninput={(event) => updatePromo('cta', event.currentTarget.value)}
-					/>
-				</label>
-				<label class="field">
-					<span class="field-label">{t('menu.promoHref')}</span>
-					<input
-						class="input"
-						type="text"
-						maxlength="255"
-						dir="ltr"
-						value={selectedItem.promo.href}
-						oninput={(event) => updatePromo('href', event.currentTarget.value)}
-					/>
-				</label>
-			{:else}
-				<p class="inspector-empty">{t('menu.inspectorEmpty')}</p>
-			{/if}
+			<div class="panel-foot">
+				<span>{t('menu.foot_meta', { visible: visibleItems.length, count: items.length })}</span>
+				<span>{t('menu.foot_note')}</span>
+			</div>
+		</section>
+
+		<aside class="menu-rail">
+			<section class="panel">
+				<div class="panel-head has-border">
+					<div>
+						<h2 class="panel-title">{t('menu.preview_panel_title')}</h2>
+						<p class="panel-desc">{t('menu.previewHelp')}</p>
+					</div>
+				</div>
+				<div class="panel-body">
+					<div class="site-preview">
+						<div class="site-preview-nav" dir="rtl">
+							{#each visibleItems as item (item.uid)}
+								<span>{item.label} {#if item.groups.length}<em>⌄</em>{/if}</span>
+							{:else}
+								<span class="muted">{t('menu.previewEmpty')}</span>
+							{/each}
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="panel">
+				<div class="panel-head has-border">
+					<div>
+						<h2 class="panel-title">{t('menu.inspector')} <span class="muted">({t('common.optional')})</span></h2>
+						<p class="panel-desc">{t('menu.inspectorHelp')}</p>
+					</div>
+				</div>
+				<div class="panel-body">
+					{#if selectedItem}
+						<div class="form-stack">
+							<label class="field">
+								<span class="field-label">{t('menu.promoTitle')}</span>
+								<input
+									class="input"
+									type="text"
+									maxlength="150"
+									dir="auto"
+									value={selectedItem.promo.title}
+									oninput={(event) => updatePromo('title', event.currentTarget.value)}
+								/>
+							</label>
+							<label class="field">
+								<span class="field-label">{t('menu.promoText')}</span>
+								<input
+									class="input"
+									type="text"
+									maxlength="255"
+									dir="auto"
+									value={selectedItem.promo.text}
+									oninput={(event) => updatePromo('text', event.currentTarget.value)}
+								/>
+							</label>
+							<label class="field">
+								<span class="field-label">{t('menu.promoCta')}</span>
+								<input
+									class="input"
+									type="text"
+									maxlength="100"
+									dir="auto"
+									value={selectedItem.promo.cta}
+									oninput={(event) => updatePromo('cta', event.currentTarget.value)}
+								/>
+							</label>
+							<label class="field">
+								<span class="field-label">{t('menu.promoHref')}</span>
+								<input
+									class="input"
+									type="text"
+									maxlength="255"
+									dir="ltr"
+									value={selectedItem.promo.href}
+									oninput={(event) => updatePromo('href', event.currentTarget.value)}
+								/>
+							</label>
+						</div>
+					{:else}
+						<p class="muted">{t('menu.inspectorEmpty')}</p>
+					{/if}
+				</div>
+			</section>
 		</aside>
 	</div>
 {/if}

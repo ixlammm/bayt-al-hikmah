@@ -58,7 +58,7 @@ class AdminAuthenticationTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get('/admin')
             ->assertOk()
-            ->assertSee('<html lang="en" dir="ltr">', false)
+            ->assertSee('<html lang="en" dir="ltr" class="dark">', false)
             ->assertSee('Main menu')
             ->assertSee('Top bar')
             ->assertSee('Sign out');

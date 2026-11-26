@@ -23,6 +23,7 @@
 	let error = $state<string | null>(null);
 
 	const selected = $derived(messages.find((message) => message.uid === selectedUid) ?? null);
+	const activeCount = $derived(messages.filter((message) => message.is_active).length);
 	const previewHtml = $derived(selected ? inlinePreview(selected.markdown) : '');
 
 	onMount(load);
@@ -170,99 +171,129 @@
 		<div class="alert alert-error manager-error" role="alert">{error}</div>
 	{/if}
 
-	<div class="manager-toolbar">
-		<button type="button" class="btn btn-primary" onclick={save} disabled={saving || !dirty}>
-			{saving ? t('common.saving') : t('common.save')}
-		</button>
-		<button type="button" class="btn btn-secondary" onclick={addMessage}>+ {t('topbar.add')}</button>
-		{#if dirty}
-			<span class="manager-status">{t('common.unsaved')}</span>
-		{:else if savedAt}
-			<span class="manager-status">{t('common.saved')}</span>
-		{/if}
-		<button type="button" class="btn btn-ghost btn-sm" onclick={discard} disabled={saving || !dirty}>
-			{t('common.discard')}
-		</button>
-	</div>
-
 	<div class="topbar-layout">
-		<aside class="manager-card">
-			<h2>{t('topbar.title')}</h2>
-			<p class="muted">{t('topbar.listHelp')}</p>
+		<section class="panel">
+			<div class="panel-head has-border">
+				<div>
+					<h2 class="panel-title">{t('topbar.list_title_short')}</h2>
+					<p class="panel-desc">{t('topbar.listHelp')}</p>
+				</div>
+				<div class="panel-actions">
+					<button type="button" class="btn btn-secondary btn-sm" onclick={addMessage}>+ {t('topbar.add')}</button>
+				</div>
+			</div>
 
-			<ul class="message-list">
-				{#each messages as message, index (message.uid)}
-					<li>
-						<div
-							class="message-row"
-							class:is-selected={message.uid === selectedUid}
-							role="button"
-							tabindex="0"
-							onclick={() => selectMessage(message)}
-							onkeydown={(event) => {
-								if (event.key === 'Enter' || event.key === ' ') {
-									event.preventDefault();
-									selectMessage(message);
-								}
-							}}
-						>
-							<div class="message-row-main">
-								<div class="message-row-text" dir="auto">
-									{plainPreview(message.markdown) || t('topbar.untitled')}
+			<div class="panel-body flush">
+				<ul class="message-list">
+					{#each messages as message, index (message.uid)}
+						<li>
+							<div
+								class="message-row"
+								class:is-selected={message.uid === selectedUid}
+								role="button"
+								tabindex="0"
+								onclick={() => selectMessage(message)}
+								onkeydown={(event) => {
+									if (event.key === 'Enter' || event.key === ' ') {
+										event.preventDefault();
+										selectMessage(message);
+									}
+								}}
+							>
+								<div class="message-row-main">
+									<div class="message-row-text" dir="auto">
+										{plainPreview(message.markdown) || t('topbar.untitled')}
+									</div>
+									<div class="message-row-meta">
+										<span class="badge" class:badge-success={message.is_active} class:badge-muted={!message.is_active}>
+											{message.is_active ? t('topbar.active') : t('topbar.inactive')}
+										</span>
+										<span>#{index + 1}</span>
+									</div>
 								</div>
-								<div class="message-row-meta">
-									<span class="badge" class:badge-muted={!message.is_active}>
-										{message.is_active ? t('topbar.active') : t('topbar.inactive')}
-									</span>
-									<span>#{index + 1}</span>
+								<div class="message-row-tools" onclick={(event) => event.stopPropagation()}>
+									<button type="button" title={t('common.moveUp')} onclick={() => moveMessage(message, -1)}>↑</button>
+									<button type="button" title={t('common.moveDown')} onclick={() => moveMessage(message, 1)}>↓</button>
+									<button
+										type="button"
+										class="danger"
+										title={t('common.delete')}
+										onclick={() => removeMessage(message)}
+									>
+										✕
+									</button>
 								</div>
 							</div>
-							<div class="message-row-tools" onclick={(event) => event.stopPropagation()}>
-								<button type="button" title={t('common.moveUp')} onclick={() => moveMessage(message, -1)}>↑</button>
-								<button type="button" title={t('common.moveDown')} onclick={() => moveMessage(message, 1)}>↓</button>
-								<button
-									type="button"
-									class="danger"
-									title={t('common.delete')}
-									onclick={() => removeMessage(message)}
-								>
-									✕
-								</button>
-							</div>
-						</div>
-					</li>
-				{:else}
-					<li class="empty-state">{t('topbar.empty')}</li>
-				{/each}
-			</ul>
-		</aside>
+						</li>
+					{:else}
+						<li class="empty-state">{t('topbar.empty')}</li>
+					{/each}
+				</ul>
+			</div>
 
-		<div>
+			<div class="panel-foot">
+				<span>{t('topbar.active_count', { active: activeCount, total: messages.length })}</span>
+			</div>
+		</section>
+
+		<div class="message-main">
 			{#if selected}
-				<div class="manager-card message-editor-card">
-					<div class="message-options" style="margin: 0 0 12px">
-						<label class="checkbox">
-							<input
-								type="checkbox"
-								checked={selected.is_active}
-								onchange={() => toggleActive(selected)}
-							/>
-							{t('topbar.showOnSite')}
-						</label>
-						<span class="muted">{t('topbar.formatHint')}</span>
+				<section class="panel">
+					<div class="panel-head has-border">
+						<div>
+							<h2 class="panel-title">{t('topbar.editor_title')}</h2>
+							<p class="panel-desc">{t('topbar.editor_desc')}</p>
+						</div>
+						<div class="panel-actions">
+							{#if dirty}
+								<span class="badge badge-warning">{t('common.unsaved')}</span>
+							{:else if savedAt}
+								<span class="badge badge-success">{t('common.saved')}</span>
+							{/if}
+							<button type="button" class="btn btn-primary btn-sm" onclick={save} disabled={saving || !dirty}>
+								{saving ? t('common.saving') : t('common.save')}
+							</button>
+							<button type="button" class="btn btn-ghost btn-sm" onclick={discard} disabled={saving || !dirty}>
+								{t('common.discard')}
+							</button>
+						</div>
 					</div>
 
-					{#key selected.uid}
-						<MessageEditor
-							initial={selected.markdown}
-							placeholder={t('topbar.placeholder')}
-							onchange={updateMarkdown}
-						/>
-					{/key}
+					<div class="panel-body pt">
+						<div class="message-options">
+							<label class="checkbox">
+								<input
+									type="checkbox"
+									checked={selected.is_active}
+									onchange={() => toggleActive(selected)}
+								/>
+								{t('topbar.showOnSite')}
+							</label>
+							<span class="muted">{t('topbar.formatHint')}</span>
+						</div>
 
-					<div class="message-preview">
-						<p class="message-preview-label">{t('topbar.preview')}</p>
-						<div class="site-preview">
+						{#key selected.uid}
+							<MessageEditor
+								initial={selected.markdown}
+								placeholder={t('topbar.placeholder')}
+								onchange={updateMarkdown}
+							/>
+						{/key}
+					</div>
+
+					<div class="panel-foot">
+						<span>{t('topbar.foot_note')}</span>
+					</div>
+				</section>
+
+				<section class="panel">
+					<div class="panel-head has-border">
+						<div>
+							<h2 class="panel-title">{t('topbar.preview')}</h2>
+						</div>
+					</div>
+					<div class="panel-body flush">
+						<div class="site-preview" style="border: 0">
 							<div class="site-preview-bar" dir="rtl">
 								{#if previewHtml}
 									{@html previewHtml}
@@ -272,9 +303,9 @@
 							</div>
 						</div>
 					</div>
-				</div>
+				</section>
 			{:else}
-				<div class="manager-card empty-state">{t('topbar.select')}</div>
+				<div class="panel empty-state">{t('topbar.select')}</div>
 			{/if}
 		</div>
 	</div>

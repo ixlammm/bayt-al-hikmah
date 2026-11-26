@@ -7,7 +7,8 @@ Laravel backend for the كتابك storefront: a small CMS and a public content 
 - Laravel 13 (PHP 8.4) with Blade views — no Node build step
 - PostgreSQL
 - Session auth for a single admin account
-- Server-rendered English/LTR admin shell (Blade) with Svelte 5 screens mounted on it
+- Server-rendered English/LTR admin shell (Blade) with Svelte 5 screens mounted on it, styled as a
+  ReUI Signal workspace: dark first, light via `html.dark`, square borders, Inter, 8px panel gaps
 - Admin bundle: `resources/js/admin/` (Svelte 5 + Vite). The menu editor uses `@svgrid/grid`
   (`treeData` over a flat `parentUid` list) with `@dnd-kit/svelte` handles and row droppables; the top
   bar editor uses `@vizel/svelte` and stores Markdown. Output goes to `public/build` and is included
