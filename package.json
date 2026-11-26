@@ -1,0 +1,37 @@
+{
+	"name": "kitabok-app",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "bun --bun vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"start": "node build",
+		"dev:tailscale": "concurrently -k \"bun run dev\" \"wait-on tcp:5173 && tailscale serve --http=5173 5173\""
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-node": "^6.0.5",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@tailwindcss/vite": "^4.3.5",
+		"concurrently": "^10.0.7",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"wait-on": "^9.5.1"
+	},
+	"dependencies": {
+		"@lucide/svelte": "^1.80.0",
+		"bits-ui": "^2.22.0"
+	}
+}

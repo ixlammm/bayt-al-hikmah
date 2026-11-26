@@ -1,0 +1,147 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import Pause from '@lucide/svelte/icons/pause';
+	import Play from '@lucide/svelte/icons/play';
+	import { heroSlides } from '#lib/data/home';
+
+	let index = $state(0);
+	let paused = $state(false);
+
+	onMount(() => {
+		const timer = setInterval(() => {
+			if (!paused) index = (index + 1) % heroSlides.length;
+		}, 7000);
+		return () => clearInterval(timer);
+	});
+
+	const themes = {
+		sage: {
+			bg: 'linear-gradient(120deg,#f8fbf2 0%,#eef4e3 45%,#d9e7c7 100%)',
+			text: 'text-[#2e4728]',
+			sub: 'text-[#41593a]',
+			eyebrow: 'text-[#6b8a4b]',
+			button: 'bg-[#3f5f35] text-white hover:bg-[#334d2a]',
+			shelf: '#b7cba2',
+			glow: 'rgba(255,255,255,0.55)',
+			accent: '#a8c389'
+		},
+		festive: {
+			bg: 'linear-gradient(120deg,#0e352e 0%,#14453a 55%,#0a2b25 100%)',
+			text: 'text-[#fbf2dc]',
+			sub: 'text-[#e8dcc0]',
+			eyebrow: 'text-[#e7c777]',
+			button: 'bg-[#e9c46a] text-[#123c34] hover:bg-[#f0d48c]',
+			shelf: '#e9c46a',
+			glow: 'rgba(255,214,138,0.18)',
+			accent: '#e9c46a'
+		},
+		winter: {
+			bg: 'linear-gradient(120deg,#f4fafe 0%,#e3f1f8 50%,#cfe6f1 100%)',
+			text: 'text-[#26526a]',
+			sub: 'text-[#356a85]',
+			eyebrow: 'text-[#5e8fa6]',
+			button: 'bg-sale text-white hover:bg-[#c81f4b]',
+			shelf: '#a9cddd',
+			glow: 'rgba(255,255,255,0.65)',
+			accent: '#8ec1d8'
+		}
+	} as const;
+
+	const turns = ['-6deg', '3deg', '-3deg', '6deg'];
+</script>
+
+<div class="w-full lg:px-6 lg:py-2">
+	<div class="overflow-hidden lg:rounded-xl" aria-roledescription="carousel" aria-label="عروض مميزة">
+		<div class="flex transition-transform duration-500 ease-out" style="transform: translate3d({index * 100}%, 0, 0);">
+			{#each heroSlides as slide, i}
+				{@const theme = themes[slide.theme]}
+				<div class="min-w-0 flex-[0_0_100%]" aria-hidden={i !== index}>
+					<a
+						href="#"
+						class="relative block h-[230px] overflow-hidden sm:h-[300px] lg:h-[358px]"
+						style="background: {theme.bg}"
+						tabindex={i === index ? 0 : -1}
+						aria-label={slide.title}
+					>
+						<div
+							class="pointer-events-none absolute -start-24 -top-24 h-72 w-72 rounded-full blur-2xl"
+							style="background: {theme.glow}"
+						></div>
+						<div
+							class="pointer-events-none absolute -end-20 -bottom-24 h-64 w-64 rounded-full opacity-30 blur-xl sm:h-80 sm:w-80"
+							style="background: {theme.accent}"
+						></div>
+
+						<div class="relative z-10 flex h-full items-center">
+							<div
+								class="flex h-full w-full flex-col items-center justify-center px-7 text-center sm:px-12 lg:w-[56%] lg:items-start lg:px-14 lg:text-start xl:ps-20"
+							>
+								<p class="mb-2 text-[11px] font-bold {theme.eyebrow} sm:text-xs">{slide.eyebrow}</p>
+								<h2 class="text-3xl leading-tight font-bold {theme.text} sm:text-4xl lg:text-[44px]">
+									{slide.title}
+								</h2>
+								<p class="mt-3 max-w-md text-sm leading-relaxed {theme.sub} sm:text-base lg:text-lg">
+									{slide.subtitle}
+								</p>
+								<span
+									class="mt-5 inline-flex w-fit items-center rounded-full px-6 py-2.5 text-sm font-bold shadow-sm transition-colors {theme.button}"
+								>
+									{slide.cta}
+								</span>
+								{#if slide.note}
+									<p class="mt-3 text-[11px] font-semibold {theme.sub} opacity-80 sm:text-xs">{slide.note}</p>
+								{/if}
+							</div>
+
+							<div class="relative hidden h-full flex-1 items-center justify-center lg:flex">
+								<div
+									class="absolute bottom-[19%] h-2.5 w-[86%] rounded-full opacity-70"
+									style="background: {theme.shelf}"
+								></div>
+								<div class="relative flex items-end justify-center pb-2">
+									{#each slide.books as book, bi}
+										<img
+											src={book.image}
+											alt="غلاف كتاب {book.title}"
+											loading={i === 0 ? 'eager' : 'lazy'}
+											class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
+											style="transform: rotate({turns[bi]}); z-index: {4 - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
+										/>
+									{/each}
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+			{/each}
+		</div>
+	</div>
+
+	<div class="flex items-center justify-center gap-3 pt-4 pb-4">
+		<div class="flex items-center gap-2">
+			{#each heroSlides as _, i}
+				<button
+					type="button"
+					aria-label="انتقل إلى الشريحة {i + 1}"
+					aria-current={i === index}
+					class="h-[10px] w-[10px] rounded-full transition-colors lg:h-[14px] lg:w-[14px] {i === index
+						? 'bg-primary'
+						: 'bg-primary-soft hover:bg-[#e8dccb]'}"
+					onclick={() => (index = i)}
+				></button>
+			{/each}
+		</div>
+		<button
+			type="button"
+			aria-label={paused ? 'تشغيل العرض' : 'إيقاف العرض مؤقتاً'}
+			class="flex h-4 w-4 items-center justify-center text-primary transition-opacity hover:opacity-80"
+			onclick={() => (paused = !paused)}
+		>
+			{#if paused}
+				<Play class="h-[14px] w-[14px] fill-current" strokeWidth={0} />
+			{:else}
+				<Pause class="h-[14px] w-[14px] fill-current" strokeWidth={0} />
+			{/if}
+		</button>
+	</div>
+</div>
