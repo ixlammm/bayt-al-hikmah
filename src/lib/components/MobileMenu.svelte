@@ -7,8 +7,10 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Store from '@lucide/svelte/icons/store';
-	import { navItems } from '#lib/data/nav';
+	import type { NavItem } from '#lib/types/site';
 	import SearchBar from './SearchBar.svelte';
+
+	let { items }: { items: NavItem[] } = $props();
 
 	let open = $state(false);
 </script>
@@ -41,7 +43,7 @@
 
 				<nav class="flex-1 px-4" aria-label="قائمة الجوال">
 					<ul class="mt-0.5 flex flex-col divide-y-[0.5px] divide-[#faf6ef]">
-						{#each navItems as item}
+						{#each items as item}
 							<li>
 								{#if item.groups?.length}
 									<Accordion.Root type="single" class="group/l1">

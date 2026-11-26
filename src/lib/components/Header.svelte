@@ -8,6 +8,9 @@
 	import NavMenu from './NavMenu.svelte';
 	import MobileMenu from './MobileMenu.svelte';
 	import MissionDialog from './MissionDialog.svelte';
+	import type { NavItem } from '#lib/types/site';
+
+	let { navItems }: { navItems: NavItem[] } = $props();
 </script>
 
 <header class="sticky top-0 z-30 border-b border-gray-200 bg-white font-sans">
@@ -46,7 +49,7 @@
 						<a href="#" class="relative flex shrink-0 items-center" aria-label="السلة">
 							<ShoppingCart class="h-6 w-6 text-[#333]" strokeWidth={2} />
 						</a>
-						<MobileMenu />
+						<MobileMenu items={navItems} />
 					</div>
 				</div>
 			</div>
@@ -56,7 +59,7 @@
 			</div>
 
 			<div class="hidden h-12 items-center justify-center xl:flex">
-				<NavMenu />
+				<NavMenu items={navItems} />
 			</div>
 		</nav>
 		<MissionDialog />

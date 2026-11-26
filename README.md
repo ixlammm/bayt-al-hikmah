@@ -26,8 +26,14 @@ replaced without touching the layout.
 
 ```bash
 bun install
-bun run dev        # http://localhost:5173
+cp .env.example .env   # API_URL points at the Laravel backend
+bun run dev            # http://localhost:5173
 ```
+
+The top bar and main navigation come from the Laravel admin panel (`GET /api/site`). Start the backend
+from `../api` with `./bin/serve`; the admin panel is at <http://localhost:8000/admin>. If the API is
+unreachable the storefront falls back to the content in `src/lib/data/nav.ts` and
+`src/lib/data/site.ts`, so the frontend still renders on its own.
 
 To expose the dev server on your tailnet (prints the `http://<machine>.<tailnet>.ts.net:5173` URL):
 
@@ -39,15 +45,15 @@ Production:
 
 ```bash
 bun run build
-node build         # PORT=3000 by default
+API_URL=https://api.example.com node build   # PORT=3000 by default
 ```
 
 `bun run check` runs `svelte-check` with zero errors/warnings.
 
 ## What is implemented
 
-- Rotating top banner, sticky header with search, bookstore/sign-in/cart actions
-- Desktop mega-menu navigation (Bits UI `NavigationMenu`) with all top-level departments
+- Rotating top banner and desktop mega-menu fed by the Laravel CMS, with local fallback content
+- Sticky header with search, bookstore/sign-in/cart actions
 - Full-screen mobile menu (Bits UI `Dialog` + `Accordion`)
 - Autoplaying hero carousel with dots and pause control
 - Featured list cards, sponsored slots, a seller call-to-action banner, and horizontally scrollable
@@ -55,4 +61,4 @@ node build         # PORT=3000 by default
 - Mission dialog (Bits UI `Dialog`), footer with expandable link columns, newsletter, placeholder
   badges and cookie consent bar
 
-All links are placeholders (`#`) because this phase is frontend only.
+Links are placeholders (`#`) because this phase has no catalogue yet.

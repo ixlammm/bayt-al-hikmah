@@ -1,15 +1,13 @@
-export type NavLink = { label: string; href: string };
-export type NavGroup = { title?: string; links: NavLink[] };
+import type { NavItem } from '#lib/types/site';
 
-export type NavItem = {
-	label: string;
-	href: string;
-	groups?: NavGroup[];
-	promo?: { title: string; text: string; cta: string; href: string };
-};
+export type { NavGroup, NavItem, NavLink, NavPromo } from '#lib/types/site';
 
-const link = (label: string): NavLink => ({ label, href: '#' });
+const link = (label: string) => ({ label, href: '#' });
 
+/**
+ * Fallback content used when the Laravel API is unreachable (for example when
+ * only the frontend is running). The live content is managed in the admin panel.
+ */
 export const navItems: NavItem[] = [
 	{
 		label: 'القرآن وعلومه',

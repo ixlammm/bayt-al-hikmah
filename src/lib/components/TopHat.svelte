@@ -1,27 +1,31 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	const slides = [
-		{ html: '<strong>خصم 15%</strong> على <a href="#" class="underline">مختارات طلاب العلم</a> هذا الأسبوع' },
-		{ html: '<a href="#" class="underline">للبائعين</a>: <strong>افتح متجرك</strong> اليوم على كتابك' }
-	];
+	let { messages }: { messages: string[] } = $props();
 
-	let index = $state(1);
+	let index = $state(0);
 
 	onMount(() => {
-		const timer = setInterval(() => (index = (index + 1) % slides.length), 6000);
+		if (messages.length < 2) return;
+
+		const timer = setInterval(() => (index = (index + 1) % messages.length), 6000);
 		return () => clearInterval(timer);
 	});
 </script>
 
-<div class="grid overflow-hidden text-center text-sm" style="background-color: #FAF8F0; color: #333333;">
-	{#each slides as slide, i}
-		<div
-			class="flex items-center justify-center px-4 py-2 transition-transform duration-500 ease-in-out [grid-area:1/1]"
-			class:-translate-y-full={i !== index}
-			aria-hidden={i !== index}
-		>
-			<div>{@html slide.html}</div>
-		</div>
-	{/each}
-</div>
+{#if messages.length > 0}
+	<div
+		class="grid overflow-hidden text-center text-sm [&_a]:underline [&_a]:underline-offset-4"
+		style="background-color: #FAF8F0; color: #333333;"
+	>
+		{#each messages as message, i (i)}
+			<div
+				class="flex items-center justify-center px-4 py-2 transition-transform duration-500 ease-in-out [grid-area:1/1]"
+				class:-translate-y-full={i !== index}
+				aria-hidden={i !== index}
+			>
+				<div>{@html message}</div>
+			</div>
+		{/each}
+	</div>
+{/if}
