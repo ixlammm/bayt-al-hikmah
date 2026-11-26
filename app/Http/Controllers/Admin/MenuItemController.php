@@ -28,7 +28,7 @@ class MenuItemController extends Controller
             'groups' => collect(),
             'action' => route('admin.menu.store'),
             'method' => 'POST',
-            'title' => 'عنصر قائمة جديد',
+            'title' => __('admin.menu.create_title'),
         ]);
     }
 
@@ -49,7 +49,7 @@ class MenuItemController extends Controller
 
         return redirect()
             ->route('admin.menu.index')
-            ->with('status', 'تمت إضافة «'.$item->label.'» إلى القائمة.');
+            ->with('status', __('admin.flash.menu_created', ['label' => $item->label]));
     }
 
     public function edit(NavItem $menuItem): View
@@ -61,7 +61,7 @@ class MenuItemController extends Controller
             'groups' => $menuItem->groups,
             'action' => route('admin.menu.update', $menuItem),
             'method' => 'PUT',
-            'title' => 'تعديل «'.$menuItem->label.'»',
+            'title' => __('admin.menu.edit_title', ['label' => $menuItem->label]),
         ]);
     }
 
@@ -76,7 +76,7 @@ class MenuItemController extends Controller
 
         return redirect()
             ->route('admin.menu.index')
-            ->with('status', 'تم حفظ تعديلات «'.$menuItem->label.'».');
+            ->with('status', __('admin.flash.menu_updated', ['label' => $menuItem->label]));
     }
 
     public function destroy(NavItem $menuItem): RedirectResponse
@@ -86,7 +86,7 @@ class MenuItemController extends Controller
 
         return redirect()
             ->route('admin.menu.index')
-            ->with('status', 'تم حذف «'.$label.'» من القائمة.');
+            ->with('status', __('admin.flash.menu_deleted', ['label' => $label]));
     }
 
     public function move(Request $request, NavItem $menuItem, string $direction): RedirectResponse

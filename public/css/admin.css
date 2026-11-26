@@ -33,7 +33,9 @@
 	--radius: 14px;
 	--radius-sm: 9px;
 	--shadow: 0 10px 30px rgba(44, 41, 59, 0.06);
-	--font: 'Droid Arabic Kufi', ui-sans-serif, system-ui, sans-serif;
+	--font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+		sans-serif;
+	--font-arabic: 'Droid Arabic Kufi', ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
@@ -50,7 +52,8 @@ body {
 	color: var(--text);
 	font-family: var(--font);
 	font-size: 14px;
-	line-height: 1.75;
+	line-height: 1.65;
+	-webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -306,6 +309,7 @@ code {
 .panel-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+	align-items: start;
 	gap: 22px;
 }
 
@@ -526,6 +530,7 @@ code {
 
 .preview-text {
 	line-height: 1.9;
+	font-family: var(--font-arabic);
 }
 
 .preview-text strong {
@@ -771,6 +776,8 @@ code {
 	border-radius: var(--radius-sm);
 	overflow: hidden;
 	background: #fff;
+	font-family: var(--font-arabic);
+	line-height: 1.9;
 }
 
 .site-preview-bar {

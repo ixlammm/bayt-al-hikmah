@@ -27,7 +27,7 @@ class TopBarMessageController extends Controller
             'message' => new TopBarMessage(['is_active' => true]),
             'action' => route('admin.topbar.store'),
             'method' => 'POST',
-            'title' => 'رسالة جديدة',
+            'title' => __('admin.topbar.create_title'),
         ]);
     }
 
@@ -43,7 +43,7 @@ class TopBarMessageController extends Controller
 
         return redirect()
             ->route('admin.topbar.index')
-            ->with('status', 'تمت إضافة الرسالة إلى الشريط العلوي.');
+            ->with('status', __('admin.flash.topbar_created'));
     }
 
     public function edit(TopBarMessage $message): View
@@ -52,7 +52,7 @@ class TopBarMessageController extends Controller
             'message' => $message,
             'action' => route('admin.topbar.update', $message),
             'method' => 'PUT',
-            'title' => 'تعديل الرسالة',
+            'title' => __('admin.topbar.edit_title'),
         ]);
     }
 
@@ -67,7 +67,7 @@ class TopBarMessageController extends Controller
 
         return redirect()
             ->route('admin.topbar.index')
-            ->with('status', 'تم حفظ الرسالة.');
+            ->with('status', __('admin.flash.topbar_updated'));
     }
 
     public function destroy(TopBarMessage $message): RedirectResponse
@@ -76,7 +76,7 @@ class TopBarMessageController extends Controller
 
         return redirect()
             ->route('admin.topbar.index')
-            ->with('status', 'تم حذف الرسالة.');
+            ->with('status', __('admin.flash.topbar_deleted'));
     }
 
     public function move(Request $request, TopBarMessage $message, string $direction): RedirectResponse
@@ -119,7 +119,7 @@ class TopBarMessageController extends Controller
 
         if ($content === '') {
             throw ValidationException::withMessages([
-                'content' => 'اكتب نص الرسالة أولًا.',
+                'content' => __('admin.topbar.content_required'),
             ]);
         }
 

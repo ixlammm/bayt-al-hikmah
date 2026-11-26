@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['email' => env('ADMIN_EMAIL', 'admin@kitabok.test')],
             [
-                'name' => env('ADMIN_NAME', 'مدير الموقع'),
+                'name' => env('ADMIN_NAME', 'Site Admin'),
                 'password' => env('ADMIN_PASSWORD', 'password'),
             ]
         );

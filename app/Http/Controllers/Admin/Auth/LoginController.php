@@ -25,7 +25,7 @@ class LoginController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+                'email' => __('admin.auth.invalid'),
             ]);
         }
 

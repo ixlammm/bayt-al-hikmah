@@ -1,30 +1,30 @@
 @extends('admin.layouts.app')
 
-@section('title', 'لوحة التحكم')
-@section('eyebrow', 'نظرة عامة')
-@section('heading', 'لوحة التحكم')
+@section('title', __('admin.dashboard.title'))
+@section('eyebrow', __('admin.dashboard.eyebrow'))
+@section('heading', __('admin.dashboard.title'))
 
 @section('content')
 	<div class="stat-grid">
 		<div class="stat">
-			<p class="stat-label">عناصر القائمة الرئيسية</p>
+			<p class="stat-label">{{ __('admin.dashboard.stats.menu_items') }}</p>
 			<p class="stat-value">{{ $navItemCount }}</p>
-			<p class="stat-hint">تظهر في الشريط أعلى الموقع</p>
+			<p class="stat-hint">{{ __('admin.dashboard.stats.menu_items_hint') }}</p>
 		</div>
 		<div class="stat">
-			<p class="stat-label">عناصر مخفية</p>
+			<p class="stat-label">{{ __('admin.dashboard.stats.hidden_items') }}</p>
 			<p class="stat-value">{{ $hiddenItemCount }}</p>
-			<p class="stat-hint">محفوظة لكنها غير ظاهرة للزوار</p>
+			<p class="stat-hint">{{ __('admin.dashboard.stats.hidden_items_hint') }}</p>
 		</div>
 		<div class="stat">
-			<p class="stat-label">رسائل الشريط العلوي</p>
+			<p class="stat-label">{{ __('admin.dashboard.stats.topbar_messages') }}</p>
 			<p class="stat-value">{{ $topBarMessageCount }}</p>
-			<p class="stat-hint">تتبدّل تلقائيًا كل ٦ ثوانٍ</p>
+			<p class="stat-hint">{{ __('admin.dashboard.stats.topbar_messages_hint') }}</p>
 		</div>
 		<div class="stat">
-			<p class="stat-label">رسائل نشطة</p>
+			<p class="stat-label">{{ __('admin.dashboard.stats.active_messages') }}</p>
 			<p class="stat-value">{{ $activeMessageCount }}</p>
-			<p class="stat-hint">المعروضة حاليًا على الموقع</p>
+			<p class="stat-hint">{{ __('admin.dashboard.stats.active_messages_hint') }}</p>
 		</div>
 	</div>
 
@@ -32,23 +32,23 @@
 		<section class="card">
 			<div class="card-head">
 				<div>
-					<h2>الشريط العلوي</h2>
-					<p class="muted">الرسائل التي تظهر أعلى الصفحة قبل الترويسة.</p>
+					<h2>{{ __('admin.dashboard.top_bar') }}</h2>
+					<p class="muted">{{ __('admin.dashboard.top_bar_help') }}</p>
 				</div>
-				<a class="btn btn-secondary btn-sm" href="{{ route('admin.topbar.index') }}">إدارة</a>
+				<a class="btn btn-secondary btn-sm" href="{{ route('admin.topbar.index') }}">{{ __('admin.common.manage') }}</a>
 			</div>
 			<div class="card-body">
 				<div class="site-preview">
-					<div class="site-preview-bar">
+					<div class="site-preview-bar" dir="rtl">
 						@if ($firstMessage)
 							{!! $firstMessage->content !!}
 						@else
-							<span class="muted">لا توجد رسالة نشطة حاليًا.</span>
+							<span class="muted">{{ __('admin.dashboard.no_active_message') }}</span>
 						@endif
 					</div>
 				</div>
 				<div>
-					<a class="btn btn-primary btn-sm" href="{{ route('admin.topbar.create') }}">+ رسالة جديدة</a>
+					<a class="btn btn-primary btn-sm" href="{{ route('admin.topbar.create') }}">+ {{ __('admin.dashboard.new_message') }}</a>
 				</div>
 			</div>
 		</section>
@@ -56,23 +56,23 @@
 		<section class="card">
 			<div class="card-head">
 				<div>
-					<h2>القائمة الرئيسية</h2>
-					<p class="muted">أقسام الموقع كما تظهر في شريط التصفح.</p>
+					<h2>{{ __('admin.dashboard.main_menu') }}</h2>
+					<p class="muted">{{ __('admin.dashboard.main_menu_help') }}</p>
 				</div>
-				<a class="btn btn-secondary btn-sm" href="{{ route('admin.menu.index') }}">إدارة</a>
+				<a class="btn btn-secondary btn-sm" href="{{ route('admin.menu.index') }}">{{ __('admin.common.manage') }}</a>
 			</div>
 			<div class="card-body">
 				<div class="site-preview">
-					<div class="site-preview-nav">
+					<div class="site-preview-nav" dir="rtl">
 						@forelse ($navPreview as $label)
 							<span>{{ $label }} <em>⌄</em></span>
 						@empty
-							<span class="muted">القائمة فارغة — أضف أول قسم.</span>
+							<span class="muted">{{ __('admin.dashboard.empty_menu') }}</span>
 						@endforelse
 					</div>
 				</div>
 				<div>
-					<a class="btn btn-primary btn-sm" href="{{ route('admin.menu.create') }}">+ عنصر جديد</a>
+					<a class="btn btn-primary btn-sm" href="{{ route('admin.menu.create') }}">+ {{ __('admin.dashboard.new_item') }}</a>
 				</div>
 			</div>
 		</section>
@@ -81,7 +81,7 @@
 	<div class="card">
 		<div class="card-body">
 			<p class="section-note">
-				يقرأ الموقع هذا المحتوى من <code>GET /api/site</code>؛ أي تعديل هنا يظهر في الواجهة عند تحديث الصفحة.
+				{!! __('admin.dashboard.api_note', ['endpoint' => '<code>GET /api/site</code>']) !!}
 			</p>
 		</div>
 	</div>

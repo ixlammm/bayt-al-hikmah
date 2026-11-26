@@ -50,6 +50,25 @@ class AdminAuthenticationTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get('/admin')
             ->assertOk()
-            ->assertSee('لوحة التحكم');
+            ->assertSee('Dashboard');
+    }
+
+    public function test_admin_ui_is_english_and_left_to_right(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('<html lang="en" dir="ltr">', false)
+            ->assertSee('Main menu')
+            ->assertSee('Top bar')
+            ->assertSee('Sign out');
+    }
+
+    public function test_login_page_is_english(): void
+    {
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertSee('Sign in')
+            ->assertSee('Email address');
     }
 }

@@ -1,8 +1,8 @@
 # Kitabok API · كتابك
 
 Laravel backend for the كتابك storefront. It serves the public site content the SvelteKit frontend
-reads and an Arabic admin panel where the team edits the main navigation and the rotating top bar
-message.
+reads and an English, left-to-right admin panel where the team edits the main navigation and the
+rotating top bar message. The content itself stays Arabic and its previews render right-to-left.
 
 ## Requirements
 
@@ -44,6 +44,13 @@ createdb kitabok
 
 The seeded admin account is `admin@kitabok.test` / `password` (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
 in `.env`). Change it before deploying.
+
+## Localization
+
+The admin UI is English and LTR. Every interface string lives in `lang/en/admin.php`; views call it
+through `__()` and `trans_choice()`, so another language can be added with a second locale file.
+Arabic content entered in the panel is marked `dir="auto"` in inputs and `dir="rtl"` inside the
+storefront previews, so it keeps its natural direction in an English shell.
 
 ## What you can manage
 

@@ -7,8 +7,9 @@ Laravel backend for the كتابك storefront: a small CMS and a public content 
 - Laravel 13 (PHP 8.4) with Blade views — no Node build step
 - PostgreSQL
 - Session auth for a single admin account
-- Server-rendered admin panel styled with the storefront palette and **Droid Arabic Kufi**
-  (`public/css/admin.css`, fonts in `public/fonts/`)
+- Server-rendered English/LTR admin panel styled with the storefront palette
+  (`public/css/admin.css`, fonts in `public/fonts/`; Droid Arabic Kufi is used only for Arabic previews)
+- Admin interface strings live in `lang/en/admin.php` — never hardcode UI copy in Blade
 
 ## Commands
 
