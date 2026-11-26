@@ -106,7 +106,27 @@
 	});
 
 	const visibleItems = $derived(items.filter((item) => item.visible));
-	const gridHeight = $derived(Math.min(640, Math.max(240, rows.length * 42 + 48)));
+
+	// Only the rows the tree is currently showing need room in the grid.
+	const visibleRowCount = $derived.by(() => {
+		let count = 0;
+
+		for (const item of items) {
+			count++;
+
+			if (!expanded[item.uid]) continue;
+
+			for (const group of item.groups) {
+				count++;
+
+				if (expanded[group.uid]) count += group.links.length;
+			}
+		}
+
+		return count;
+	});
+
+	const gridHeight = $derived(Math.min(640, Math.max(240, visibleRowCount * 34 + 48)));
 
 	onMount(load);
 
@@ -117,7 +137,7 @@
 		try {
 			const data = await apiGet<DataResponse>(dataUrl);
 			items = fromPayload(data.items);
-			expanded = expandAll(items);
+			expanded = {};
 			selectedUid = items[0]?.uid ?? null;
 			dirty = false;
 			savedAt = null;
@@ -150,20 +170,6 @@
 				}))
 			}))
 		}));
-	}
-
-	function expandAll(list: ItemNode[]): Record<string, boolean> {
-		const map: Record<string, boolean> = {};
-
-		for (const item of list) {
-			map[item.uid] = true;
-
-			for (const group of item.groups) {
-				map[group.uid] = true;
-			}
-		}
-
-		return map;
 	}
 
 	function toPayload(): PayloadItem[] {
@@ -555,7 +561,7 @@
 		try {
 			const data = await apiPut<DataResponse>(saveUrl, { items: toPayload() });
 			items = fromPayload(data.items);
-			expanded = expandAll(items);
+			expanded = {};
 			selectedUid = items[0]?.uid ?? null;
 			dirty = false;
 			savedAt = data.saved_at ?? new Date().toISOString();
