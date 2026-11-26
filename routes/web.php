@@ -19,20 +19,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/', DashboardController::class)->name('dashboard');
 
-        Route::resource('menu', MenuItemController::class)
-            ->except('show')
-            ->parameters(['menu' => 'menuItem']);
+        Route::get('menu', [MenuItemController::class, 'index'])->name('menu.index');
+        Route::get('menu/data', [MenuItemController::class, 'data'])->name('menu.data');
+        Route::put('menu/data', [MenuItemController::class, 'save'])->name('menu.save');
 
-        Route::post('menu/{menuItem}/move/{direction}', [MenuItemController::class, 'move'])
-            ->whereIn('direction', ['up', 'down'])
-            ->name('menu.move');
-
-        Route::resource('topbar', TopBarMessageController::class)
-            ->except('show')
-            ->parameters(['topbar' => 'message']);
-
-        Route::post('topbar/{message}/move/{direction}', [TopBarMessageController::class, 'move'])
-            ->whereIn('direction', ['up', 'down'])
-            ->name('topbar.move');
+        Route::get('topbar', [TopBarMessageController::class, 'index'])->name('topbar.index');
+        Route::get('topbar/data', [TopBarMessageController::class, 'data'])->name('topbar.data');
+        Route::put('topbar/data', [TopBarMessageController::class, 'save'])->name('topbar.save');
     });
 });

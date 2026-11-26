@@ -47,9 +47,6 @@
 						@endif
 					</div>
 				</div>
-				<div>
-					<a class="btn btn-primary btn-sm" href="{{ route('admin.topbar.create') }}">+ {{ __('admin.dashboard.new_message') }}</a>
-				</div>
 			</div>
 		</section>
 
@@ -70,9 +67,6 @@
 							<span class="muted">{{ __('admin.dashboard.empty_menu') }}</span>
 						@endforelse
 					</div>
-				</div>
-				<div>
-					<a class="btn btn-primary btn-sm" href="{{ route('admin.menu.create') }}">+ {{ __('admin.dashboard.new_item') }}</a>
 				</div>
 			</div>
 		</section>

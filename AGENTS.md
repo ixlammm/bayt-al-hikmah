@@ -7,9 +7,14 @@ Laravel backend for the كتابك storefront: a small CMS and a public content 
 - Laravel 13 (PHP 8.4) with Blade views — no Node build step
 - PostgreSQL
 - Session auth for a single admin account
-- Server-rendered English/LTR admin panel styled with the storefront palette
-  (`public/css/admin.css`, fonts in `public/fonts/`; Droid Arabic Kufi is used only for Arabic previews)
-- Admin interface strings live in `lang/en/admin.php` — never hardcode UI copy in Blade
+- Server-rendered English/LTR admin shell (Blade) with Svelte 5 screens mounted on it
+- Admin bundle: `resources/js/admin/` (Svelte 5 + Vite). The menu editor uses `@svgrid/grid`
+  (`treeData` over a flat `parentUid` list); the top bar editor uses `@vizel/svelte` and stores Markdown.
+  Output goes to `public/build` and is included by Blade through `@vite`.
+- Styles: `public/css/admin.css` for the shell, `resources/js/admin/admin-manager.css` for the screens
+  (plus the SvGrid theme in the bundle)
+- Admin interface strings: shell copy in `lang/en/admin.php`; Svelte copy in
+  `resources/js/admin/i18n.ts` — never hardcode UI copy in markup
 
 ## Commands
 
@@ -22,6 +27,8 @@ docker build -t kitabok-api-dev -f Dockerfile.dev .   # once, for the Docker fal
 
 ./bin/php artisan migrate:fresh --seed                 # reset the database + seed content
 ./bin/php artisan test                                 # PHPUnit (SQLite in memory)
+bun run build                                          # admin bundle -> public/build
+bun run dev                                            # same, in watch mode
 ./bin/serve                                            # http://localhost:8000
 ```
 
@@ -33,11 +40,10 @@ docker build -t kitabok-api-dev -f Dockerfile.dev .   # once, for the Docker fal
 
 Sections:
 
-- **القائمة الرئيسية** (`/admin/menu`) — top-level navigation items: label, link, visibility, order,
-  dropdown groups and links, optional promo card.
-- **الشريط العلوي** (`/admin/topbar`) — rotating top bar messages with live preview, visibility and
-  order. Inline HTML is limited to `strong/b/em/i/u/span/br/a` by `App\Support\InlineHtml`; other
-  tags and attributes are stripped, and link targets must be http(s), mailto, `/` or `#`.
+- **Main menu** (`/admin/menu`) — one bulk-edited tree: items → groups → links, inline editing, ordering,
+  visibility, promo inspector. `GET/PUT /admin/menu/data`.
+- **Top bar** (`/admin/topbar`) — rich text (Markdown via Vizel) with live preview, ordering and
+  visibility. `GET/PUT /admin/topbar/data`. Markdown becomes sanitized inline HTML with CommonMark.
 
 ## API
 

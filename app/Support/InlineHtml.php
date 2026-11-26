@@ -5,6 +5,7 @@ namespace App\Support;
 use DOMDocument;
 use DOMElement;
 use DOMNode;
+use DOMText;
 
 /**
  * Cleans the small subset of inline HTML allowed in CMS copy (top bar messages).
@@ -28,17 +29,7 @@ class InlineHtml
             return '';
         }
 
-        $document = new DOMDocument;
-
-        $previous = libxml_use_internal_errors(true);
-        $document->loadHTML(
-            '<?xml encoding="utf-8"?><div id="root">'.$html.'</div>',
-            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
-        );
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-
-        $root = $document->getElementById('root');
+        $root = self::parse($html);
 
         if (! $root) {
             return e(strip_tags($html));
@@ -49,35 +40,107 @@ class InlineHtml
         $output = '';
 
         foreach ($root->childNodes as $child) {
-            $output .= $document->saveHTML($child);
+            $output .= $root->ownerDocument->saveHTML($child);
         }
 
         return trim($output);
     }
 
+    /**
+     * Turns the inline HTML produced before the rich text editor into Markdown,
+     * so existing top bar messages open cleanly in the editor.
+     */
+    public static function toMarkdown(?string $html): string
+    {
+        $html = trim((string) $html);
+
+        if ($html === '') {
+            return '';
+        }
+
+        $root = self::parse($html);
+
+        if (! $root) {
+            return trim(strip_tags($html));
+        }
+
+        $markdown = self::nodeToMarkdown($root);
+
+        return trim((string) preg_replace('/\s+/u', ' ', $markdown));
+    }
+
+    private static function parse(string $html): ?DOMElement
+    {
+        $document = new DOMDocument;
+
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML(
+            '<?xml encoding="utf-8"?><div id="root">'.$html.'</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return $document->getElementById('root');
+    }
+
     private static function walk(DOMNode $node): void
     {
         foreach (iterator_to_array($node->childNodes) as $child) {
-            if ($child instanceof DOMElement) {
-                $tag = strtolower($child->tagName);
-
-                if (in_array($tag, self::DROP_TAGS, true)) {
-                    $child->parentNode?->removeChild($child);
-
-                    continue;
-                }
-
-                if (! in_array($tag, self::ALLOWED_TAGS, true)) {
-                    self::walk($child);
-                    self::unwrap($child);
-
-                    continue;
-                }
-
-                self::cleanAttributes($child, $tag);
-                self::walk($child);
+            if (! $child instanceof DOMElement) {
+                continue;
             }
+
+            $tag = strtolower($child->tagName);
+
+            if (in_array($tag, self::DROP_TAGS, true)) {
+                $child->parentNode?->removeChild($child);
+
+                continue;
+            }
+
+            if (! in_array($tag, self::ALLOWED_TAGS, true)) {
+                self::walk($child);
+                self::unwrap($child);
+
+                continue;
+            }
+
+            self::cleanAttributes($child, $tag);
+            self::walk($child);
         }
+    }
+
+    private static function nodeToMarkdown(DOMNode $node): string
+    {
+        $output = '';
+
+        foreach ($node->childNodes as $child) {
+            if ($child instanceof DOMText) {
+                $output .= $child->nodeValue;
+
+                continue;
+            }
+
+            if (! $child instanceof DOMElement) {
+                continue;
+            }
+
+            $tag = strtolower($child->tagName);
+            $inner = self::nodeToMarkdown($child);
+
+            $output .= match ($tag) {
+                'strong', 'b' => '**'.$inner.'**',
+                'em', 'i' => '*'.$inner.'*',
+                'a' => filled($child->getAttribute('href'))
+                    ? '['.$inner.']('.$child->getAttribute('href').')'
+                    : $inner,
+                'br' => ' ',
+                default => $inner,
+            };
+        }
+
+        return $output;
     }
 
     private static function cleanAttributes(DOMElement $element, string $tag): void

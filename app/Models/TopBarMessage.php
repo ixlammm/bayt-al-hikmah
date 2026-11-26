@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['content', 'is_active', 'position'])]
+#[Fillable(['content', 'markdown', 'is_active', 'position'])]
 class TopBarMessage extends Model
 {
     /** @use HasFactory<TopBarMessageFactory> */

@@ -4,11 +4,16 @@ Laravel backend for the كتابك storefront. It serves the public site content
 reads and an English, left-to-right admin panel where the team edits the main navigation and the
 rotating top bar message. The content itself stays Arabic and its previews render right-to-left.
 
+The admin screens are Svelte 5 components mounted on Blade pages: a ClickUp-style tree editor built
+with [@svgrid/grid](https://svgrid.com) and a Markdown editor built with
+[@vizel/svelte](https://github.com/seijikohara/vizel). Vite bundles them into `public/build`.
+
 ## Requirements
 
 - PHP 8.4 with `pdo_pgsql`, or Docker (the helper scripts fall back to it)
 - PostgreSQL
 - Composer, or Docker
+- Bun, for the admin bundle
 
 ## Setup
 
@@ -19,6 +24,8 @@ docker build -t kitabok-api-dev -f Dockerfile.dev .   # only needed without loca
 
 ./bin/php artisan key:generate
 ./bin/php artisan migrate --seed
+bun install
+bun run build          # writes public/build; rerun after any admin UI change
 ```
 
 `bin/php`, `bin/composer` and `bin/serve` use the host binaries when available and otherwise run the
@@ -39,7 +46,7 @@ createdb kitabok
 ./bin/serve        # http://localhost:8000
 ```
 
-- Admin panel: <http://localhost:8000/admin>
+- Admin panel: <http://localhost:8000/admin> (needs `bun run build` once; `bun run dev` watches)
 - Public content API: <http://localhost:8000/api/site>
 
 The seeded admin account is `admin@kitabok.test` / `password` (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`

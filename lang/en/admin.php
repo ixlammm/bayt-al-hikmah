@@ -44,8 +44,6 @@ return [
         'main_menu_help' => 'Site sections in the navigation bar.',
         'no_active_message' => 'No active message right now.',
         'empty_menu' => 'The menu is empty — add the first section.',
-        'new_message' => 'New message',
-        'new_item' => 'New item',
         'api_note' => 'The storefront reads this content from :endpoint; edits appear on the next page load.',
     ],
     'common' => [
@@ -69,6 +67,9 @@ return [
     'menu' => [
         'eyebrow' => 'Content',
         'title' => 'Main menu',
+        'loading' => 'Loading the menu…',
+        'needs_js' => 'The menu editor needs JavaScript.',
+        'assets_missing' => 'Admin assets are missing. Run "bun run build" in api/ (or the project root) and reload.',
         'create_title' => 'New menu item',
         'edit_title' => 'Edit “:label”',
         'preview_title' => 'Bar preview',
@@ -116,6 +117,9 @@ return [
     'topbar' => [
         'eyebrow' => 'Content',
         'title' => 'Top bar',
+        'loading' => 'Loading the top bar…',
+        'needs_js' => 'The top bar editor needs JavaScript.',
+        'assets_missing' => 'Admin assets are missing. Run "bun run build" in api/ (or the project root) and reload.',
         'create_title' => 'New message',
         'edit_title' => 'Edit message',
         'preview_title' => 'Bar preview',

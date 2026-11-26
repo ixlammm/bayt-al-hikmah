@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\NavItem;
 use App\Models\TopBarMessage;
-use App\Support\InlineHtml;
+use App\Support\Markdown;
 use Illuminate\Database\Seeder;
 
 /**
@@ -147,13 +147,14 @@ class SiteContentSeeder extends Seeder
     private function seedTopBar(): void
     {
         $messages = [
-            '<strong>خصم 15%</strong> على <a href="#">مختارات طلاب العلم</a> هذا الأسبوع',
-            '<a href="#">للبائعين</a>: <strong>افتح متجرك</strong> اليوم على كتابك',
+            '**خصم 15%** على [مختارات طلاب العلم](#) هذا الأسبوع',
+            '[للبائعين](#): **افتح متجرك** اليوم على كتابك',
         ];
 
-        foreach ($messages as $position => $content) {
+        foreach ($messages as $position => $markdown) {
             TopBarMessage::create([
-                'content' => InlineHtml::clean($content),
+                'markdown' => $markdown,
+                'content' => Markdown::toInlineHtml($markdown),
                 'is_active' => true,
                 'position' => $position,
             ]);
