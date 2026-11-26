@@ -3,29 +3,24 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Star from '@lucide/svelte/icons/star';
 	import { footerColumns } from '#lib/data/nav';
+	import { content, t } from '#lib/i18n';
 
 	const openColumns = footerColumns.map((c) => c.title);
 
-	const socials = [
-		{ label: 'فيسبوك', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=FB' },
-		{ label: 'إنستغرام', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=IG' },
-		{ label: 'تويتر', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=X' },
-		{ label: 'يوتيوب', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=YT' }
-	];
-
-	const legal = ['شروط الاستخدام', 'إشعار إمكانية الوصول', 'إشعار الخصوصية'];
+	const socials = content.footer.socials;
+	const legal = content.footer.legal;
 </script>
 
 <footer class="relative z-0">
 	<div class="flex w-full flex-col items-center justify-center bg-primary-deep p-6">
 		<p class="pb-4 text-center font-serif text-lg leading-relaxed font-bold text-white">
-			اقرأ كتبك الإسلامية في أي وقت وأي مكان عبر تطبيقات كتابك لنظامي iOS وAndroid.
+			{t('footer.appPrompt')}
 		</p>
 		<div class="flex space-x-4">
-			<a href="#" aria-label="متجر التطبيقات">
+			<a href="#" aria-label={t('footer.appStore')}>
 				<img src="https://placehold.co/140x45/ffffff/5c4a33?text=App+Store" alt="" width="140" height="45" class="rounded" />
 			</a>
-			<a href="#" aria-label="متجر بلاي">
+			<a href="#" aria-label={t('footer.playStore')}>
 				<img src="https://placehold.co/140x45/ffffff/5c4a33?text=Google+Play" alt="" width="140" height="45" class="rounded" />
 			</a>
 		</div>
@@ -69,23 +64,23 @@
 				<div class="flex flex-col">
 					<div class="mb-6 flex flex-col items-start">
 						<h3 class="mb-3 w-full text-start font-sans text-[15px] font-bold text-white">
-							احصل على ترشيحات الكتب الإسلامية في بريدك!
+							{t('footer.newsletterTitle')}
 						</h3>
 						<a
 							href="#"
 							class="w-full rounded bg-primary px-5 py-2.5 text-center font-sans text-[14px] font-bold text-espresso hover:opacity-90 focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-espresso focus:outline-none"
 						>
-							اشترك
+							{t('footer.subscribe')}
 						</a>
 						<p class="mt-3 text-start font-sans text-[10px] leading-relaxed font-normal text-white">
-							بالاشتراك في العروض والتحديثات البريدية، فإنك توافق على سياسة الخصوصية وشروط الاستخدام.
+							{t('footer.newsletterNote')}
 						</p>
 					</div>
-					<nav class="flex flex-col items-center" aria-label="تابعنا">
-						<h3 class="mb-2 text-start font-sans text-[14px] font-normal text-white">تابعنا</h3>
+					<nav class="flex flex-col items-center" aria-label={t('footer.followUs')}>
+						<h3 class="mb-2 text-start font-sans text-[14px] font-normal text-white">{t('footer.followUs')}</h3>
 						<div class="mb-4 flex items-center justify-center gap-4">
 							{#each socials as social}
-								<a href="#" aria-label="{social.label}" title="{social.label}">
+								<a href="#" aria-label={social.label} title={social.label}>
 									<img src={social.icon} alt="" width="30" height="30" class="rounded" />
 								</a>
 							{/each}
@@ -95,11 +90,11 @@
 			</div>
 
 			<section class="flex w-full flex-col items-center gap-6 lg:flex-row lg:justify-center lg:gap-10">
-				<div class="flex w-[220px] flex-col gap-1 rounded bg-[#2e2418] p-3" aria-label="تقييمات القرّاء">
+				<div class="flex w-[220px] flex-col gap-1 rounded bg-[#2e2418] p-3" aria-label={t('footer.reviewsLabel')}>
 					<div class="flex items-center gap-1 text-sm font-bold text-white">
-						<span class="text-[#00b67a]">★</span> تقييمات القرّاء
+						<span class="text-[#00b67a]">★</span> {t('footer.reviewsTitle')}
 					</div>
-					<div class="flex gap-0.5" aria-label="4.8 من 5 نجوم">
+					<div class="flex gap-0.5" aria-label={t('footer.starsLabel')}>
 						{#each Array(5) as _}
 							<span class="flex h-5 w-5 items-center justify-center bg-[#00b67a] text-[#2e2418]">
 								<Star class="h-4 w-4 fill-white text-white" strokeWidth={0} />
@@ -107,25 +102,25 @@
 						{/each}
 					</div>
 					<p class="text-xs text-white">
-						<span class="font-bold">التقييم 4.8</span>
-						<span class="text-white/70">| 128 مراجعة</span>
+						<span class="font-bold">{t('footer.rating')}</span>
+						<span class="text-white/70">| {t('footer.reviewCount')}</span>
 					</p>
 				</div>
 
 				<div class="flex shrink-0 flex-row items-center justify-center gap-2.5">
-					<a href="#" aria-label="شارة" class="block shrink-0">
+					<a href="#" aria-label={t('footer.badgeAlt')} class="block shrink-0">
 						<img
 							src="https://placehold.co/153x71/f1e7d8/5c4a33?text=Badge"
-							alt="شارة"
+							alt={t('footer.badgeAlt')}
 							width="153"
 							height="71"
 							class="rounded object-contain"
 						/>
 					</a>
-					<a href="#" aria-label="شعار" class="block shrink-0">
+					<a href="#" aria-label={t('footer.logoAlt')} class="block shrink-0">
 						<img
 							src="https://placehold.co/66x81/f1e7d8/5c4a33?text=Logo"
-							alt="شعار"
+							alt={t('footer.logoAlt')}
 							width="66"
 							height="81"
 							class="rounded object-contain"
@@ -134,12 +129,12 @@
 				</div>
 
 				<div class="flex flex-col items-center">
-					<div class="mb-2 text-center font-sans text-[14px] font-normal text-white">طرق الدفع المقبولة</div>
+					<div class="mb-2 text-center font-sans text-[14px] font-normal text-white">{t('footer.paymentsTitle')}</div>
 					<div class="flex items-center justify-center gap-[5px]">
 						{#each Array(4) as _}
 							<img
 								src="https://placehold.co/37x24/ffffff/5c4a33?text=Card"
-								alt="بطاقة دفع"
+								alt={t('footer.paymentCardAlt')}
 								width="37"
 								height="24"
 								class="rounded"
@@ -149,7 +144,7 @@
 					<div class="mt-[5px] flex items-center justify-center gap-[5px]">
 						<img
 							src="https://placehold.co/120x26/ffffff/5c4a33?text=Payments"
-							alt="مدفوعات"
+							alt={t('footer.paymentsAlt')}
 							width="120"
 							height="26"
 							class="rounded"
@@ -161,7 +156,7 @@
 
 		<section class="w-full text-center">
 			<div class="flex flex-col items-center gap-3 lg:flex-row lg:justify-center lg:gap-6">
-				<p class="text-sm text-white">© 2026 كتابك. جميع الحقوق محفوظة</p>
+				<p class="text-sm text-white">{t('footer.copyright', { year: 2026, brand: t('brand') })}</p>
 				<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:flex-nowrap lg:gap-y-0">
 					{#each legal as item}
 						<a href="#" class="text-center text-sm text-white underline">{item}</a>
@@ -176,11 +171,11 @@
 							height="14"
 						/>
 						<button type="button" class="cursor-pointer text-center text-sm text-white underline">
-							خيارات الخصوصية
+							{t('footer.privacyOptions')}
 						</button>
 					</span>
 				</div>
-				<a href="#" class="flex items-center gap-2 rounded-full bg-white px-3 py-1.5" aria-label="اللغة والمنطقة">
+				<a href="#" class="flex items-center gap-2 rounded-full bg-white px-3 py-1.5" aria-label={t('footer.languageRegion')}>
 					<img
 						src="https://placehold.co/24x18/efe4d4/5c4a33?text=AR"
 						alt=""

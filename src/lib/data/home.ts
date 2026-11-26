@@ -1,3 +1,5 @@
+import { content, format } from '#lib/i18n';
+
 export type Book = { title: string; image: string };
 
 export type ListRow = {
@@ -47,113 +49,37 @@ function curatorIcon(n: number) {
 
 function makeBooks(start: number, count: number): Book[] {
 	return Array.from({ length: count }, (_, i) => ({
-		title: `كتاب ${start + i + 1}`,
+		title: format(content.bookTitle, { n: start + i + 1 }),
 		image: cover(start + i + 1)
 	}));
 }
 
-export const featuredLists: ListRow[] = [
-	{
-		title: 'الأكثر مبيعاً هذا الأسبوع',
-		curator: 'فريق كتابك',
-		curatorIcon: curatorIcon(0),
-		count: 30,
-		books: makeBooks(0, 3)
-	},
-	{
-		title: 'إصدارات جديدة',
-		curator: 'فريق كتابك',
-		curatorIcon: curatorIcon(1),
-		count: 24,
-		books: makeBooks(3, 3)
-	}
-];
+export const featuredLists: ListRow[] = content.featuredLists.map((list, i) => ({
+	...list,
+	curatorIcon: curatorIcon(i),
+	count: i === 0 ? 30 : 24,
+	books: makeBooks(i * 3, 3)
+}));
 
-export const sponsoredTitles: SponsoredTitle[] = [
-	{
-		title: 'مساحة إعلانية',
-		heading: 'أعلن عن متجرك أو إصدارك',
-		body: 'مساحة إعلانية مخصّصة للمكتبات ودور النشر لعرض إصداراتها لطلاب العلم. استبدل النص والصورة بمحتوى حملتك عند النشر.',
-		bg: '#f3ece1',
-		image: 'https://placehold.co/600x470/efe4d4/5c4a33?text=Sponsored'
-	},
-	{
-		title: 'مساحة إعلانية',
-		heading: 'إصدار جديد لطلاب العلم',
-		body: 'عرّف القرّاء بكتابك الجديد أو مجموعتك المحققة، وأضف شعارك ووصفاً قصيراً ورابطاً إلى صفحة الكتاب.',
-		bg: '#f3ece1',
-		image: 'https://placehold.co/600x470/efe4d4/5c4a33?text=Sponsored'
-	}
-];
+export const sponsoredTitles: SponsoredTitle[] = content.sponsoredTitles.map((item) => ({
+	...item,
+	bg: '#f3ece1',
+	image: 'https://placehold.co/600x470/efe4d4/5c4a33?text=Sponsored'
+}));
 
-const rowTitles = [
-	'الأكثر مبيعاً هذا الأسبوع',
-	'إصدارات جديدة',
-	'مختارات طلاب العلم',
-	'التفسير وعلوم القرآن',
-	'الحديث وشروحه',
-	'الفقه وأصوله',
-	'العقيدة',
-	'السيرة والتاريخ الإسلامي',
-	'اللغة العربية والنحو',
-	'المتون والشروح',
-	'طبعات محققة',
-	'الرقائق والآداب',
-	'كتب الأطفال',
-	'المناهج الدراسية',
-	'علوم الحديث',
-	'القراءات والتجويد',
-	'الفتاوى والمجاميع',
-	'الزهد والسلوك',
-	'كتب الدعوة',
-	'مختارات الكتبيين',
-	'إصدارات دور النشر'
-];
-
-const storeNames = [
-	'مكتبة الأفق',
-	'دار المعرفة',
-	'مكتبة النخبة',
-	'دار القلم',
-	'مكتبة البحر',
-	'دار السرد',
-	'مكتبة الياسمين',
-	'دار البيان'
-];
-
-export const listRows: ListRow[] = rowTitles.map((title, i) => ({
+export const listRows: ListRow[] = content.rowTitles.map((title, i) => ({
 	title,
-	curator: storeNames[i % storeNames.length],
+	curator: content.storeNames[i % content.storeNames.length],
 	curatorIcon: curatorIcon(i),
 	count: 12 + i * 2,
 	books: makeBooks(i * 12, 12)
 }));
 
-export const heroSlides: HeroSlide[] = [
-	{
-		theme: 'sage',
-		eyebrow: 'لطلاب العلم',
-		title: 'طلب العلم يبدأ بكتاب',
-		subtitle: 'آلاف الكتب الإسلامية من المكتبات ودور النشر الموثوقة',
-		note: 'توصيل لكل المدن',
-		cta: 'تصفّح الكتب',
-		books: listRows[0].books.slice(0, 4)
-	},
-	{
-		theme: 'festive',
-		eyebrow: 'للمكتبات والبائعين',
-		title: 'افتح متجرك على كتابك',
-		subtitle: 'اعرض كتبك لطلاب العلم وأدر مبيعاتك من لوحة واحدة',
-		note: 'ابدأ البيع خلال دقائق',
-		cta: 'ابدأ البيع',
-		books: listRows[2].books.slice(0, 4)
-	},
-	{
-		theme: 'winter',
-		eyebrow: 'للطلاب والمشايخ',
-		title: 'المتون والشروح',
-		subtitle: 'طبعات محققة وشروح معتمدة في مختلف العلوم',
-		cta: 'تصفّح المجموعة',
-		books: listRows[9].books.slice(0, 4)
-	}
-];
+const heroThemes = ['sage', 'festive', 'winter'] as const;
+const heroBooks = [0, 2, 9] as const;
+
+export const heroSlides: HeroSlide[] = content.heroSlides.map((slide, i) => ({
+	...slide,
+	theme: heroThemes[i],
+	books: listRows[heroBooks[i]].books.slice(0, 4)
+}));

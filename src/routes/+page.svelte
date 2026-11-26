@@ -7,17 +7,15 @@
 	import SellerBanner from '#lib/components/SellerBanner.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { featuredLists, sponsoredTitles, listRows } from '#lib/data/home';
+	import { t } from '#lib/i18n';
 
 	let visibleCount = $state(10);
 	const visibleRows = $derived(listRows.slice(0, visibleCount));
 </script>
 
 <svelte:head>
-	<title>كتابك: كتب إسلامية من المكتبات ودور النشر لطلاب العلم</title>
-	<meta
-		name="description"
-		content="تصفّح كتب التفسير والحديث والفقه والعقيدة واللغة العربية من مكتبات ودور نشر مستقلة، أو افتح متجرك وابدأ البيع على كتابك."
-	/>
+	<title>{t('page.title')}</title>
+	<meta name="description" content={t('page.description')} />
 </svelte:head>
 
 <main class="w-full flex-grow">
@@ -53,7 +51,7 @@
 							class="cursor-pointer rounded-full border-2 border-primary px-8 py-3 text-sm font-bold text-primary transition-opacity hover:opacity-70"
 							onclick={() => (visibleCount = listRows.length)}
 						>
-							عرض المزيد
+							{t('page.loadMore')}
 						</button>
 					</div>
 				{/if}
@@ -62,22 +60,16 @@
 
 		<section class="w-full px-4 pt-4 pb-12 text-black md:w-2/3 lg:px-0">
 			<h1 class="mb-4 font-serif text-2xl leading-snug font-bold lg:text-3xl">
-				كتابك: منصة كتب إسلامية لطلاب العلم.
+				{t('page.heading')}
 			</h1>
 			<p class="mb-4 text-[16px] leading-loose text-gray-700 last:mb-0">
-				يجمع كتابك طلاب العلم بالمكتبات ودور النشر والبائعين المستقلين. تصفّح كتب
-				<a class="underline" href="#">التفسير</a>، <a class="underline" href="#">الحديث</a>،
-				<a class="underline" href="#">الفقه</a>، <a class="underline" href="#">العقيدة</a>،
-				<a class="underline" href="#">اللغة العربية</a>، <a class="underline" href="#">السيرة والتاريخ</a>،
-				<a class="underline" href="#">المتون والشروح</a> وغيرها، واكتشف قوائم مختارة تناسب مستواك في الطلب.
+				{@html t('page.intro')}
 			</p>
 			<p class="mb-4 text-[16px] leading-loose text-gray-700 last:mb-0">
-				هل تدير مكتبة أو دار نشر أو تبيع كتباً مستقلة؟ <a class="underline" href="#">افتح متجرك على كتابك</a>،
-				واعرض كتبك لجمهور من طلاب العلم، وأدر مخزونك وطلباتك وشحنك من لوحة واحدة. ابدأ البيع اليوم وانضم إلى
-				شبكة البائعين.
+				{@html t('page.seller')}
 			</p>
 			<p class="mb-4 text-[16px] leading-loose text-gray-700 last:mb-0">
-				اقرأ كتبك الإسلامية في أي وقت وأي مكان عبر تطبيقات كتابك لنظامي iOS وAndroid.
+				{t('page.apps')}
 			</p>
 		</section>
 	</div>

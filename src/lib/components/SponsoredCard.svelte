@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Info from '@lucide/svelte/icons/info';
 	import type { SponsoredTitle } from '#lib/data/home';
+	import { t } from '#lib/i18n';
 
 	let { item }: { item: SponsoredTitle } = $props();
 </script>
@@ -15,7 +16,7 @@
 				class="flex cursor-default items-stretch text-sm leading-5 font-bold text-white focus:outline-none"
 			>
 				<span class="flex items-center gap-1 bg-green py-1 pe-1 ps-2">
-					إعلان مدفوع
+					{t('sponsored.badge')}
 					<Info class="h-[15px] w-[15px]" strokeWidth={2} />
 				</span>
 				<svg
@@ -43,7 +44,7 @@
 					role="tooltip"
 					class="absolute bottom-[7px] start-0 w-64 rounded bg-[#333333] px-3.5 py-2.5 text-center text-xs leading-[18px] font-normal text-white shadow-lg sm:start-[calc(100%-28px)]"
 				>
-					هذه مساحة إعلانية مدفوعة. تساعد الإعلانات على تشغيل المتجر ودعم المكتبات المستقلة.
+					{t('sponsored.tooltip')}
 				</div>
 				<svg width="14" height="8" viewBox="0 0 14 8" class="absolute bottom-0 start-[calc(100%-26.5px)] fill-[#333333]" aria-hidden="true">
 					<path d="M0 0H14L7 8Z"></path>
@@ -75,7 +76,7 @@
 						title={item.title}
 						class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-sale px-4 py-4 text-sm font-bold text-white no-underline transition-opacity hover:opacity-90"
 					>
-						اعرف المزيد
+						{t('sponsored.learnMore')}
 					</a>
 				</div>
 			</div>

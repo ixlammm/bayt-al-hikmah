@@ -22,6 +22,14 @@ All artwork — covers, avatars, badges, payment marks and social icons — come
 [placehold.co](https://placehold.co). Brand, copy and catalogue data are placeholders and can be
 replaced without touching the layout.
 
+## Localisation
+
+Every user-facing string — UI labels, accessibility text, SEO metadata, the navigation fallback and the
+placeholder catalogue — lives in `src/lib/i18n/locales/ar.ts`. Components read it through `t()` from
+`src/lib/i18n`; `content` exposes structured catalogue/navigation data from the same file. Never hardcode
+Arabic (or any other language) in markup or data files. To add a language, create a sibling locale file
+with the same shape and select it in `src/lib/i18n/index.ts`.
+
 ## Run it
 
 ```bash

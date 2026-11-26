@@ -2,6 +2,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { ListRow } from '#lib/data/home';
+	import { t } from '#lib/i18n';
 
 	let { list }: { list: ListRow } = $props();
 
@@ -14,14 +15,14 @@
 
 <div class="col-span-1 my-3 flex w-full flex-col lg:col-span-2 lg:my-0">
 	<div class="flex items-center px-4 lg:px-0">
-		<a href="#" aria-label="رابط إلى {list.title}">
+		<a href="#" aria-label={t('list.linkToList', { title: list.title })}>
 			<h2 class="me-2 mb-2 font-serif text-xl leading-snug font-bold lg:mb-0 lg:text-2xl">{list.title}</h2>
 		</a>
 	</div>
 
 	<div class="flex items-center gap-2 self-stretch px-4 lg:px-0">
 		<div class="flex flex-1 items-center">
-			<a href="#" aria-label="رابط إلى {list.curator}" class="flex items-center gap-2">
+			<a href="#" aria-label={t('list.linkToCurator', { curator: list.curator })} class="flex items-center gap-2">
 				<img
 					src={list.curatorIcon}
 					alt=""
@@ -30,23 +31,23 @@
 					class="h-6 w-6 rounded-full object-cover"
 					loading="lazy"
 				/>
-				<p class="text-sm text-[#444]">قائمة من {list.curator}</p>
+				<p class="text-sm text-[#444]">{t('list.curatedBy', { curator: list.curator })}</p>
 			</a>
 		</div>
 		<div class="ms-auto flex items-center gap-2">
-			<a href="#" aria-label="رابط إلى كل منتجات {list.title}">
-				<p class="border-b border-primary text-base whitespace-nowrap">عرض الكل ({list.count})</p>
+			<a href="#" aria-label={t('list.linkToAll', { title: list.title })}>
+				<p class="border-b border-primary text-base whitespace-nowrap">{t('list.viewAll', { count: list.count })}</p>
 			</a>
 			<button
 				class="hidden flex-col items-center justify-center rounded-full border border-solid border-gray-300 p-2 hover:bg-gray-50 lg:flex"
-				aria-label="السابق"
+				aria-label={t('list.previous')}
 				onclick={() => scrollPhysical(1)}
 			>
 				<ChevronRight class="h-6 w-6" strokeWidth={1.5} />
 			</button>
 			<button
 				class="hidden flex-col items-center justify-center rounded-full border border-solid border-gray-300 p-2 hover:bg-gray-50 lg:flex"
-				aria-label="التالي"
+				aria-label={t('list.next')}
 				onclick={() => scrollPhysical(-1)}
 			>
 				<ChevronLeft class="h-6 w-6" strokeWidth={1.5} />
@@ -64,11 +65,11 @@
 					<a
 						href="#"
 						class="relative rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-						aria-label="رابط إلى {book.title}"
+						aria-label={t('list.linkToBook', { title: book.title })}
 					>
 						<img
 							src={book.image}
-							alt="غلاف كتاب {book.title}"
+							alt={t('list.bookCoverAlt', { title: book.title })}
 							loading="lazy"
 							class="h-44 w-auto rounded-[4px] shadow-md lg:h-56"
 						/>

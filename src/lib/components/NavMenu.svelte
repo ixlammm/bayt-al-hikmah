@@ -2,11 +2,12 @@
 	import { NavigationMenu } from 'bits-ui';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { NavItem } from '#lib/types/site';
+	import { t } from '#lib/i18n';
 
 	let { items }: { items: NavItem[] } = $props();
 </script>
 
-<NavigationMenu.Root dir="rtl" class="relative z-20 hidden h-12 w-full items-center justify-center lg:flex" aria-label="القائمة الرئيسية">
+<NavigationMenu.Root dir="rtl" class="relative z-20 hidden h-12 w-full items-center justify-center lg:flex" aria-label={t('navMenu.label')}>
 	<NavigationMenu.List class="flex h-full w-full items-center justify-center gap-0.5 xl:gap-0">
 		{#each items as item}
 			<NavigationMenu.Item value={item.label} class="flex h-full items-center">

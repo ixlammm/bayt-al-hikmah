@@ -9,6 +9,7 @@
 	import Store from '@lucide/svelte/icons/store';
 	import type { NavItem } from '#lib/types/site';
 	import SearchBar from './SearchBar.svelte';
+	import { t } from '#lib/i18n';
 
 	let { items }: { items: NavItem[] } = $props();
 
@@ -18,20 +19,20 @@
 <Dialog.Root bind:open>
 	<Dialog.Trigger
 		class="-m-2 flex shrink-0 items-center justify-center p-2 text-[#333] xl:hidden"
-		aria-label="فتح القائمة"
+		aria-label={t('mobileMenu.open')}
 	>
 		<MenuIcon class="h-6 w-6" strokeWidth={2} />
 	</Dialog.Trigger>
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-40 bg-black/20" />
-		<Dialog.Content class="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white outline-none" aria-label="القائمة">
+		<Dialog.Content class="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white outline-none" aria-label={t('mobileMenu.title')}>
 			<div class="flex h-16 shrink-0 items-center justify-between border-b border-gray-100 bg-white px-4 sm:px-6">
 				<a href="/" class="flex items-center gap-2 text-primary-deep">
 					<BookOpen class="h-7 w-7" strokeWidth={1.7} />
-					<span class="font-serif text-2xl leading-none font-bold">كتابك</span>
+					<span class="font-serif text-2xl leading-none font-bold">{t('brand')}</span>
 				</a>
 				<Dialog.Close class="-m-2 flex items-center justify-center p-2 text-[#333]">
-					<span class="sr-only">إغلاق القائمة</span>
+					<span class="sr-only">{t('mobileMenu.close')}</span>
 					<X class="-m-2 h-10 w-10 stroke-[1.2]" strokeWidth={2} />
 				</Dialog.Close>
 			</div>
@@ -41,7 +42,7 @@
 					<SearchBar mobile />
 				</div>
 
-				<nav class="flex-1 px-4" aria-label="قائمة الجوال">
+				<nav class="flex-1 px-4" aria-label={t('mobileMenu.nav')}>
 					<ul class="mt-0.5 flex flex-col divide-y-[0.5px] divide-[#faf6ef]">
 						{#each items as item}
 							<li>
@@ -108,20 +109,20 @@
 					<div class="flex items-center gap-2 rounded bg-[#faf6ef] px-2 py-3 text-xs leading-relaxed text-[#333]">
 						<div class="flex min-w-0 flex-1 items-center gap-1">
 							<Store class="h-5 w-5 shrink-0" strokeWidth={1.7} />
-							<p class="min-w-0 flex-1">اكتشف مكتبات ودور نشر مستقلة</p>
+							<p class="min-w-0 flex-1">{t('mobileMenu.discover')}</p>
 						</div>
 						<a
 							href="#"
 							class="shrink-0 rounded-full bg-[#ab8b64] px-4 py-2 font-bold text-espresso"
 						>
-							عرض المكاتب
+							{t('header.browseStores')}
 						</a>
 					</div>
 					<div class="flex items-start justify-between gap-4 text-xs leading-relaxed text-[#636363]">
 						<p>
-							<a href="#" class="underline">تسجيل الدخول</a> أو <a href="#" class="underline">إنشاء حساب</a>
+							<a href="#" class="underline">{t('header.signIn')}</a> {t('mobileMenu.or')} <a href="#" class="underline">{t('mobileMenu.createAccount')}</a>
 						</p>
-						<a href="#" class="underline">مركز الدعم</a>
+						<a href="#" class="underline">{t('mobileMenu.support')}</a>
 					</div>
 				</div>
 			</div>

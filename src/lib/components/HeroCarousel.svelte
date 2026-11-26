@@ -3,6 +3,7 @@
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
 	import { heroSlides } from '#lib/data/home';
+	import { t } from '#lib/i18n';
 
 	let index = $state(0);
 	let paused = $state(false);
@@ -51,7 +52,7 @@
 </script>
 
 <div class="w-full lg:px-6 lg:py-2">
-	<div class="overflow-hidden lg:rounded-xl" aria-roledescription="carousel" aria-label="عروض مميزة">
+	<div class="overflow-hidden lg:rounded-xl" aria-roledescription="carousel" aria-label={t('hero.carousel')}>
 		<div class="flex transition-transform duration-500 ease-out" style="transform: translate3d({index * 100}%, 0, 0);">
 			{#each heroSlides as slide, i}
 				{@const theme = themes[slide.theme]}
@@ -102,7 +103,7 @@
 									{#each slide.books as book, bi}
 										<img
 											src={book.image}
-											alt="غلاف كتاب {book.title}"
+											alt={t('hero.bookCoverAlt', { title: book.title })}
 											loading={i === 0 ? 'eager' : 'lazy'}
 											class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
 											style="transform: rotate({turns[bi]}); z-index: {4 - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
@@ -122,7 +123,7 @@
 			{#each heroSlides as _, i}
 				<button
 					type="button"
-					aria-label="انتقل إلى الشريحة {i + 1}"
+					aria-label={t('hero.goToSlide', { index: i + 1 })}
 					aria-current={i === index}
 					class="h-[10px] w-[10px] rounded-full transition-colors lg:h-[14px] lg:w-[14px] {i === index
 						? 'bg-primary'
@@ -133,7 +134,7 @@
 		</div>
 		<button
 			type="button"
-			aria-label={paused ? 'تشغيل العرض' : 'إيقاف العرض مؤقتاً'}
+			aria-label={paused ? t('hero.play') : t('hero.pause')}
 			class="flex h-4 w-4 items-center justify-center text-primary transition-opacity hover:opacity-80"
 			onclick={() => (paused = !paused)}
 		>
