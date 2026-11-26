@@ -28,6 +28,8 @@ const messages = {
 	'menu.deleteGroup': 'Delete the group “{name}” and its links?',
 	'menu.deleteLink': 'Delete the link “{name}”?',
 	'menu.newItem': 'New item',
+	'menu.untitled': 'Untitled',
+	'menu.drag': 'Drag to reorder',
 	'menu.newGroup': 'New group',
 	'menu.newLink': 'New link',
 	'menu.previewTitle': 'Storefront preview',

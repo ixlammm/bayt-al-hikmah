@@ -1,33 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { SvGrid, renderSnippet, type GridColumns } from '@svgrid/grid';
+	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
 	import { ApiError, apiGet, apiPut } from './api';
 	import { t } from './i18n';
+	import DragHandle from './DragHandle.svelte';
+	import RowDroppable from './RowDroppable.svelte';
+	import type { DropSide, GroupNode, ItemNode, LinkNode, Promo, Row } from './menu-types';
 
 	let { dataUrl, saveUrl }: { dataUrl: string; saveUrl: string } = $props();
-
-	type Promo = { title: string; text: string; cta: string; href: string };
-	type LinkNode = { uid: string; label: string; href: string };
-	type GroupNode = { uid: string; title: string; links: LinkNode[] };
-	type ItemNode = {
-		uid: string;
-		label: string;
-		href: string;
-		visible: boolean;
-		promo: Promo;
-		groups: GroupNode[];
-	};
-
-	type Row = {
-		id: string;
-		uid: string;
-		parentUid: string | null;
-		kind: 'item' | 'group' | 'link';
-		name: string;
-		href: string;
-		visible: boolean;
-		itemUid: string;
-	};
 
 	type PayloadLink = { label: string; href: string | null };
 	type PayloadGroup = { title: string | null; links: PayloadLink[] };
@@ -57,6 +38,17 @@
 	let error = $state<string | null>(null);
 	let selectedUid = $state<string | null>(null);
 	let expanded = $state<Record<string, boolean>>({});
+	let activeRow = $state<Row | null>(null);
+	let dropHint = $state<{
+		targetId: string;
+		side: DropSide;
+		top: number;
+		left: number;
+		width: number;
+		height: number;
+	} | null>(null);
+
+	let gridShell: HTMLDivElement | undefined;
 
 	const rows = $derived.by<Row[]>(() => {
 		const list: Row[] = [];
@@ -341,28 +333,188 @@
 		}, 0);
 	}
 
-	function moveRow(row: Row, direction: -1 | 1): void {
-		const list: { uid: string }[] | undefined =
-			row.kind === 'item'
-				? items
-				: row.kind === 'group'
-					? findItem(row.itemUid)?.groups
-					: findGroup(row.parentUid ?? '')?.links;
+	function resolveSide(source: Row, target: Row, ratio: number): DropSide | null {
+		if (source.id === target.id) return null;
 
-		if (!list) return;
+		if (target.kind === 'item') {
+			if (source.kind === 'item') return ratio < 0.5 ? 'before' : 'after';
 
-		const index = list.findIndex((candidate) => candidate.uid === row.uid);
-		const target = index + direction;
+			return 'into';
+		}
 
-		if (index < 0 || target < 0 || target >= list.length) {
+		if (target.kind === 'group') {
+			if (source.kind === 'group') return ratio < 0.5 ? 'before' : 'after';
+
+			return 'into';
+		}
+
+		// Dropping on a link.
+		if (source.kind === 'item') return null;
+		if (source.kind === 'group') return 'into';
+
+		return ratio < 0.5 ? 'before' : 'after';
+	}
+
+	function handleDragStart(event: {
+		operation: { source: { data?: { row?: Row } } | null };
+	}): void {
+		const row = event.operation.source?.data?.row;
+
+		if (!row) return;
+
+		activeRow = row;
+		selectedUid = row.uid;
+		error = null;
+	}
+
+	function handleDragMove(event: {
+		to?: { y: number };
+		operation: {
+			target: { element?: Element; data?: { row?: Row } } | null;
+		};
+	}): void {
+		const source = activeRow;
+		const target = event.operation.target;
+		const targetRow = target?.data?.row;
+		const element = target?.element as HTMLElement | undefined;
+
+		if (!source || !targetRow || !element || !gridShell) {
+			dropHint = null;
+
 			return;
 		}
 
-		setTimeout(() => {
-			const [moved] = list.splice(index, 1);
-			list.splice(target, 0, moved);
-			markDirty();
-		}, 0);
+		const rect = element.getBoundingClientRect();
+		const pointerY = event.to?.y ?? rect.top;
+		const ratio = (pointerY - rect.top) / Math.max(1, rect.height);
+		const side = resolveSide(source, targetRow, ratio);
+
+		if (!side) {
+			dropHint = null;
+
+			return;
+		}
+
+		const shell = gridShell.getBoundingClientRect();
+		const into = side === 'into';
+
+		dropHint = {
+			targetId: targetRow.id,
+			side,
+			top: (into ? rect.top : side === 'before' ? rect.top : rect.bottom) - shell.top,
+			left: rect.left - shell.left,
+			width: rect.width,
+			height: into ? rect.height : 2
+		};
+	}
+
+	function handleDragEnd(event: { canceled: boolean }): void {
+		const source = activeRow;
+		const hint = dropHint;
+
+		activeRow = null;
+		dropHint = null;
+
+		if (!source || !hint || event.canceled) return;
+
+		const target = rows.find((row) => row.id === hint.targetId);
+
+		if (target) {
+			moveNode(source, target, hint.side);
+		}
+	}
+
+	function takeNode(row: Row): ItemNode | GroupNode | LinkNode | null {
+		if (row.kind === 'item') {
+			const index = items.findIndex((item) => item.uid === row.uid);
+
+			return index < 0 ? null : items.splice(index, 1)[0];
+		}
+
+		if (row.kind === 'group') {
+			const item = findItem(row.itemUid);
+			const index = item ? item.groups.findIndex((group) => group.uid === row.uid) : -1;
+
+			return item && index >= 0 ? item.groups.splice(index, 1)[0] : null;
+		}
+
+		const group = findGroup(row.parentUid ?? '');
+		const index = group ? group.links.findIndex((link) => link.uid === row.uid) : -1;
+
+		return group && index >= 0 ? group.links.splice(index, 1)[0] : null;
+	}
+
+	function moveNode(source: Row, target: Row, side: DropSide): void {
+		const node = takeNode(source);
+
+		if (!node) return;
+
+		if (source.kind === 'item') {
+			const index = items.findIndex((item) => item.uid === target.uid);
+
+			if (index < 0) return;
+
+			items.splice(side === 'before' ? index : index + 1, 0, node as ItemNode);
+		} else if (source.kind === 'group') {
+			const group = node as GroupNode;
+			const targetGroup = target.kind === 'group' ? findGroup(target.uid) : undefined;
+			const host =
+				target.kind === 'item'
+					? findItem(target.uid)
+					: findItem(targetGroup?.uid ? target.itemUid : target.itemUid);
+
+			if (!host) return;
+
+			if (targetGroup && side !== 'into') {
+				const index = host.groups.findIndex((candidate) => candidate.uid === targetGroup.uid);
+
+				if (index >= 0) {
+					host.groups.splice(side === 'before' ? index : index + 1, 0, group);
+
+					markDirty();
+					selectedUid = source.uid;
+
+					return;
+				}
+			}
+
+			host.groups.push(group);
+		} else {
+			const link = node as LinkNode;
+
+			if (target.kind === 'link') {
+				const targetGroup = findGroup(target.parentUid ?? '');
+
+				if (!targetGroup) return;
+
+				const index = targetGroup.links.findIndex((candidate) => candidate.uid === target.uid);
+
+				if (index >= 0) {
+					targetGroup.links.splice(side === 'before' ? index : index + 1, 0, link);
+				} else {
+					targetGroup.links.push(link);
+				}
+			} else if (target.kind === 'group') {
+				findGroup(target.uid)?.links.push(link);
+			} else {
+				const item = findItem(target.uid);
+
+				if (!item) return;
+
+				let group = item.groups[item.groups.length - 1];
+
+				if (!group) {
+					group = { uid: uid('group'), title: '', links: [] };
+					item.groups.push(group);
+					expanded = { ...expanded, [item.uid]: true };
+				}
+
+				group.links.push(link);
+			}
+		}
+
+		markDirty();
+		selectedUid = source.uid;
 	}
 
 	function handleCellChange(event: { row: Row; columnId: string; newValue: unknown }): void {
@@ -456,15 +608,19 @@
 {#snippet ActionsCell({
 	row,
 	onadd,
-	onmove,
-	ondelete
+	ondelete,
+	dragLabel
 }: {
 	row: Row;
 	onadd: (row: Row) => void;
-	onmove: (row: Row, direction: -1 | 1) => void;
 	ondelete: (row: Row) => void;
+	dragLabel: string;
 })}
 	<div class="grid-actions">
+		{#key row.id}
+			<RowDroppable {row} />
+			<DragHandle {row} label={dragLabel} />
+		{/key}
 		{#if row.kind !== 'link'}
 			<button
 				type="button"
@@ -474,11 +630,11 @@
 				+
 			</button>
 		{/if}
-		<button type="button" title={t('common.moveUp')} onclick={() => onmove(row, -1)}>↑</button>
-		<button type="button" title={t('common.moveDown')} onclick={() => onmove(row, 1)}>↓</button>
 		<button type="button" class="danger" title={t('common.delete')} onclick={() => ondelete(row)}>✕</button>
 	</div>
 {/snippet}
+
+<DragDropProvider onDragStart={handleDragStart} onDragMove={handleDragMove} onDragEnd={handleDragEnd}>
 
 {#if loading}
 	<div class="manager-loading">{t('menu.loading')}</div>
@@ -514,7 +670,7 @@
 	</div>
 
 	<div class="menu-layout">
-		<div class="grid-shell">
+		<div class="grid-shell" bind:this={gridShell}>
 			<SvGrid
 				data={rows}
 				columns={[
@@ -542,13 +698,13 @@
 					{
 						id: 'actions',
 						header: '',
-						width: 120,
+						width: 110,
 						cell: (context) =>
 							renderSnippet(ActionsCell, {
 								row: context.row.original,
 								onadd: addChild,
-								onmove: moveRow,
-								ondelete: deleteRow
+								ondelete: deleteRow,
+								dragLabel: t('menu.drag')
 							})
 					}
 				] satisfies GridColumns<Row>}
@@ -562,6 +718,17 @@
 				onCellValueChange={handleCellChange}
 				onRowClick={(event) => selectRow(event.row)}
 			/>
+
+			{#if dropHint}
+				<div
+					class="drop-marker"
+					class:is-into={dropHint.side === 'into'}
+					style:top="{dropHint.top}px"
+					style:left="{dropHint.left}px"
+					style:width="{dropHint.width}px"
+					style:height="{dropHint.height}px"
+				></div>
+			{/if}
 		</div>
 
 		<aside class="manager-card inspector">
@@ -619,3 +786,15 @@
 		</aside>
 	</div>
 {/if}
+
+	<DragOverlay dropAnimation={null}>
+		{#if activeRow}
+			<div class="drag-ghost">
+				<span class="kind kind-{activeRow.kind}">
+					{activeRow.kind === 'item' ? t('menu.item') : activeRow.kind === 'group' ? t('menu.group') : t('menu.linkKind')}
+				</span>
+				<span class="drag-ghost-name" dir="auto">{activeRow.name || t('menu.untitled')}</span>
+			</div>
+		{/if}
+	</DragOverlay>
+</DragDropProvider>

@@ -9,8 +9,9 @@ Laravel backend for the كتابك storefront: a small CMS and a public content 
 - Session auth for a single admin account
 - Server-rendered English/LTR admin shell (Blade) with Svelte 5 screens mounted on it
 - Admin bundle: `resources/js/admin/` (Svelte 5 + Vite). The menu editor uses `@svgrid/grid`
-  (`treeData` over a flat `parentUid` list); the top bar editor uses `@vizel/svelte` and stores Markdown.
-  Output goes to `public/build` and is included by Blade through `@vite`.
+  (`treeData` over a flat `parentUid` list) with `@dnd-kit/svelte` handles and row droppables; the top
+  bar editor uses `@vizel/svelte` and stores Markdown. Output goes to `public/build` and is included
+  by Blade through `@vite`.
 - Styles: `public/css/admin.css` for the shell, `resources/js/admin/admin-manager.css` for the screens
   (plus the SvGrid theme in the bundle)
 - Admin interface strings: shell copy in `lang/en/admin.php`; Svelte copy in
@@ -40,8 +41,8 @@ bun run dev                                            # same, in watch mode
 
 Sections:
 
-- **Main menu** (`/admin/menu`) — one bulk-edited tree: items → groups → links, inline editing, ordering,
-  visibility, promo inspector. `GET/PUT /admin/menu/data`.
+- **Main menu** (`/admin/menu`) — one bulk-edited tree: items → groups → links, inline editing,
+  drag-and-drop ordering/reparenting, visibility, promo inspector. `GET/PUT /admin/menu/data`.
 - **Top bar** (`/admin/topbar`) — rich text (Markdown via Vizel) with live preview, ordering and
   visibility. `GET/PUT /admin/topbar/data`. Markdown becomes sanitized inline HTML with CommonMark.
 

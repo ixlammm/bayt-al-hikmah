@@ -74,6 +74,7 @@
 }
 
 .grid-shell {
+	position: relative;
 	background: var(--surface);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
@@ -167,6 +168,77 @@
 	background: #fdf1f0;
 	border-color: #f3d5d2;
 	color: var(--danger);
+}
+
+.grid-actions .drag-handle {
+	cursor: grab;
+	touch-action: none;
+	color: #b3ab9c;
+}
+
+.grid-actions .drag-handle:hover {
+	color: var(--primary-deep);
+	background: var(--primary-tint);
+	border-color: var(--line);
+}
+
+.grid-actions .drag-handle.is-dragging {
+	cursor: grabbing;
+	opacity: 0.45;
+}
+
+.drag-handle svg {
+	width: 10px;
+	height: 16px;
+}
+
+.drop-anchor {
+	display: none;
+}
+
+.drop-marker {
+	position: absolute;
+	z-index: 5;
+	pointer-events: none;
+	border-radius: 2px;
+	background: var(--primary);
+	box-shadow: 0 0 0 2px rgba(171, 139, 100, 0.22);
+}
+
+.drop-marker.is-into {
+	background: rgba(171, 139, 100, 0.1);
+	border: 1.5px dashed var(--primary);
+	box-shadow: none;
+}
+
+.drag-ghost {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: max-content;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 360px;
+	padding: 6px 12px;
+	background: #ffffff;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	box-shadow: 0 10px 28px rgba(44, 41, 59, 0.2);
+	font-size: 13px;
+	color: var(--text);
+	cursor: grabbing;
+}
+
+/* dnd-kit sizes the overlay wrapper to the drag handle; let the ghost out. */
+div:has(> .drag-ghost) {
+	overflow: visible !important;
+}
+
+.drag-ghost-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .grid-check {

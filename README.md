@@ -5,7 +5,8 @@ reads and an English, left-to-right admin panel where the team edits the main na
 rotating top bar message. The content itself stays Arabic and its previews render right-to-left.
 
 The admin screens are Svelte 5 components mounted on Blade pages: a ClickUp-style tree editor built
-with [@svgrid/grid](https://svgrid.com) and a Markdown editor built with
+with [@svgrid/grid](https://svgrid.com) and drag-to-reorder from
+[@dnd-kit/svelte](https://dndkit.com/svelte), plus a Markdown editor built with
 [@vizel/svelte](https://github.com/seijikohara/vizel). Vite bundles them into `public/build`.
 
 ## Requirements
