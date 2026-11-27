@@ -142,13 +142,9 @@
 		<div class="mt-8 grid gap-6 lg:grid-cols-2">
 			<Card padding="lg">
 				<p class="text-xs font-bold tracking-wide text-muted">font-serif</p>
-				<p class="mt-1 font-serif text-3xl leading-tight font-bold text-ink">طلب العلم يبدأ بكتاب</p>
-				<p class="mt-3 text-base leading-loose text-ink">
-					يجمع كتابك طلاب العلم بالمكتبات ودور النشر والبائعين المستقلين في مكان واحد.
-				</p>
-				<p class="mt-3 text-sm leading-relaxed text-muted">
-					نص ثانوي للتوضيح والوصف، بخط أصغر ولون أهدأ.
-				</p>
+				<p class="mt-1 font-serif text-3xl leading-tight font-bold text-ink">{showcase.typography.serif}</p>
+				<p class="mt-3 text-base leading-loose text-ink">{showcase.typography.body}</p>
+				<p class="mt-3 text-sm leading-relaxed text-muted">{showcase.typography.muted}</p>
 			</Card>
 
 			<Card padding="lg">
