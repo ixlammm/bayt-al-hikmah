@@ -13,6 +13,24 @@
 	--color-primary-tint: #faf6ef;
 	--color-green: #0f5361;
 	--color-sale: #de2454;
+
+	/* Semantic tokens used by the base component library. They map the
+	   Bookshop.org primitives onto the Kitabok palette so shared components
+	   stay on-brand wherever they are used. */
+	--color-ink: #2c261f;
+	--color-muted: #736b61;
+	--color-line: #e7e0d6;
+	--color-line-strong: #d7cdbf;
+	--color-surface: #f7f3eb;
+	--color-surface-strong: #efe4d4;
+	--color-info-soft: #eaf1f4;
+	--color-warning-soft: #f6edda;
+
+	--radius-book: 3px;
+	--radius-card: 4px;
+
+	--shadow-cover: 0 6px 16px rgba(44, 41, 59, 0.4);
+	--shadow-card: 0 10px 30px rgba(44, 41, 59, 0.08);
 }
 
 @font-face {
