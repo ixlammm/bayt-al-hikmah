@@ -43,9 +43,18 @@ bun run dev                                            # same, in watch mode
 Sections:
 
 - **Main menu** (`/admin/menu`) — one bulk-edited tree: items → groups → links, inline editing,
-  drag-and-drop ordering/reparenting, visibility, promo inspector. `GET/PUT /admin/menu/data`.
+  drag-and-drop ordering/reparenting, visibility, promo inspector. Point an item or link at a
+  category and the storefront navigates to that category's `/slug` page. `GET/PUT /admin/menu/data`.
 - **Top bar** (`/admin/topbar`) — rich text (Markdown via Vizel) with live preview, ordering and
   visibility. `GET/PUT /admin/topbar/data`. Markdown becomes sanitized inline HTML with CommonMark.
+- **Categories** (`/admin/categories`) — the primary book categories, each with an Arabic display
+  name, a slug used for its storefront page, description and order.
+- **Libraries** (`/admin/libraries`) — bookshops, publishers and sellers: picture, banner, physical
+  location, contact details with a show/hide toggle, social and website links (the platform is
+  detected from the address), and the verified/partner trust flags.
+- **Books** (`/admin/books`) — a library's copies: book name, author/compiler names, one primary
+  category plus any additional categories, volumes, paper quality, verifier, extra details, index
+  and images. The first image is the cover.
 
 ## API
 
@@ -67,15 +76,51 @@ Sections:
 ```
 
 Only visible navigation items and active top bar messages are returned. An item without groups is a
-plain link; an item without a promo gets `"promo": null`.
+plain link; an item without a promo gets `"promo": null`. When an item or link has a category, its
+`href` is the category path (`/tafsir-kamil`); otherwise the stored href is used.
+
+`GET /api/categories/{slug}` is public and read-only. It returns the category, the page of books
+filtered by it (primary category or an additional category), and pagination meta:
+
+```json
+{
+  "category": { "name": "التفسير الكامل", "slug": "tafsir-kamil", "description": null, "books_count": 1 },
+  "books": [
+    {
+      "id": 1,
+      "title": "تفسير القرآن العظيم",
+      "volumes_count": 4,
+      "paper_quality": "شاموا فاخر",
+      "verifier": "سامي السلامة",
+      "details": "…",
+      "book_index": "…",
+      "cover": "https://…",
+      "images": ["https://…"],
+      "authors": ["ابن كثير"],
+      "categories": [{ "name": "التفسير الكامل", "slug": "tafsir-kamil" }],
+      "library": { "name": "مكتبة المعارف", "slug": "al-maarif-library", "is_verified": true, "is_partner": true }
+    }
+  ],
+  "meta": { "current_page": 1, "last_page": 1, "per_page": 24, "total": 1 }
+}
+```
 
 ## Layout
 
 - `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage}.php` — ordered via a `position` column
+- `app/Models/{Category,Book,BookImage,Author,Library,LibraryLink}.php` — the catalogue; a book
+  belongs to one library, has one primary category (`category_id`), a `book_category` pivot for
+  additional categories, and a `book_author` pivot for authors
 - `app/Services/SiteContent.php` — builds the API payload
-- `app/Http/Controllers/Admin/*` — dashboard, menu and top bar CRUD
+- `app/Http/Controllers/Api/CategoryController.php` — the `/api/categories/{slug}` payload
+- `app/Http/Controllers/Admin/*` — dashboard, menu, top bar, category, library and book CRUD
 - `resources/views/admin/*` — Blade UI (`layouts/app.blade.php` holds the sidebar shell)
 - `database/seeders/SiteContentSeeder.php` — the storefront's original navigation and messages
+- `database/seeders/CatalogueSeeder.php` — categories for every catalogue leaf, menu backfill and a
+  small demo catalogue. Idempotent: categories match by slug, books only seed while the table is empty
+- `app/Support/{Media,LibraryLinkPlatform}.php` — media URLs/file cleanup and social/maps link detection
+
+Uploaded images go to the `public` disk; run `php artisan storage:link` once so `/storage/...` resolves.
 
 Menu saves replace the item's groups and links inside a transaction (simpler than diffing), so group
 and link IDs are not stable between saves. Reordering always rewrites `position` 0..n so ordering

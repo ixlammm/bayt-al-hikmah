@@ -28,6 +28,7 @@ docker build -t kitabok-api-dev -f Dockerfile.dev .   # only needed without loca
 
 ./bin/php artisan key:generate
 ./bin/php artisan migrate --seed
+./bin/php artisan storage:link   # serves uploaded book and library images
 bun install
 bun run build          # writes public/build; rerun after any admin UI change
 ```
@@ -52,6 +53,7 @@ createdb kitabok
 
 - Admin panel: <http://localhost:8000/admin> (needs `bun run build` once; `bun run dev` watches)
 - Public content API: <http://localhost:8000/api/site>
+- Category pages API: <http://localhost:8000/api/categories/tafsir-kamil>
 
 The seeded admin account is `admin@kitabok.test` / `password` (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
 in `.env`). Change it before deploying.
@@ -70,6 +72,19 @@ dropdown groups and links, and an optional promo card shown beside the dropdown.
 
 **الشريط العلوي** — the messages above the header. They rotate every six seconds; each message can be
 active or hidden, reordered, edited with a live preview.
+
+**التصنيفات** — the book categories behind the storefront's `/<slug>` pages: Arabic display name,
+slug, description and order.
+
+**المكتبات** — bookshops, publishers and sellers: picture, banner, optional physical address,
+email/phone with a show-contact-details toggle, social and website links (Facebook, Instagram, X,
+YouTube, TikTok, Snapchat, Telegram, WhatsApp, LinkedIn and Google Maps are detected from the URL),
+and the verified/partner trust flags.
+
+**الكتب** — each copy a library lists: book name, author/compiler names (stored as a relation),
+one primary category plus additional categories, volume count, paper quality, verifier, extra
+details, index and up to ten images. The first image is the cover. A book belongs to exactly one
+library, so two stores selling the same title are two records.
 
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by
 `App\Support\InlineHtml`. Link targets must start with `http://`, `https://`, `mailto:`, `/` or `#`.
@@ -100,7 +115,12 @@ Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a`
 ```
 
 Only visible items and active messages are included. `FRONTEND_URLS` (comma-separated) controls which
-origins may call the endpoint from a browser.
+origins may call the endpoint from a browser. A menu entry pointed at a category returns its
+`/<slug>` path as `href`.
+
+`GET /api/categories/{slug}` returns the category, 24 books per page filtered by it (primary or
+additional category), and pagination meta. A book carries its authors, library, categories, cover
+and images.
 
 ## Tests
 
