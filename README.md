@@ -71,6 +71,8 @@ API_URL=https://api.example.com node build   # PORT=3000 by default
 ## What is implemented
 
 - Base component library (`src/lib/base`) with a browsable catalogue at `/base`
+- Category pages at `/<slug>`: the menu reads categories from the Laravel API and each book leaf
+  navigates to its category, which filters the catalogue (with pagination and an empty state)
 - Rotating top banner and desktop mega-menu fed by the Laravel CMS, with local fallback content
 - Sticky header with search, bookstore/sign-in/cart actions
 - Full-screen mobile menu (Bits UI `Dialog` + `Accordion`)
