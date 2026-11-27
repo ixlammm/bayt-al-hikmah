@@ -1,0 +1,64 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { cn } from './utils';
+
+	let {
+		value = $bindable(''),
+		type = 'text',
+		name,
+		id,
+		placeholder,
+		autocomplete,
+		required = false,
+		disabled = false,
+		invalid = false,
+		leading,
+		trailing,
+		class: className
+	}: {
+		value?: string;
+		type?: 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number';
+		name?: string;
+		id?: string;
+		placeholder?: string;
+		autocomplete?: 'email' | 'current-password' | 'new-password' | 'off' | 'on';
+		required?: boolean;
+		disabled?: boolean;
+		invalid?: boolean;
+		leading?: Snippet;
+		trailing?: Snippet;
+		class?: string;
+	} = $props();
+</script>
+
+<div class={cn('relative flex w-full items-center', className)}>
+	{#if leading}
+		<span class="pointer-events-none absolute start-3 flex text-muted [&_svg]:h-4 [&_svg]:w-4">
+			{@render leading()}
+		</span>
+	{/if}
+	<input
+		bind:value
+		{type}
+		{name}
+		{id}
+		{placeholder}
+		{autocomplete}
+		{required}
+		{disabled}
+		aria-invalid={invalid || undefined}
+		class={cn(
+			'h-11 w-full rounded-lg border bg-white px-3 text-sm text-ink transition-colors outline-none',
+			'placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20',
+			'disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted',
+			invalid ? 'border-sale' : 'border-line',
+			leading && 'ps-9',
+			trailing && 'pe-11'
+		)}
+	/>
+	{#if trailing}
+		<span class="absolute end-1 flex items-center">
+			{@render trailing()}
+		</span>
+	{/if}
+</div>

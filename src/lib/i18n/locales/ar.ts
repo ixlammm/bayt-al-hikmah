@@ -101,6 +101,48 @@ export const ui = {
 		privacyOptions: 'خيارات الخصوصية',
 		languageRegion: 'اللغة والمنطقة'
 	},
+	base: {
+		addToCart: 'أضف إلى السلة',
+		preOrder: 'اطلب مسبقاً',
+		backorder: 'طلب مسبق',
+		viewAll: 'عرض الكل ({count})',
+		curatedBy: 'قائمة من {curator}',
+		previous: 'السابق',
+		next: 'التالي',
+		coverAlt: 'غلاف كتاب {title}',
+		sponsored: 'قائمة مدفوعة',
+		sponsoredTitle: 'إعلان مدفوع',
+		sponsoredTooltip:
+			'يمنح كتابك أكثر من 80% من أرباحه للمكتبات المستقلة. ولتمويل رسالتنا نعرض إعلانات في أنحاء الموقع.',
+		readMore: 'اقرأ المزيد',
+		readLess: 'اقرأ أقل',
+		format: 'التنسيق',
+		filters: 'تصفية النتائج',
+		clear: 'مسح',
+		apply: 'تطبيق',
+		productDetails: 'تفاصيل الكتاب',
+		description: 'الوصف',
+		shelves: 'الرفوف',
+		freeShipping: 'شحن مجاني',
+		secureCheckout: 'دفع آمن ومضمون',
+		returns: 'إرجاع خلال 30 يوماً',
+		giftWrap: 'إضافة تغليف هدية',
+		addToWishlist: 'أضف إلى قائمة الرغبات',
+		becomeAffiliate: 'انضم إلى برنامج التسويق',
+		pagination: {
+			label: 'صفحات النتائج',
+			previous: 'السابق',
+			next: 'التالي'
+		},
+		auth: {
+			showPassword: 'إظهار كلمة المرور',
+			hidePassword: 'إخفاء كلمة المرور',
+			email: 'البريد الإلكتروني',
+			password: 'كلمة المرور',
+			passwordConfirmation: 'تأكيد كلمة المرور',
+			required: 'مطلوب'
+		}
+	},
 	page: {
 		title: 'كتابك: كتب إسلامية من المكتبات ودور النشر لطلاب العلم',
 		description:
