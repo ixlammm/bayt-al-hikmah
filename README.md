@@ -30,6 +30,16 @@ placeholder catalogue — lives in `src/lib/i18n/locales/ar.ts`. Components read
 Arabic (or any other language) in markup or data files. To add a language, create a sibling locale file
 with the same shape and select it in `src/lib/i18n/index.ts`.
 
+## Base component library
+
+`src/lib/base/` holds the shared Tailwind + Svelte 5 components ported from the reference store pages
+(home, list, search, category, book detail and auth). New pages should compose these instead of copying
+markup. The barrel export is `#lib/base`, and the visual catalogue runs at **`/base`**.
+
+Semantic tokens (`ink`, `muted`, `line`, `surface`, `info-soft`, `shadow-cover`, `rounded-card`,
+`rounded-book`) live in `src/app.css`. All component copy comes from `base.*` and `content.baseShowcase`
+in the locale file. See `src/lib/base/README.md` for the full catalogue and conventions.
+
 ## Run it
 
 ```bash
@@ -60,6 +70,7 @@ API_URL=https://api.example.com node build   # PORT=3000 by default
 
 ## What is implemented
 
+- Base component library (`src/lib/base`) with a browsable catalogue at `/base`
 - Rotating top banner and desktop mega-menu fed by the Laravel CMS, with local fallback content
 - Sticky header with search, bookstore/sign-in/cart actions
 - Full-screen mobile menu (Bits UI `Dialog` + `Accordion`)
