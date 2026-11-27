@@ -171,6 +171,36 @@ export const ui = {
 		emptyBody: 'جرّب تعديل كلمات البحث أو إزالة بعض عوامل التصفية.',
 		emptyAction: 'إزالة التصفية'
 	},
+	category: {
+		home: 'الرئيسية',
+		breadcrumbLabel: 'مسار التصفح',
+		title: 'كتب {name} · كتابك',
+		description: 'تصفّح كتب {name} من المكتبات ودور النشر المستقلة على كتابك.',
+		heading: 'الكتب في هذا التصنيف',
+		bookCount: 'عدد الكتب: {count}',
+		gridLabel: 'كتب {name}',
+		paginationLabel: 'صفحات نتائج التصنيف',
+		previous: 'السابق',
+		next: 'التالي',
+		volumes: 'عدد المجلدات: {count}',
+		paperQuality: 'جودة الورق: {value}',
+		verifier: 'المحقق: {value}',
+		libraryLabel: 'من {name}',
+		verifiedLibrary: 'مكتبة موثوقة',
+		partnerLibrary: 'مكتبة شريكة',
+		authorSeparator: '، ',
+		emptyTitle: 'لا توجد كتب في هذا التصنيف بعد',
+		emptyBody: 'ستظهر الكتب هنا فور إضافتها من المكتبات.',
+		notFoundTitle: 'التصنيف غير موجود',
+		unavailableTitle: 'تعذّر تحميل التصنيف'
+	},
+	errors: {
+		title: 'حدث خطأ',
+		body: 'تعذّر عرض هذه الصفحة. حاول مرة أخرى، أو تصفّح الكتب من الصفحة الرئيسية.',
+		notFoundTitle: 'الصفحة غير موجودة',
+		notFoundBody: 'تأكد من الرابط أو عد إلى الصفحة الرئيسية.',
+		backHome: 'العودة إلى الرئيسية'
+	},
 	page: {
 		title: 'كتابك: كتب إسلامية من المكتبات ودور النشر لطلاب العلم',
 		description:
