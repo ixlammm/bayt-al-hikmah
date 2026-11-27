@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\LibraryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable([
+    'name',
+    'slug',
+    'picture',
+    'banner',
+    'has_physical_location',
+    'physical_location',
+    'email',
+    'phone',
+    'show_contact_details',
+    'is_verified',
+    'is_partner',
+])]
+class Library extends Model
+{
+    /** @use HasFactory<LibraryFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'has_physical_location' => 'boolean',
+            'show_contact_details' => 'boolean',
+            'is_verified' => 'boolean',
+            'is_partner' => 'boolean',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function books(): HasMany
+    {
+        return $this->hasMany(Book::class);
+    }
+
+    public function links(): HasMany
+    {
+        return $this->hasMany(LibraryLink::class)->orderBy('position')->orderBy('id');
+    }
+}

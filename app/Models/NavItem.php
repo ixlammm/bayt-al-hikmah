@@ -6,11 +6,13 @@ use Database\Factories\NavItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'label',
     'href',
+    'category_id',
     'is_visible',
     'position',
     'promo_title',
@@ -29,6 +31,12 @@ class NavItem extends Model
             'is_visible' => 'boolean',
             'position' => 'integer',
         ];
+    }
+
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     /** @return HasMany<NavGroup, $this> */
