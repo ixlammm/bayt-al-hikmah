@@ -787,7 +787,7 @@
 							<select
 								class="input"
 								value={selectedRow.categoryId ?? ''}
-								onchange={(event) => updateCategory(selectedRow, event.currentTarget.value)}
+								onchange={(event) => selectedRow && updateCategory(selectedRow, event.currentTarget.value)}
 							>
 								<option value="">{t('menu.noCategory')}</option>
 								{#each categories as category (category.id)}
@@ -804,7 +804,7 @@
 								dir="ltr"
 								maxlength="255"
 								value={selectedRow.href}
-								oninput={(event) => updateHref(selectedRow, event.currentTarget.value)}
+								oninput={(event) => selectedRow && updateHref(selectedRow, event.currentTarget.value)}
 							/>
 						</label>
 					</div>
