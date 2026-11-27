@@ -13,7 +13,7 @@
 		})();
 	</script>
 	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E">
-	<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=3">
+	<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=4">
 	@stack('head')
 </head>
 <body>
@@ -52,6 +52,28 @@
 						<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
 					</svg>
 					{{ __('admin.sections.topbar') }}
+				</a>
+			</nav>
+
+			<nav class="side-nav" aria-label="{{ __('admin.sections.catalogue') }}">
+				<p class="side-label">{{ __('admin.sections.catalogue') }}</p>
+				<a class="side-link @if (request()->routeIs('admin.categories.*')) is-active @endif" href="{{ route('admin.categories.index') }}">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
+					</svg>
+					{{ __('admin.sections.categories') }}
+				</a>
+				<a class="side-link @if (request()->routeIs('admin.libraries.*')) is-active @endif" href="{{ route('admin.libraries.index') }}">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M3 9h18"/><path d="M3 9v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="m5 9 2-5h10l2 5"/><path d="M9 13h6"/>
+					</svg>
+					{{ __('admin.sections.libraries') }}
+				</a>
+				<a class="side-link @if (request()->routeIs('admin.books.*')) is-active @endif" href="{{ route('admin.books.index') }}">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+					</svg>
+					{{ __('admin.sections.books') }}
 				</a>
 			</nav>
 
@@ -125,6 +147,10 @@
 
 				@if (session('status'))
 					<div class="alert alert-success" role="status">{{ session('status') }}</div>
+				@endif
+
+				@if (session('error'))
+					<div class="alert alert-error" role="alert">{{ session('error') }}</div>
 				@endif
 
 				@if ($errors->any())

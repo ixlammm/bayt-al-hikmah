@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\BookController;
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\LibraryController;
 use App\Http\Controllers\Admin\MenuItemController;
 use App\Http\Controllers\Admin\TopBarMessageController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +25,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('menu', [MenuItemController::class, 'index'])->name('menu.index');
         Route::get('menu/data', [MenuItemController::class, 'data'])->name('menu.data');
         Route::put('menu/data', [MenuItemController::class, 'save'])->name('menu.save');
+
+        Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::resource('libraries', LibraryController::class)->except(['show']);
+        Route::resource('books', BookController::class)->except(['show']);
 
         Route::get('topbar', [TopBarMessageController::class, 'index'])->name('topbar.index');
         Route::get('topbar/data', [TopBarMessageController::class, 'data'])->name('topbar.data');

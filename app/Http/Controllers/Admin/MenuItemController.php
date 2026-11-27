@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\NavItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,10 @@ class MenuItemController extends Controller
 
     public function data(): JsonResponse
     {
-        return response()->json(['items' => $this->payload()]);
+        return response()->json([
+            'items' => $this->payload(),
+            'categories' => $this->categories(),
+        ]);
     }
 
     public function save(Request $request): JsonResponse
@@ -27,6 +31,7 @@ class MenuItemController extends Controller
             'items' => ['present', 'array'],
             'items.*.label' => ['required', 'string', 'max:100'],
             'items.*.href' => ['nullable', 'string', 'max:255'],
+            'items.*.category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'items.*.is_visible' => ['nullable', 'boolean'],
             'items.*.promo_title' => ['nullable', 'string', 'max:150'],
             'items.*.promo_text' => ['nullable', 'string', 'max:255'],
@@ -37,6 +42,7 @@ class MenuItemController extends Controller
             'items.*.groups.*.links' => ['nullable', 'array'],
             'items.*.groups.*.links.*.label' => ['nullable', 'string', 'max:100'],
             'items.*.groups.*.links.*.href' => ['nullable', 'string', 'max:255'],
+            'items.*.groups.*.links.*.category_id' => ['nullable', 'integer', 'exists:categories,id'],
         ]);
 
         DB::transaction(function () use ($data) {
@@ -50,6 +56,7 @@ class MenuItemController extends Controller
                 $navItem = NavItem::create([
                     'label' => trim($item['label']),
                     'href' => filled($item['href'] ?? null) ? trim($item['href']) : null,
+                    'category_id' => $item['category_id'] ?? null,
                     'is_visible' => (bool) ($item['is_visible'] ?? true),
                     'position' => $itemPosition,
                     'promo_title' => $hasPromo ? ($item['promo_title'] ?? null) : null,
@@ -79,6 +86,7 @@ class MenuItemController extends Controller
                         $links->map(fn ($link, $index) => [
                             'label' => trim($link['label']),
                             'href' => filled($link['href'] ?? null) ? trim($link['href']) : null,
+                            'category_id' => $link['category_id'] ?? null,
                             'position' => $index,
                         ])->all()
                     );
@@ -88,8 +96,25 @@ class MenuItemController extends Controller
 
         return response()->json([
             'items' => $this->payload(),
+            'categories' => $this->categories(),
             'saved_at' => now()->toIso8601String(),
         ]);
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, slug: string}>
+     */
+    private function categories(): array
+    {
+        return Category::query()
+            ->ordered()
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (Category $category) => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+            ])
+            ->all();
     }
 
     /**
@@ -105,6 +130,7 @@ class MenuItemController extends Controller
                 'id' => $item->id,
                 'label' => $item->label,
                 'href' => $item->href,
+                'category_id' => $item->category_id,
                 'is_visible' => $item->is_visible,
                 'promo_title' => $item->promo_title,
                 'promo_text' => $item->promo_text,
@@ -117,6 +143,7 @@ class MenuItemController extends Controller
                         'id' => $link->id,
                         'label' => $link->label,
                         'href' => $link->href,
+                        'category_id' => $link->category_id,
                     ])->all(),
                 ])->all(),
             ])

@@ -6,15 +6,16 @@
 	import { t } from './i18n';
 	import DragHandle from './DragHandle.svelte';
 	import RowDroppable from './RowDroppable.svelte';
-	import type { DropSide, GroupNode, ItemNode, LinkNode, Promo, Row } from './menu-types';
+	import type { CategoryOption, DropSide, GroupNode, ItemNode, LinkNode, Promo, Row } from './menu-types';
 
 	let { dataUrl, saveUrl }: { dataUrl: string; saveUrl: string } = $props();
 
-	type PayloadLink = { label: string; href: string | null };
+	type PayloadLink = { label: string; href: string | null; category_id: number | null };
 	type PayloadGroup = { title: string | null; links: PayloadLink[] };
 	type PayloadItem = {
 		label: string;
 		href: string | null;
+		category_id: number | null;
 		is_visible: boolean;
 		promo_title: string | null;
 		promo_text: string | null;
@@ -23,7 +24,7 @@
 		groups: PayloadGroup[];
 	};
 
-	type DataResponse = { items: PayloadItem[]; saved_at?: string };
+	type DataResponse = { items: PayloadItem[]; categories: CategoryOption[]; saved_at?: string };
 
 	let sequence = 0;
 	const uid = (prefix: string) => `${prefix}-${++sequence}`;
@@ -31,6 +32,7 @@
 	const emptyPromo = (): Promo => ({ title: '', text: '', cta: '', href: '' });
 
 	let items = $state<ItemNode[]>([]);
+	let categories = $state<CategoryOption[]>([]);
 	let loading = $state(true);
 	let saving = $state(false);
 	let dirty = $state(false);
@@ -61,6 +63,7 @@
 				kind: 'item',
 				name: item.label,
 				href: item.href,
+				categoryId: item.categoryId,
 				visible: item.visible,
 				itemUid: item.uid
 			});
@@ -73,6 +76,7 @@
 					kind: 'group',
 					name: group.title,
 					href: '',
+					categoryId: null,
 					visible: true,
 					itemUid: item.uid
 				});
@@ -85,6 +89,7 @@
 						kind: 'link',
 						name: link.label,
 						href: link.href,
+						categoryId: link.categoryId,
 						visible: true,
 						itemUid: item.uid
 					});
@@ -95,7 +100,7 @@
 		return list;
 	});
 
-	const selectedItem = $derived.by<ItemNode | null>(() => {
+	let selectedItem = $derived.by<ItemNode | null>(() => {
 		const row = rows.find((candidate) => candidate.uid === selectedUid);
 
 		if (!row) {
@@ -104,6 +109,8 @@
 
 		return items.find((item) => item.uid === row.itemUid) ?? null;
 	});
+
+	const selectedRow = $derived(rows.find((row) => row.uid === selectedUid) ?? null);
 
 	const visibleItems = $derived(items.filter((item) => item.visible));
 
@@ -137,6 +144,7 @@
 		try {
 			const data = await apiGet<DataResponse>(dataUrl);
 			items = fromPayload(data.items);
+			categories = data.categories ?? [];
 			expanded = {};
 			selectedUid = items[0]?.uid ?? null;
 			dirty = false;
@@ -153,6 +161,7 @@
 			uid: uid('item'),
 			label: item.label,
 			href: item.href ?? '',
+			categoryId: item.category_id ?? null,
 			visible: item.is_visible,
 			promo: {
 				title: item.promo_title ?? '',
@@ -166,7 +175,8 @@
 				links: (group.links ?? []).map((link) => ({
 					uid: uid('link'),
 					label: link.label,
-					href: link.href ?? ''
+					href: link.href ?? '',
+					categoryId: link.category_id ?? null
 				}))
 			}))
 		}));
@@ -176,6 +186,7 @@
 		return items.map((item) => ({
 			label: item.label.trim(),
 			href: item.href.trim() === '' ? null : item.href.trim(),
+			category_id: item.categoryId,
 			is_visible: item.visible,
 			promo_title: item.promo.title.trim() === '' ? null : item.promo.title.trim(),
 			promo_text: item.promo.text.trim() === '' ? null : item.promo.text.trim(),
@@ -187,7 +198,8 @@
 					.filter((link) => link.label.trim() !== '')
 					.map((link) => ({
 						label: link.label.trim(),
-						href: link.href.trim() === '' ? null : link.href.trim()
+						href: link.href.trim() === '' ? null : link.href.trim(),
+						category_id: link.categoryId
 					}))
 			}))
 		}));
@@ -248,6 +260,23 @@
 		markDirty();
 	}
 
+	function updateCategory(row: Row, value: string): void {
+		const categoryId = value === '' ? null : Number(value);
+
+		if (row.kind === 'item') {
+			const item = findItem(row.uid);
+
+			if (item) item.categoryId = categoryId;
+		} else if (row.kind === 'link') {
+			const group = findGroup(row.parentUid ?? '');
+			const link = group?.links.find((candidate) => candidate.uid === row.uid);
+
+			if (link) link.categoryId = categoryId;
+		}
+
+		markDirty();
+	}
+
 	function toggleVisible(row: Row): void {
 		const item = findItem(row.itemUid);
 
@@ -262,6 +291,7 @@
 			uid: uid('item'),
 			label: t('menu.newItem'),
 			href: '',
+			categoryId: null,
 			visible: true,
 			promo: emptyPromo(),
 			groups: []
@@ -292,7 +322,7 @@
 
 			if (!group) return;
 
-			const link: LinkNode = { uid: uid('link'), label: t('menu.newLink'), href: '' };
+			const link: LinkNode = { uid: uid('link'), label: t('menu.newLink'), href: '', categoryId: null };
 			group.links.push(link);
 			expanded = { ...expanded, [row.parentUid ?? '']: true };
 			selectedUid = link.uid;
@@ -561,6 +591,7 @@
 		try {
 			const data = await apiPut<DataResponse>(saveUrl, { items: toPayload() });
 			items = fromPayload(data.items);
+			categories = data.categories ?? categories;
 			expanded = {};
 			selectedUid = items[0]?.uid ?? null;
 			dirty = false;
@@ -742,6 +773,44 @@
 		</section>
 
 		<aside class="menu-rail">
+			{#if selectedRow && selectedRow.kind !== 'group'}
+				<section class="panel">
+					<div class="panel-head has-border">
+						<div>
+							<h2 class="panel-title">{t('menu.linkTarget')}</h2>
+							<p class="panel-desc">{t('menu.linkTargetHelp')}</p>
+						</div>
+					</div>
+					<div class="panel-body form-stack">
+						<label class="field">
+							<span class="field-label">{t('menu.category')}</span>
+							<select
+								class="input"
+								value={selectedRow.categoryId ?? ''}
+								onchange={(event) => updateCategory(selectedRow, event.currentTarget.value)}
+							>
+								<option value="">{t('menu.noCategory')}</option>
+								{#each categories as category (category.id)}
+									<option value={category.id}>{category.name}</option>
+								{/each}
+							</select>
+							<span class="field-hint">{t('menu.categoryHelp')}</span>
+						</label>
+						<label class="field">
+							<span class="field-label">{t('menu.href')}</span>
+							<input
+								class="input"
+								type="text"
+								dir="ltr"
+								maxlength="255"
+								value={selectedRow.href}
+								oninput={(event) => updateHref(selectedRow, event.currentTarget.value)}
+							/>
+						</label>
+					</div>
+				</section>
+			{/if}
+
 			<section class="panel">
 				<div class="panel-head has-border">
 					<div>
