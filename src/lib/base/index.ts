@@ -32,6 +32,7 @@ export { default as ProductDetails } from './ProductDetails.svelte';
 export { default as ProductFormatCard } from './ProductFormatCard.svelte';
 export { default as Prose } from './Prose.svelte';
 export { default as RatingStars } from './RatingStars.svelte';
+export { default as SearchField } from './SearchField.svelte';
 export { default as SectionHeader } from './SectionHeader.svelte';
 export { default as Select } from './Select.svelte';
 export { default as Spinner } from './Spinner.svelte';
