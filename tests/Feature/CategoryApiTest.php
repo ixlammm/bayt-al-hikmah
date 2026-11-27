@@ -1,0 +1,84 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Author;
+use App\Models\Book;
+use App\Models\Category;
+use App\Models\Library;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CategoryApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_returns_the_category_with_its_books_and_library(): void
+    {
+        $category = Category::factory()->create([
+            'name' => 'التفسير الكامل',
+            'slug' => 'tafsir-kamil',
+            'description' => 'تفاسير كاملة للقرآن الكريم.',
+        ]);
+        $extra = Category::factory()->create(['slug' => 'mutun-al-hadith']);
+        $other = Category::factory()->create(['slug' => 'nahw']);
+
+        $library = Library::factory()->create([
+            'name' => 'مكتبة المعارف',
+            'slug' => 'al-maarif-library',
+            'is_verified' => true,
+            'is_partner' => true,
+        ]);
+
+        $book = Book::factory()->create([
+            'library_id' => $library->id,
+            'category_id' => $category->id,
+            'title' => 'تفسير القرآن العظيم',
+            'volumes_count' => 4,
+            'paper_quality' => 'شاموا',
+            'verifier' => 'سامي السلامة',
+        ]);
+        $book->authors()->attach(Author::factory()->create(['name' => 'ابن كثير']));
+        $book->images()->create(['path' => 'https://placehold.co/300x450.png', 'position' => 0]);
+        $book->categories()->attach($extra);
+
+        // Appears because it lists the category additionally.
+        $additional = Book::factory()->create([
+            'library_id' => $library->id,
+            'category_id' => $other->id,
+            'title' => 'متن الآجرومية',
+        ]);
+        $additional->categories()->attach($category);
+
+        // Never appears.
+        Book::factory()->create([
+            'library_id' => $library->id,
+            'category_id' => $other->id,
+            'title' => 'كتاب آخر',
+        ]);
+
+        $response = $this->getJson('/api/categories/tafsir-kamil')->assertOk();
+
+        $response->assertJsonPath('category.name', 'التفسير الكامل');
+        $response->assertJsonPath('category.books_count', 2);
+        $response->assertJsonPath('meta.total', 2);
+
+        $books = collect($response->json('books'))->keyBy('title');
+
+        $this->assertSame(2, $books->count());
+        $this->assertSame(4, $books['تفسير القرآن العظيم']['volumes_count']);
+        $this->assertSame('ابن كثير', $books['تفسير القرآن العظيم']['authors'][0]);
+        $this->assertSame('https://placehold.co/300x450.png', $books['تفسير القرآن العظيم']['cover']);
+        $this->assertSame('مكتبة المعارف', $books['تفسير القرآن العظيم']['library']['name']);
+        $this->assertTrue($books['تفسير القرآن العظيم']['library']['is_verified']);
+        $this->assertSame(
+            ['tafsir-kamil', 'mutun-al-hadith'],
+            array_column($books['تفسير القرآن العظيم']['categories'], 'slug')
+        );
+    }
+
+    public function test_it_returns_404_for_an_unknown_category(): void
+    {
+        $this->getJson('/api/categories/missing')->assertNotFound();
+    }
+}

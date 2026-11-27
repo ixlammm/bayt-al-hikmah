@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Category;
 use App\Models\NavItem;
 use App\Models\TopBarMessage;
 
@@ -29,11 +30,11 @@ class SiteContent
         return NavItem::query()
             ->visible()
             ->ordered()
-            ->with('groups.links')
+            ->with(['category', 'groups.links.category'])
             ->get()
             ->map(fn (NavItem $item) => [
                 'label' => $item->label,
-                'href' => filled($item->href) ? $item->href : '#',
+                'href' => self::href($item->category, $item->href),
                 'groups' => $item->groups
                     ->filter(fn ($group) => $group->links->isNotEmpty())
                     ->map(fn ($group) => [
@@ -41,7 +42,7 @@ class SiteContent
                         'links' => $group->links
                             ->map(fn ($link) => [
                                 'label' => $link->label,
-                                'href' => filled($link->href) ? $link->href : '#',
+                                'href' => self::href($link->category, $link->href),
                             ])
                             ->all(),
                     ])
@@ -56,6 +57,19 @@ class SiteContent
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * A menu entry pointed at a category navigates to /slug; otherwise the
+     * stored href is used, falling back to "#" for unfinished links.
+     */
+    private static function href(?Category $category, ?string $href): string
+    {
+        if ($category instanceof Category) {
+            return $category->url();
+        }
+
+        return filled($href) ? $href : '#';
     }
 
     /**

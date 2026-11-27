@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\NavGroup;
 use App\Models\NavItem;
 use App\Models\NavLink;
 use App\Models\TopBarMessage;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -43,6 +43,29 @@ class SiteContentApiTest extends TestCase
         $this->assertSame('/tafseer', $nav[0]['groups'][0]['links'][0]['href']);
         $this->assertSame([], $nav[1]['groups']);
         $this->assertNull($nav[1]['promo']);
+    }
+
+    public function test_menu_entries_pointed_at_a_category_use_the_category_path(): void
+    {
+        $category = Category::factory()->create(['slug' => 'tafsir-kamil']);
+
+        $item = NavItem::factory()->create([
+            'label' => 'المكتبات',
+            'href' => '/ignored',
+            'category_id' => $category->id,
+        ]);
+        $group = NavGroup::factory()->create(['nav_item_id' => $item->id]);
+        NavLink::factory()->create([
+            'nav_group_id' => $group->id,
+            'label' => 'التفسير الكامل',
+            'href' => '/ignored-too',
+            'category_id' => $category->id,
+        ]);
+
+        $nav = $this->getJson('/api/site')->assertOk()->json('nav');
+
+        $this->assertSame('/tafsir-kamil', $nav[0]['href']);
+        $this->assertSame('/tafsir-kamil', $nav[0]['groups'][0]['links'][0]['href']);
     }
 
     public function test_it_returns_only_active_top_bar_messages(): void

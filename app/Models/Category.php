@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -45,7 +46,7 @@ class Category extends Model
         return $this->belongsToMany(Book::class);
     }
 
-    /** @param  \Illuminate\Database\Eloquent\Builder<Category>  $query */
+    /** @param  Builder<Category>  $query */
     public function scopeOrdered($query)
     {
         return $query->orderBy('position')->orderBy('name');

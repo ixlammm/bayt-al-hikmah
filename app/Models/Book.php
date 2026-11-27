@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'library_id',
@@ -52,7 +53,7 @@ class Book extends Model
 
     public function authors(): BelongsToMany
     {
-        return $this->belongsToMany(Author::class)
+        return $this->belongsToMany(Author::class, 'book_author')
             ->withPivot('position')
             ->orderBy('book_author.position');
     }
@@ -63,7 +64,7 @@ class Book extends Model
     }
 
     /** Every category the book is listed under, primary first. */
-    public function allCategories(): \Illuminate\Support\Collection
+    public function allCategories(): Collection
     {
         return collect([$this->category])
             ->filter()
