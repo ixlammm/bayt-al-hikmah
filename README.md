@@ -7,9 +7,9 @@ rotating top bar message. The content itself stays Arabic and its previews rende
 The admin follows the ReUI **Signal** surface: dark first with a light theme toggle, square panels held
 together by one-pixel borders, Inter, and color used only as signal. The theme choice is stored in
 `localStorage` as `kitabok-admin-theme`. Screens are Svelte 5 components mounted on Blade pages: a
-ClickUp-style tree editor built
-with [@svgrid/grid](https://svgrid.com) and drag-to-reorder from
-[@dnd-kit/svelte](https://dndkit.com/svelte), plus a Markdown editor built with
+storefront-shaped menu editor with in-place editing and drag-to-reorder from
+[@dnd-kit/svelte](https://dndkit.com/svelte), the book form's tree index built with
+[@svgrid/grid](https://svgrid.com), and a Markdown editor built with
 [@vizel/svelte](https://github.com/seijikohara/vizel). Vite bundles them into `public/build`.
 
 ## Requirements

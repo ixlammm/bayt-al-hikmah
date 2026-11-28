@@ -9,10 +9,11 @@ Laravel backend for the كتابك storefront: a small CMS and a public content 
 - Session auth for a single admin account
 - Server-rendered English/LTR admin shell (Blade) with Svelte 5 screens mounted on it, styled as a
   ReUI Signal workspace: dark first, light via `html.dark`, square borders, Inter, 8px panel gaps
-- Admin bundle: `resources/js/admin/` (Svelte 5 + Vite). The menu editor uses `@svgrid/grid`
-  (`treeData` over a flat `parentUid` list) with `@dnd-kit/svelte` handles and row droppables; the top
-  bar editor uses `@vizel/svelte` and stores Markdown. Output goes to `public/build` and is included
-  by Blade through `@vite`.
+- Admin bundle: `resources/js/admin/` (Svelte 5 + Vite). The menu editor renders the storefront bar
+  and its dropdowns as nested Svelte nodes, edited in place, with `@dnd-kit/svelte` handles; the book
+  form's index editor uses `@svgrid/grid` (`treeData` over a flat `parentUid` list) with dnd-kit row
+  droppables; the top bar editor uses `@vizel/svelte` and stores Markdown. Output goes to `public/build`
+  and is included by Blade through `@vite`.
 - Styles: `public/css/admin.css` for the shell, `resources/js/admin/admin-manager.css` for the screens
   (plus the SvGrid theme in the bundle)
 - Admin interface strings: shell copy in `lang/en/admin.php`; Svelte copy in
@@ -42,8 +43,10 @@ bun run dev                                            # same, in watch mode
 
 Sections:
 
-- **Main menu** (`/admin/menu`) — one bulk-edited tree: items → groups → links, inline editing,
-  drag-and-drop ordering/reparenting, visibility, promo inspector. Point an item or link at a
+- **Main menu** (`/admin/menu`) — the storefront navigation, edited as a live preview of the real bar
+  and its dropdowns: hover the bar to add an item at the far left, click an item to open its dropdown,
+  and hover groups and links to add, rename, reorder, hide or delete them in place. New names are
+  typed into an input that appears exactly where the node will sit. Point an item or link at a
   category and the storefront navigates to that category's `/slug` page. `GET/PUT /admin/menu/data`.
 - **Top bar** (`/admin/topbar`) — rich text (Markdown via Vizel) with live preview, ordering and
   visibility. `GET/PUT /admin/topbar/data`. Markdown becomes sanitized inline HTML with CommonMark.

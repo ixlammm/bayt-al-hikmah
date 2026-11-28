@@ -1,12 +1,22 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { SvGrid, renderSnippet, type GridColumns } from '@svgrid/grid';
+	import { onMount, setContext, tick } from 'svelte';
 	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
 	import { ApiError, apiGet, apiPut } from './api';
 	import { t } from './i18n';
-	import DragHandle from './DragHandle.svelte';
-	import RowDroppable from './RowDroppable.svelte';
-	import type { CategoryOption, DropSide, GroupNode, ItemNode, LinkNode, Promo, Row } from './menu-types';
+	import InlineInput from './InlineInput.svelte';
+	import StorefrontGroup from './StorefrontGroup.svelte';
+	import StorefrontItem from './StorefrontItem.svelte';
+	import type {
+		CategoryOption,
+		DropSide,
+		GroupNode,
+		InlineEditing,
+		ItemNode,
+		LinkNode,
+		MenuEditor,
+		NodeRef,
+		Promo
+	} from './menu-types';
 
 	let { dataUrl, saveUrl }: { dataUrl: string; saveUrl: string } = $props();
 
@@ -26,6 +36,16 @@
 
 	type DataResponse = { items: PayloadItem[]; categories: CategoryOption[]; saved_at?: string };
 
+	type Selection = { kind: 'item' | 'link'; uid: string };
+
+	type SelectedNode =
+		| { kind: 'item'; item: ItemNode; group: null; link: null }
+		| { kind: 'link'; item: ItemNode; group: GroupNode; link: LinkNode };
+
+	type DropTarget = { kind: NodeRef['kind']; uid: string; side: DropSide };
+
+	type SelectionPath = { item: number; group: number; link: number };
+
 	let sequence = 0;
 	const uid = (prefix: string) => `${prefix}-${++sequence}`;
 
@@ -38,104 +58,102 @@
 	let dirty = $state(false);
 	let savedAt = $state<string | null>(null);
 	let error = $state<string | null>(null);
-	let selectedUid = $state<string | null>(null);
-	let expanded = $state<Record<string, boolean>>({});
-	let activeRow = $state<Row | null>(null);
-	let dropHint = $state<{
-		targetId: string;
-		side: DropSide;
-		top: number;
-		left: number;
-		width: number;
-		height: number;
-	} | null>(null);
+	let selection = $state<Selection | null>(null);
+	let openUid = $state<string | null>(null);
+	let inline = $state<InlineEditing | null>(null);
+	let activeNode = $state<NodeRef | null>(null);
+	let dropTarget = $state<DropTarget | null>(null);
 
-	let gridShell: HTMLDivElement | undefined;
-
-	const rows = $derived.by<Row[]>(() => {
-		const list: Row[] = [];
-
-		for (const item of items) {
-			list.push({
-				id: item.uid,
-				uid: item.uid,
-				parentUid: null,
-				kind: 'item',
-				name: item.label,
-				href: item.href,
-				categoryId: item.categoryId,
-				visible: item.visible,
-				itemUid: item.uid
-			});
-
-			for (const group of item.groups) {
-				list.push({
-					id: group.uid,
-					uid: group.uid,
-					parentUid: item.uid,
-					kind: 'group',
-					name: group.title,
-					href: '',
-					categoryId: null,
-					visible: true,
-					itemUid: item.uid
-				});
-
-				for (const link of group.links) {
-					list.push({
-						id: link.uid,
-						uid: link.uid,
-						parentUid: group.uid,
-						kind: 'link',
-						name: link.label,
-						href: link.href,
-						categoryId: link.categoryId,
-						visible: true,
-						itemUid: item.uid
-					});
-				}
-			}
-		}
-
-		return list;
-	});
-
-	let selectedItem = $derived.by<ItemNode | null>(() => {
-		const row = rows.find((candidate) => candidate.uid === selectedUid);
-
-		if (!row) {
-			return null;
-		}
-
-		return items.find((item) => item.uid === row.itemUid) ?? null;
-	});
-
-	const selectedRow = $derived(rows.find((row) => row.uid === selectedUid) ?? null);
+	let menuLayout = $state<HTMLDivElement>();
+	let promoTitleInput = $state<HTMLInputElement>();
 
 	const visibleItems = $derived(items.filter((item) => item.visible));
+	const openItem = $derived(openUid ? (findItem(openUid) ?? null) : null);
+	const creatingItem = $derived(inline?.mode === 'create' && inline.kind === 'item');
 
-	// Only the rows the tree is currently showing need room in the grid.
-	const visibleRowCount = $derived.by(() => {
-		let count = 0;
+	const selectedNode = $derived.by<SelectedNode | null>(() => {
+		if (!selection) return null;
 
-		for (const item of items) {
-			count++;
+		if (selection.kind === 'item') {
+			const item = findItem(selection.uid);
 
-			if (!expanded[item.uid]) continue;
-
-			for (const group of item.groups) {
-				count++;
-
-				if (expanded[group.uid]) count += group.links.length;
-			}
+			return item ? { kind: 'item', item, group: null, link: null } : null;
 		}
 
-		return count;
+		const found = findLink(selection.uid);
+
+		return found ? { kind: 'link', item: found.item, group: found.group, link: found.link } : null;
 	});
 
-	const gridHeight = $derived(Math.min(760, Math.max(240, visibleRowCount * 44 + 48)));
+	const selectedItem = $derived(selectedNode?.item ?? null);
 
-	onMount(load);
+	const selectedTarget = $derived.by(() => {
+		const node = selectedNode;
+
+		if (!node) return null;
+
+		return node.kind === 'item'
+			? { categoryId: node.item.categoryId, href: node.item.href, visible: node.item.visible }
+			: { categoryId: node.link.categoryId, href: node.link.href, visible: null };
+	});
+
+	const editor: MenuEditor = {
+		isOpen: (itemUid) => openUid === itemUid,
+		isSelected: (kind, uid) => selection?.kind === kind && selection.uid === uid,
+		isRenaming: (kind, uid) =>
+			inline?.mode === 'rename' && inline.kind === kind && inline.uid === uid,
+		isCreatingGroup: (itemUid) =>
+			inline?.mode === 'create' && inline.kind === 'group' && inline.itemUid === itemUid,
+		isCreatingLink: (groupUid) =>
+			inline?.mode === 'create' && inline.kind === 'link' && inline.groupUid === groupUid,
+		dropSide: (uid) => (dropTarget?.uid === uid ? dropTarget.side : null),
+		openItem: toggleItemDropdown,
+		selectItem: (itemUid) => (selection = { kind: 'item', uid: itemUid }),
+		selectLink: (uid) => (selection = { kind: 'link', uid }),
+		toggleVisible,
+		beginRename,
+		beginAddGroup,
+		beginAddLink,
+		removeItem,
+		removeGroup,
+		removeLink,
+		commitInline,
+		cancelInline
+	};
+
+	setContext<MenuEditor>('menu-editor', editor);
+
+	onMount(() => {
+		load();
+
+		const closeOnOutside = (event: PointerEvent) => {
+			if (!openUid) return;
+
+			const target = event.target as Node | null;
+
+			if (target && menuLayout?.contains(target)) return;
+
+			openUid = null;
+		};
+
+		const closeOnEscape = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape') return;
+
+			if (inline) {
+				inline = null;
+			} else {
+				openUid = null;
+			}
+		};
+
+		document.addEventListener('pointerdown', closeOnOutside);
+		window.addEventListener('keydown', closeOnEscape);
+
+		return () => {
+			document.removeEventListener('pointerdown', closeOnOutside);
+			window.removeEventListener('keydown', closeOnEscape);
+		};
+	});
 
 	async function load(): Promise<void> {
 		loading = true;
@@ -145,8 +163,9 @@
 			const data = await apiGet<DataResponse>(dataUrl);
 			items = fromPayload(data.items);
 			categories = data.categories ?? [];
-			expanded = {};
-			selectedUid = items[0]?.uid ?? null;
+			selection = items[0] ? { kind: 'item', uid: items[0].uid } : null;
+			openUid = null;
+			inline = null;
 			dirty = false;
 			savedAt = null;
 		} catch (cause) {
@@ -218,67 +237,208 @@
 		for (const item of items) {
 			const group = item.groups.find((candidate) => candidate.uid === groupUid);
 
-			if (group) {
-				return group;
+			if (group) return group;
+		}
+
+		return undefined;
+	}
+
+	function findLink(linkUid: string): { item: ItemNode; group: GroupNode; link: LinkNode } | undefined {
+		for (const item of items) {
+			for (const group of item.groups) {
+				const link = group.links.find((candidate) => candidate.uid === linkUid);
+
+				if (link) return { item, group, link };
 			}
 		}
 
 		return undefined;
 	}
 
-	function updateName(row: Row, value: string): void {
-		if (row.kind === 'item') {
-			const item = findItem(row.uid);
+	function itemOfGroup(groupUid: string): ItemNode | undefined {
+		return items.find((item) => item.groups.some((group) => group.uid === groupUid));
+	}
 
-			if (item) item.label = value;
-		} else if (row.kind === 'group') {
-			const group = findGroup(row.uid);
+	function groupOfLink(linkUid: string): GroupNode | undefined {
+		return findLink(linkUid)?.group;
+	}
 
-			if (group) group.title = value;
-		} else {
-			const group = findGroup(row.parentUid ?? '');
-			const link = group?.links.find((candidate) => candidate.uid === row.uid);
+	function itemOfLink(linkUid: string): ItemNode | undefined {
+		return findLink(linkUid)?.item;
+	}
 
-			if (link) link.label = value;
+	function nodeLabel(node: NodeRef): string {
+		if (node.kind === 'item') return findItem(node.uid)?.label || t('menu.untitledItem');
+		if (node.kind === 'group') return findGroup(node.uid)?.title || t('menu.untitledGroup');
+
+		return findLink(node.uid)?.link.label || t('menu.newLinkPlaceholder');
+	}
+
+	/* What is open and selected in the editor. */
+
+	function toggleItemDropdown(itemUid: string): void {
+		selection = { kind: 'item', uid: itemUid };
+		openUid = openUid === itemUid ? null : itemUid;
+	}
+
+	function beginAddItem(): void {
+		openUid = null;
+		inline = { mode: 'create', kind: 'item', uid: null, itemUid: null, groupUid: null, value: '' };
+	}
+
+	function beginAddGroup(itemUid: string): void {
+		openUid = itemUid;
+		selection = { kind: 'item', uid: itemUid };
+		inline = { mode: 'create', kind: 'group', uid: null, itemUid, groupUid: null, value: '' };
+	}
+
+	function beginAddLink(groupUid: string): void {
+		const item = itemOfGroup(groupUid);
+
+		if (!item) return;
+
+		openUid = item.uid;
+		selection = { kind: 'item', uid: item.uid };
+		inline = { mode: 'create', kind: 'link', uid: null, itemUid: item.uid, groupUid, value: '' };
+	}
+
+	function beginRename(kind: NodeRef['kind'], uid: string): void {
+		if (kind === 'item') {
+			const item = findItem(uid);
+
+			if (!item) return;
+
+			selection = { kind: 'item', uid };
+			inline = {
+				mode: 'rename',
+				kind,
+				uid,
+				itemUid: uid,
+				groupUid: null,
+				value: item.label
+			};
+
+			return;
 		}
 
+		if (kind === 'group') {
+			const group = findGroup(uid);
+
+			if (!group) return;
+
+			inline = {
+				mode: 'rename',
+				kind,
+				uid,
+				itemUid: itemOfGroup(uid)?.uid ?? null,
+				groupUid: uid,
+				value: group.title
+			};
+
+			return;
+		}
+
+		const found = findLink(uid);
+
+		if (!found) return;
+
+		selection = { kind: 'link', uid };
+		openUid = found.item.uid;
+		inline = {
+			mode: 'rename',
+			kind,
+			uid,
+			itemUid: found.item.uid,
+			groupUid: found.group.uid,
+			value: found.link.label
+		};
+	}
+
+	function cancelInline(): void {
+		inline = null;
+	}
+
+	function commitInline(value: string): void {
+		const state = inline;
+
+		if (!state) return;
+
+		inline = null;
+
+		if (state.mode === 'rename') {
+			if (!state.uid) return;
+
+			if (state.kind === 'item') {
+				const item = findItem(state.uid);
+
+				if (item) {
+					item.label = value;
+					markDirty();
+				}
+			} else if (state.kind === 'group') {
+				const group = findGroup(state.uid);
+
+				if (group) {
+					group.title = value;
+					markDirty();
+				}
+			} else {
+				const found = findLink(state.uid);
+
+				if (found) {
+					found.link.label = value;
+					markDirty();
+				}
+			}
+
+			return;
+		}
+
+		if (state.kind === 'item') {
+			if (value === '') return;
+
+			const item: ItemNode = {
+				uid: uid('item'),
+				label: value,
+				href: '',
+				categoryId: null,
+				visible: true,
+				promo: emptyPromo(),
+				groups: []
+			};
+
+			items.push(item);
+			selection = { kind: 'item', uid: item.uid };
+			openUid = item.uid;
+			markDirty();
+
+			return;
+		}
+
+		if (state.kind === 'group') {
+			const item = findItem(state.itemUid ?? '');
+
+			if (!item) return;
+
+			item.groups.push({ uid: uid('group'), title: value, links: [] });
+			openUid = item.uid;
+			markDirty();
+
+			return;
+		}
+
+		const group = findGroup(state.groupUid ?? '');
+
+		if (!group) return;
+
+		const link: LinkNode = { uid: uid('link'), label: value, href: '', categoryId: null };
+		group.links.push(link);
+		selection = { kind: 'link', uid: link.uid };
 		markDirty();
 	}
 
-	function updateHref(row: Row, value: string): void {
-		if (row.kind === 'item') {
-			const item = findItem(row.uid);
-
-			if (item) item.href = value;
-		} else if (row.kind === 'link') {
-			const group = findGroup(row.parentUid ?? '');
-			const link = group?.links.find((candidate) => candidate.uid === row.uid);
-
-			if (link) link.href = value;
-		}
-
-		markDirty();
-	}
-
-	function updateCategory(row: Row, value: string): void {
-		const categoryId = value === '' ? null : Number(value);
-
-		if (row.kind === 'item') {
-			const item = findItem(row.uid);
-
-			if (item) item.categoryId = categoryId;
-		} else if (row.kind === 'link') {
-			const group = findGroup(row.parentUid ?? '');
-			const link = group?.links.find((candidate) => candidate.uid === row.uid);
-
-			if (link) link.categoryId = categoryId;
-		}
-
-		markDirty();
-	}
-
-	function toggleVisible(row: Row): void {
-		const item = findItem(row.itemUid);
+	function toggleVisible(itemUid: string): void {
+		const item = findItem(itemUid);
 
 		if (!item) return;
 
@@ -286,201 +446,201 @@
 		markDirty();
 	}
 
-	function addItem(): void {
-		const item: ItemNode = {
-			uid: uid('item'),
-			label: t('menu.newItem'),
-			href: '',
-			categoryId: null,
-			visible: true,
-			promo: emptyPromo(),
-			groups: []
-		};
+	/* Deleting nodes. */
 
-		items.push(item);
-		selectedUid = item.uid;
+	function removeItem(itemUid: string): void {
+		const item = findItem(itemUid);
+
+		if (!item) return;
+
+		const name = item.label.trim() || t('menu.untitledItem');
+
+		if (!window.confirm(t('menu.deleteItem', { name }))) return;
+
+		const selectionInside =
+			selection !== null &&
+			(selection.kind === 'item' ? selection.uid === itemUid : itemOfLink(selection.uid)?.uid === itemUid);
+
+		if (inline?.itemUid === itemUid) inline = null;
+		if (openUid === itemUid) openUid = null;
+
+		items = items.filter((candidate) => candidate.uid !== itemUid);
+
+		if (selectionInside) {
+			selection = items[0] ? { kind: 'item', uid: items[0].uid } : null;
+		}
+
 		markDirty();
 	}
 
-	function addChild(row: Row): void {
-		if (row.kind === 'item') {
-			const item = findItem(row.uid);
+	function removeGroup(groupUid: string): void {
+		const group = findGroup(groupUid);
+		const item = itemOfGroup(groupUid);
 
-			if (!item) return;
+		if (!group || !item) return;
 
-			const group: GroupNode = { uid: uid('group'), title: '', links: [] };
-			item.groups.push(group);
-			expanded = { ...expanded, [item.uid]: true };
-			selectedUid = group.uid;
-			markDirty();
+		const name = group.title.trim() || t('menu.untitledGroup');
 
-			return;
+		if (!window.confirm(t('menu.deleteGroup', { name }))) return;
+
+		const selectionInside = selection?.kind === 'link' && groupOfLink(selection.uid)?.uid === groupUid;
+
+		if (inline?.groupUid === groupUid) inline = null;
+
+		item.groups = item.groups.filter((candidate) => candidate.uid !== groupUid);
+
+		if (selectionInside) selection = { kind: 'item', uid: item.uid };
+
+		markDirty();
+	}
+
+	function removeLink(linkUid: string): void {
+		const found = findLink(linkUid);
+
+		if (!found) return;
+
+		const name = found.link.label.trim() || t('menu.newLinkPlaceholder');
+
+		if (!window.confirm(t('menu.deleteLink', { name }))) return;
+
+		if (inline?.uid === linkUid) inline = null;
+
+		found.group.links = found.group.links.filter((candidate) => candidate.uid !== linkUid);
+
+		if (selection?.kind === 'link' && selection.uid === linkUid) {
+			selection = { kind: 'item', uid: found.item.uid };
 		}
 
-		if (row.kind === 'group') {
-			const group = findGroup(row.uid);
+		markDirty();
+	}
 
-			if (!group) return;
+	/* Drag and drop reordering. */
 
-			const link: LinkNode = { uid: uid('link'), label: t('menu.newLink'), href: '', categoryId: null };
-			group.links.push(link);
-			expanded = { ...expanded, [row.parentUid ?? '']: true };
-			selectedUid = link.uid;
-			markDirty();
+	function handleDragStart(event: {
+		operation: { source: { data?: { node?: NodeRef } } | null };
+	}): void {
+		const node = event.operation.source?.data?.node;
+
+		if (!node) return;
+
+		activeNode = node;
+		error = null;
+
+		if (node.kind === 'item') {
+			selection = { kind: 'item', uid: node.uid };
+		} else if (node.kind === 'link') {
+			selection = { kind: 'link', uid: node.uid };
+		} else {
+			const item = itemOfGroup(node.uid);
+
+			if (item) {
+				selection = { kind: 'item', uid: item.uid };
+				openUid = item.uid;
+			}
 		}
 	}
 
-	function deleteRow(row: Row): void {
-		const name = row.name.trim() === '' ? t('menu.newItem') : row.name;
-		const question =
-			row.kind === 'item'
-				? t('menu.deleteItem', { name })
-				: row.kind === 'group'
-					? t('menu.deleteGroup', { name })
-					: t('menu.deleteLink', { name });
+	function resolveSide(
+		source: NodeRef,
+		target: NodeRef,
+		element: HTMLElement,
+		point: { x: number; y: number }
+	): DropSide | null {
+		if (source.uid === target.uid) return null;
 
-		if (!window.confirm(question)) {
-			return;
+		if (source.kind === 'item') {
+			if (target.kind !== 'item') return null;
+
+			const rect = element.getBoundingClientRect();
+
+			// The bar runs right to left, so the right half is "before".
+			return point.x >= rect.left + rect.width / 2 ? 'before' : 'after';
 		}
 
-		// Let the grid finish its own click handling before the row list changes.
-		setTimeout(() => {
-			if (row.kind === 'item') {
-				items = items.filter((item) => item.uid !== row.uid);
-			} else if (row.kind === 'group') {
-				const item = findItem(row.itemUid);
-
-				if (item) {
-					item.groups = item.groups.filter((group) => group.uid !== row.uid);
-				}
-			} else {
-				const group = findGroup(row.parentUid ?? '');
-
-				if (group) {
-					group.links = group.links.filter((link) => link.uid !== row.uid);
-				}
-			}
-
-			if (selectedUid === row.uid) {
-				selectedUid = null;
-			}
-
-			markDirty();
-		}, 0);
-	}
-
-	function resolveSide(source: Row, target: Row, ratio: number): DropSide | null {
-		if (source.id === target.id) return null;
-
-		if (target.kind === 'item') {
-			if (source.kind === 'item') return ratio < 0.5 ? 'before' : 'after';
-
-			return 'into';
+		if (source.kind === 'group') {
+			if (target.kind === 'group' && target.uid === source.uid) return null;
+			if (target.kind === 'link' && groupOfLink(target.uid)?.uid === source.uid) return null;
+			if (target.kind === 'item' || target.kind === 'link') return 'into';
 		}
 
-		if (target.kind === 'group') {
-			if (source.kind === 'group') return ratio < 0.5 ? 'before' : 'after';
+		if (source.kind === 'link' && target.kind === 'item') return 'into';
 
-			return 'into';
-		}
-
-		// Dropping on a link.
-		if (source.kind === 'item') return null;
-		if (source.kind === 'group') return 'into';
+		const rect = element.getBoundingClientRect();
+		const ratio = (point.y - rect.top) / Math.max(1, rect.height);
 
 		return ratio < 0.5 ? 'before' : 'after';
 	}
 
-	function handleDragStart(event: {
-		operation: { source: { data?: { row?: Row } } | null };
-	}): void {
-		const row = event.operation.source?.data?.row;
-
-		if (!row) return;
-
-		activeRow = row;
-		selectedUid = row.uid;
-		error = null;
-	}
-
 	function handleDragMove(event: {
-		to?: { y: number };
+		to?: { x: number; y: number };
 		operation: {
-			target: { element?: Element; data?: { row?: Row } } | null;
+			target: { element?: Element; data?: { node?: NodeRef } } | null;
 		};
 	}): void {
-		const source = activeRow;
+		const source = activeNode;
 		const target = event.operation.target;
-		const targetRow = target?.data?.row;
+		const targetNode = target?.data?.node;
 		const element = target?.element as HTMLElement | undefined;
 
-		if (!source || !targetRow || !element || !gridShell) {
-			dropHint = null;
+		if (!source || !targetNode || !element) {
+			dropTarget = null;
 
 			return;
 		}
 
-		const rect = element.getBoundingClientRect();
-		const pointerY = event.to?.y ?? rect.top;
-		const ratio = (pointerY - rect.top) / Math.max(1, rect.height);
-		const side = resolveSide(source, targetRow, ratio);
+		const side = resolveSide(source, targetNode, element, event.to ?? { x: 0, y: 0 });
 
-		if (!side) {
-			dropHint = null;
-
-			return;
-		}
-
-		const shell = gridShell.getBoundingClientRect();
-		const into = side === 'into';
-
-		dropHint = {
-			targetId: targetRow.id,
-			side,
-			top: (into ? rect.top : side === 'before' ? rect.top : rect.bottom) - shell.top,
-			left: rect.left - shell.left,
-			width: rect.width,
-			height: into ? rect.height : 2
-		};
+		dropTarget = side ? { kind: targetNode.kind, uid: targetNode.uid, side } : null;
 	}
 
 	function handleDragEnd(event: { canceled: boolean }): void {
-		const source = activeRow;
-		const hint = dropHint;
+		const source = activeNode;
+		const target = dropTarget;
 
-		activeRow = null;
-		dropHint = null;
+		activeNode = null;
+		dropTarget = null;
 
-		if (!source || !hint || event.canceled) return;
+		if (!source || !target || event.canceled) return;
 
-		const target = rows.find((row) => row.id === hint.targetId);
-
-		if (target) {
-			moveNode(source, target, hint.side);
-		}
+		moveNode(source, { kind: target.kind, uid: target.uid }, target.side);
 	}
 
-	function takeNode(row: Row): ItemNode | GroupNode | LinkNode | null {
-		if (row.kind === 'item') {
-			const index = items.findIndex((item) => item.uid === row.uid);
+	function takeNode(node: NodeRef): ItemNode | GroupNode | LinkNode | null {
+		if (node.kind === 'item') {
+			const index = items.findIndex((item) => item.uid === node.uid);
 
 			return index < 0 ? null : items.splice(index, 1)[0];
 		}
 
-		if (row.kind === 'group') {
-			const item = findItem(row.itemUid);
-			const index = item ? item.groups.findIndex((group) => group.uid === row.uid) : -1;
+		if (node.kind === 'group') {
+			const item = itemOfGroup(node.uid);
+			const index = item ? item.groups.findIndex((group) => group.uid === node.uid) : -1;
 
 			return item && index >= 0 ? item.groups.splice(index, 1)[0] : null;
 		}
 
-		const group = findGroup(row.parentUid ?? '');
-		const index = group ? group.links.findIndex((link) => link.uid === row.uid) : -1;
+		const group = groupOfLink(node.uid);
+		const index = group ? group.links.findIndex((link) => link.uid === node.uid) : -1;
 
 		return group && index >= 0 ? group.links.splice(index, 1)[0] : null;
 	}
 
-	function moveNode(source: Row, target: Row, side: DropSide): void {
+	function lastGroupOf(itemUid: string): GroupNode | undefined {
+		const item = findItem(itemUid);
+
+		if (!item) return undefined;
+
+		let group = item.groups[item.groups.length - 1];
+
+		if (!group) {
+			group = { uid: uid('group'), title: '', links: [] };
+			item.groups.push(group);
+		}
+
+		return group;
+	}
+
+	function moveNode(source: NodeRef, target: NodeRef, side: DropSide): void {
 		const node = takeNode(source);
 
 		if (!node) return;
@@ -488,83 +648,103 @@
 		if (source.kind === 'item') {
 			const index = items.findIndex((item) => item.uid === target.uid);
 
-			if (index < 0) return;
-
-			items.splice(side === 'before' ? index : index + 1, 0, node as ItemNode);
+			if (index < 0) {
+				items.push(node as ItemNode);
+			} else {
+				items.splice(side === 'before' ? index : index + 1, 0, node as ItemNode);
+			}
 		} else if (source.kind === 'group') {
-			const group = node as GroupNode;
-			const targetGroup = target.kind === 'group' ? findGroup(target.uid) : undefined;
 			const host =
 				target.kind === 'item'
 					? findItem(target.uid)
-					: findItem(targetGroup?.uid ? target.itemUid : target.itemUid);
+					: target.kind === 'group'
+						? itemOfGroup(target.uid)
+						: itemOfLink(target.uid);
 
 			if (!host) return;
+
+			const targetGroup = target.kind === 'group' ? findGroup(target.uid) : undefined;
 
 			if (targetGroup && side !== 'into') {
 				const index = host.groups.findIndex((candidate) => candidate.uid === targetGroup.uid);
 
 				if (index >= 0) {
-					host.groups.splice(side === 'before' ? index : index + 1, 0, group);
-
-					markDirty();
-					selectedUid = source.uid;
-
-					return;
+					host.groups.splice(side === 'before' ? index : index + 1, 0, node as GroupNode);
+				} else {
+					host.groups.push(node as GroupNode);
 				}
+			} else {
+				host.groups.push(node as GroupNode);
 			}
-
-			host.groups.push(group);
 		} else {
-			const link = node as LinkNode;
+			const host =
+				target.kind === 'group'
+					? findGroup(target.uid)
+					: target.kind === 'link'
+						? groupOfLink(target.uid)
+						: lastGroupOf(target.uid);
 
-			if (target.kind === 'link') {
-				const targetGroup = findGroup(target.parentUid ?? '');
+			if (!host) return;
 
-				if (!targetGroup) return;
-
-				const index = targetGroup.links.findIndex((candidate) => candidate.uid === target.uid);
+			if (target.kind === 'link' && side !== 'into') {
+				const index = host.links.findIndex((candidate) => candidate.uid === target.uid);
 
 				if (index >= 0) {
-					targetGroup.links.splice(side === 'before' ? index : index + 1, 0, link);
+					host.links.splice(side === 'before' ? index : index + 1, 0, node as LinkNode);
 				} else {
-					targetGroup.links.push(link);
+					host.links.push(node as LinkNode);
 				}
-			} else if (target.kind === 'group') {
-				findGroup(target.uid)?.links.push(link);
 			} else {
-				const item = findItem(target.uid);
-
-				if (!item) return;
-
-				let group = item.groups[item.groups.length - 1];
-
-				if (!group) {
-					group = { uid: uid('group'), title: '', links: [] };
-					item.groups.push(group);
-					expanded = { ...expanded, [item.uid]: true };
-				}
-
-				group.links.push(link);
+				host.links.push(node as LinkNode);
 			}
 		}
 
 		markDirty();
-		selectedUid = source.uid;
-	}
 
-	function handleCellChange(event: { row: Row; columnId: string; newValue: unknown }): void {
-		const value = String(event.newValue ?? '');
+		if (source.kind === 'item') {
+			selection = { kind: 'item', uid: source.uid };
+		} else if (source.kind === 'link') {
+			selection = { kind: 'link', uid: source.uid };
 
-		if (event.columnId === 'name') {
-			updateName(event.row, value);
-		} else if (event.columnId === 'href') {
-			updateHref(event.row, value);
+			const item = itemOfLink(source.uid);
+
+			if (item) openUid = item.uid;
+		} else {
+			const item = itemOfGroup(source.uid);
+
+			if (item) {
+				selection = { kind: 'item', uid: item.uid };
+				openUid = item.uid;
+			}
 		}
 	}
 
-	function selectRow(row: Row): void {
-		selectedUid = row.uid;
+	/* The inspector. */
+
+	function updateCategory(value: string): void {
+		if (!selectedNode) return;
+
+		const categoryId = value === '' ? null : Number(value);
+
+		if (selectedNode.kind === 'item') {
+			selectedNode.item.categoryId = categoryId;
+		} else {
+			selectedNode.link.categoryId = categoryId;
+		}
+
+		markDirty();
+	}
+
+	function updateHref(value: string): void {
+		if (!selectedNode) return;
+
+		if (selectedNode.kind === 'item') {
+			selectedNode.item.href = value;
+		} else {
+			selectedNode.link.href = value;
+		}
+
+		markDirty();
 	}
 
 	function updatePromo(field: keyof Promo, value: string): void {
@@ -574,6 +754,54 @@
 		markDirty();
 	}
 
+	async function editPromo(itemUid: string): Promise<void> {
+		selection = { kind: 'item', uid: itemUid };
+
+		await tick();
+
+		promoTitleInput?.focus();
+		promoTitleInput?.scrollIntoView({ block: 'nearest' });
+	}
+
+	/* Saving. */
+
+	function selectionPath(): SelectionPath | null {
+		if (!selection) return null;
+
+		const itemIndex = items.findIndex((item) => item.uid === selection.uid);
+
+		if (itemIndex >= 0) return { item: itemIndex, group: -1, link: -1 };
+
+		for (let item = 0; item < items.length; item++) {
+			for (let group = 0; group < items[item].groups.length; group++) {
+				const link = items[item].groups[group].links.findIndex(
+					(candidate) => candidate.uid === selection.uid
+				);
+
+				if (link >= 0) return { item, group, link };
+			}
+		}
+
+		return null;
+	}
+
+	function resolveSelection(path: SelectionPath | null): Selection | null {
+		if (!path) return null;
+
+		const item = items[path.item];
+
+		if (!item) return null;
+		if (path.group < 0) return { kind: 'item', uid: item.uid };
+
+		const group = item.groups[path.group];
+
+		if (!group) return { kind: 'item', uid: item.uid };
+
+		const link = group.links[path.link];
+
+		return link ? { kind: 'link', uid: link.uid } : { kind: 'item', uid: item.uid };
+	}
+
 	async function save(): Promise<void> {
 		if (saving) return;
 
@@ -581,9 +809,14 @@
 
 		if (unnamed) {
 			error = t('menu.labelRequired');
-			selectedUid = unnamed.uid;
+			selection = { kind: 'item', uid: unnamed.uid };
+			openUid = unnamed.uid;
+
 			return;
 		}
+
+		const path = selectionPath();
+		const openIndex = items.findIndex((item) => item.uid === openUid);
 
 		saving = true;
 		error = null;
@@ -592,8 +825,9 @@
 			const data = await apiPut<DataResponse>(saveUrl, { items: toPayload() });
 			items = fromPayload(data.items);
 			categories = data.categories ?? categories;
-			expanded = {};
-			selectedUid = items[0]?.uid ?? null;
+			selection = resolveSelection(path) ?? (items[0] ? { kind: 'item', uid: items[0].uid } : null);
+			openUid = openIndex >= 0 ? (items[openIndex]?.uid ?? null) : null;
+			inline = null;
 			dirty = false;
 			savedAt = data.saved_at ?? new Date().toISOString();
 		} catch (cause) {
@@ -604,9 +838,7 @@
 	}
 
 	function discard(): void {
-		if (dirty && !window.confirm(t('common.discard') + '?')) {
-			return;
-		}
+		if (dirty && !window.confirm(t('common.discard') + '?')) return;
 
 		load();
 	}
@@ -625,283 +857,320 @@
 	});
 </script>
 
-{#snippet KindCell({ row }: { row: Row })}
-	<span class="kind kind-{row.kind}">
-		{row.kind === 'item' ? t('menu.item') : row.kind === 'group' ? t('menu.group') : t('menu.linkKind')}
-	</span>
-{/snippet}
-
-{#snippet VisibleCell({ row, ontoggle }: { row: Row; ontoggle: (row: Row) => void })}
-	{#if row.kind === 'item'}
-		<label class="grid-check" onclick={(event) => event.stopPropagation()}>
-			<input type="checkbox" checked={row.visible} onchange={() => ontoggle(row)} />
-			<span>{row.visible ? t('common.visible') : t('common.hidden')}</span>
-		</label>
-	{:else}
-		<span class="muted">—</span>
-	{/if}
-{/snippet}
-
-{#snippet ActionsCell({
-	row,
-	onadd,
-	ondelete,
-	dragLabel
-}: {
-	row: Row;
-	onadd: (row: Row) => void;
-	ondelete: (row: Row) => void;
-	dragLabel: string;
-})}
-	<div class="grid-actions">
-		{#key row.id}
-			<RowDroppable {row} />
-			<DragHandle {row} label={dragLabel} />
-		{/key}
-		{#if row.kind !== 'link'}
-			<button
-				type="button"
-				title={row.kind === 'item' ? t('menu.addGroup') : t('menu.addLink')}
-				onclick={() => onadd(row)}
-			>
-				+
-			</button>
-		{/if}
-		<button type="button" class="danger" title={t('common.delete')} onclick={() => ondelete(row)}>✕</button>
-	</div>
-{/snippet}
-
 <DragDropProvider onDragStart={handleDragStart} onDragMove={handleDragMove} onDragEnd={handleDragEnd}>
+	{#if loading}
+		<div class="manager-loading">{t('menu.loading')}</div>
+	{:else}
+		{#if error}
+			<div class="alert alert-error manager-error" role="alert">{error}</div>
+		{/if}
 
-{#if loading}
-	<div class="manager-loading">{t('menu.loading')}</div>
-{:else}
-	{#if error}
-		<div class="alert alert-error manager-error" role="alert">{error}</div>
-	{/if}
-
-	<section class="panel">
-		<div class="panel-head has-border">
-			<div>
-				<h2 class="panel-title">{t('menu.preview_panel_title')}</h2>
-				<p class="panel-desc">{t('menu.previewHelp')}</p>
-			</div>
-		</div>
-		<div class="panel-body">
-			<div class="site-preview">
-				<div class="site-preview-nav" dir="rtl">
-					{#each visibleItems as item (item.uid)}
-						<span>{item.label} {#if item.groups.length}<em>⌄</em>{/if}</span>
-					{:else}
-						<span class="muted">{t('menu.previewEmpty')}</span>
-					{/each}
-				</div>
-			</div>
-		</div>
-	</section>
-
-	<div class="menu-layout">
-		<section class="panel">
-			<div class="panel-head has-border">
-				<div>
-					<h2 class="panel-title">{t('menu.structure_title')}</h2>
-					<p class="panel-desc">{t('menu.structure_desc')}</p>
-				</div>
-				<div class="panel-actions">
-					{#if dirty}
-						<span class="badge badge-warning">{t('common.unsaved')}</span>
-					{:else if savedAt}
-						<span class="badge badge-success">{t('common.saved')}</span>
-					{/if}
-					<button type="button" class="btn btn-primary btn-sm" onclick={save} disabled={saving || !dirty}>
-						{saving ? t('common.saving') : t('common.save')}
-					</button>
-					<button type="button" class="btn btn-secondary btn-sm" onclick={addItem}>+ {t('menu.addItem')}</button>
-					<button type="button" class="btn btn-ghost btn-sm" onclick={discard} disabled={saving || !dirty}>
-						{t('common.discard')}
-					</button>
-				</div>
-			</div>
-
-			<div class="panel-body flush">
-				<div class="grid-shell" style:--grid-height="{gridHeight}px" bind:this={gridShell}>
-					<SvGrid
-						data={rows}
-						columns={[
-							{ field: 'name', header: t('menu.name'), width: 260, editorType: 'text' },
-							{
-								id: 'kind',
-								header: t('menu.type'),
-								width: 84,
-								cell: (context) => renderSnippet(KindCell, { row: context.row.original })
-							},
-							{
-								field: 'href',
-								header: t('menu.link'),
-								width: 160,
-								editorType: 'text',
-								editable: (context) => context.row.original.kind !== 'group'
-							},
-							{
-								id: 'visible',
-								header: t('menu.visible'),
-								width: 96,
-								cell: (context) =>
-									renderSnippet(VisibleCell, { row: context.row.original, ontoggle: toggleVisible })
-							},
-							{
-								id: 'actions',
-								header: '',
-								width: 110,
-								cell: (context) =>
-									renderSnippet(ActionsCell, {
-										row: context.row.original,
-										onadd: addChild,
-										ondelete: deleteRow,
-										dragLabel: t('menu.drag')
-									})
-							}
-						] satisfies GridColumns<Row>}
-						getRowId={(row: Row) => row.id}
-						treeData={{ parentField: 'parentUid', idField: 'id', column: 'name', indentPx: 22 }}
-						{expanded}
-						onExpandedChange={(map) => (expanded = map)}
-						rowHeight={44}
-						editable
-						selectionMode="none"
-						onCellValueChange={handleCellChange}
-						onRowClick={(event) => selectRow(event.row)}
-					/>
-
-					{#if dropHint}
-						<div
-							class="drop-marker"
-							class:is-into={dropHint.side === 'into'}
-							style:top="{dropHint.top}px"
-							style:left="{dropHint.left}px"
-							style:width="{dropHint.width}px"
-							style:height="{dropHint.height}px"
-						></div>
-					{/if}
-				</div>
-			</div>
-
-			<div class="panel-foot">
-				<span>{t('menu.foot_meta', { visible: visibleItems.length, count: items.length })}</span>
-				<span>{t('menu.foot_note')}</span>
-			</div>
-		</section>
-
-		<aside class="menu-rail">
-			{#if selectedRow && selectedRow.kind !== 'group'}
-				<section class="panel">
-					<div class="panel-head has-border">
-						<div>
-							<h2 class="panel-title">{t('menu.linkTarget')}</h2>
-							<p class="panel-desc">{t('menu.linkTargetHelp')}</p>
-						</div>
-					</div>
-					<div class="panel-body form-stack">
-						<label class="field">
-							<span class="field-label">{t('menu.category')}</span>
-							<select
-								class="input"
-								value={selectedRow.categoryId ?? ''}
-								onchange={(event) => selectedRow && updateCategory(selectedRow, event.currentTarget.value)}
-							>
-								<option value="">{t('menu.noCategory')}</option>
-								{#each categories as category (category.id)}
-									<option value={category.id}>{category.name}</option>
-								{/each}
-							</select>
-							<span class="field-hint">{t('menu.categoryHelp')}</span>
-						</label>
-						<label class="field">
-							<span class="field-label">{t('menu.href')}</span>
-							<input
-								class="input"
-								type="text"
-								dir="ltr"
-								maxlength="255"
-								value={selectedRow.href}
-								oninput={(event) => selectedRow && updateHref(selectedRow, event.currentTarget.value)}
-							/>
-						</label>
-					</div>
-				</section>
-			{/if}
-
+		<div class="menu-layout" bind:this={menuLayout}>
 			<section class="panel">
 				<div class="panel-head has-border">
 					<div>
-						<h2 class="panel-title">{t('menu.inspector')} <span class="muted">({t('common.optional')})</span></h2>
-						<p class="panel-desc">{t('menu.inspectorHelp')}</p>
+						<h2 class="panel-title">{t('menu.editorTitle')}</h2>
+						<p class="panel-desc">{t('menu.editorDesc')}</p>
+					</div>
+					<div class="panel-actions">
+						{#if dirty}
+							<span class="badge badge-warning">{t('common.unsaved')}</span>
+						{:else if savedAt}
+							<span class="badge badge-success">{t('common.saved')}</span>
+						{/if}
+						<button type="button" class="btn btn-primary btn-sm" onclick={save} disabled={saving || !dirty}>
+							{saving ? t('common.saving') : t('common.save')}
+						</button>
+						<button type="button" class="btn btn-ghost btn-sm" onclick={discard} disabled={saving || !dirty}>
+							{t('common.discard')}
+						</button>
 					</div>
 				</div>
+
 				<div class="panel-body">
-					{#if selectedItem}
-						<div class="form-stack">
-							<label class="field">
-								<span class="field-label">{t('menu.promoTitle')}</span>
-								<input
-									class="input"
-									type="text"
-									maxlength="150"
-									dir="auto"
-									value={selectedItem.promo.title}
-									oninput={(event) => updatePromo('title', event.currentTarget.value)}
-								/>
-							</label>
-							<label class="field">
-								<span class="field-label">{t('menu.promoText')}</span>
-								<input
-									class="input"
-									type="text"
-									maxlength="255"
-									dir="auto"
-									value={selectedItem.promo.text}
-									oninput={(event) => updatePromo('text', event.currentTarget.value)}
-								/>
-							</label>
-							<label class="field">
-								<span class="field-label">{t('menu.promoCta')}</span>
-								<input
-									class="input"
-									type="text"
-									maxlength="100"
-									dir="auto"
-									value={selectedItem.promo.cta}
-									oninput={(event) => updatePromo('cta', event.currentTarget.value)}
-								/>
-							</label>
-							<label class="field">
-								<span class="field-label">{t('menu.promoHref')}</span>
-								<input
-									class="input"
-									type="text"
-									maxlength="255"
-									dir="ltr"
-									value={selectedItem.promo.href}
-									oninput={(event) => updatePromo('href', event.currentTarget.value)}
-								/>
-							</label>
+					<div class="sf-frame" dir="rtl" aria-label={t('menu.previewTitle')}>
+						<div class="sf-chrome" aria-hidden="true">
+							<span class="sf-brand">{t('menu.previewBrand')}</span>
+							<span class="sf-search">
+								<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+									<circle cx="7" cy="7" r="4.2" />
+									<path d="m10.2 10.2 3 3" />
+								</svg>
+								<span>{t('menu.previewSearch')}</span>
+							</span>
+							<span class="sf-chrome-end">
+								<span class="sf-chrome-cart">
+									<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+										<path d="M1.5 2h1.7l1.6 8.3h7.4l1.6-6H4.1" />
+										<circle cx="6.2" cy="13" r="1" />
+										<circle cx="11.6" cy="13" r="1" />
+									</svg>
+									{t('menu.previewCart')}
+								</span>
+							</span>
 						</div>
-					{:else}
-						<p class="muted">{t('menu.inspectorEmpty')}</p>
-					{/if}
+
+						<div class="sf-nav">
+							<div class="sf-nav-items">
+								{#each items as item (item.uid)}
+									<StorefrontItem {item} />
+								{/each}
+							</div>
+
+							{#if creatingItem}
+								<div class="sf-add-slot">
+									<InlineInput
+										placeholder={t('menu.newItemPlaceholder')}
+										ariaLabel={t('menu.newItemPlaceholder')}
+										onCommit={commitInline}
+										onCancel={cancelInline}
+									/>
+								</div>
+							{:else}
+								<button type="button" class="sf-add-item" onclick={beginAddItem}>
+									<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+										<path d="M8 3v10M3 8h10" />
+									</svg>
+									<span>{t('menu.addItem')}</span>
+								</button>
+							{/if}
+						</div>
+
+						{#if items.length === 0 && !creatingItem}
+							<div class="sf-empty">
+								<p>{t('menu.emptyBar')}</p>
+								<button type="button" class="sf-empty-add" onclick={beginAddItem}>
+									<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+										<path d="M8 3v10M3 8h10" />
+									</svg>
+									{t('menu.addFirstItem')}
+								</button>
+							</div>
+						{/if}
+
+						{#if openItem}
+							<div class="sf-dropdown" role="region" aria-label={openItem.label}>
+								<div class="sf-dropdown-inner">
+									<div class="sf-groups">
+										{#each openItem.groups as group (group.uid)}
+											<StorefrontGroup {group} />
+										{/each}
+
+										{#if editor.isCreatingGroup(openItem.uid)}
+											<div class="sf-group is-draft">
+												<div class="sf-group-head">
+													<InlineInput
+														placeholder={t('menu.groupTitlePlaceholder')}
+														ariaLabel={t('menu.groupTitlePlaceholder')}
+														allowEmpty
+														onCommit={commitInline}
+														onCancel={cancelInline}
+													/>
+												</div>
+											</div>
+										{:else}
+											{#if openItem.groups.length === 0}
+												<p class="sf-dropdown-empty">{t('menu.emptyDropdown')}</p>
+											{/if}
+
+											<button type="button" class="sf-add-group" onclick={() => beginAddGroup(openItem.uid)}>
+												<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+													<path d="M8 3v10M3 8h10" />
+												</svg>
+												{t('menu.addGroup')}
+											</button>
+										{/if}
+									</div>
+
+									{#if openItem.promo.title || openItem.promo.cta}
+										<button
+											type="button"
+											class="sf-promo"
+											title={t('menu.promoEdit')}
+											onclick={() => editPromo(openItem.uid)}
+										>
+											<span class="sf-promo-body">
+												{#if openItem.promo.title}
+													<span class="sf-promo-title">{openItem.promo.title}</span>
+												{/if}
+												{#if openItem.promo.text}
+													<span class="sf-promo-text">{openItem.promo.text}</span>
+												{/if}
+											</span>
+											{#if openItem.promo.cta}
+												<span class="sf-promo-cta">{openItem.promo.cta}</span>
+											{/if}
+										</button>
+									{:else}
+										<button
+											type="button"
+											class="sf-promo is-empty"
+											onclick={() => editPromo(openItem.uid)}
+										>
+											<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+												<path d="M8 3v10M3 8h10" />
+											</svg>
+											<span>{t('menu.promoEmpty')}</span>
+										</button>
+									{/if}
+								</div>
+							</div>
+						{/if}
+					</div>
+				</div>
+
+				<div class="panel-foot">
+					<span>{t('menu.foot_meta', { visible: visibleItems.length, count: items.length })}</span>
+					<span>{t('menu.foot_note')}</span>
 				</div>
 			</section>
-		</aside>
-	</div>
-{/if}
+
+			<aside class="menu-rail">
+				<section class="panel">
+					<div class="panel-head has-border">
+						<div>
+							<h2 class="panel-title">
+								{selectedNode?.kind === 'link' ? t('menu.selectedLink') : t('menu.selectedItem')}
+							</h2>
+							<p class="panel-desc">{t('menu.linkTargetHelp')}</p>
+						</div>
+					</div>
+					<div class="panel-body">
+						{#if selectedNode && selectedTarget}
+							<div class="form-stack">
+								<p class="sf-selected-name" dir="auto">
+									{selectedNode.kind === 'item' ? selectedNode.item.label : selectedNode.link.label}
+								</p>
+
+								<label class="field">
+									<span class="field-label">{t('menu.category')}</span>
+									<select
+										class="input"
+										aria-label={t('menu.category')}
+										value={selectedTarget.categoryId ?? ''}
+										onchange={(event) => updateCategory(event.currentTarget.value)}
+									>
+										<option value="">{t('menu.noCategory')}</option>
+										{#each categories as category (category.id)}
+											<option value={category.id}>{category.name}</option>
+										{/each}
+									</select>
+									<span class="field-hint">{t('menu.categoryHelp')}</span>
+								</label>
+
+								<label class="field">
+									<span class="field-label">{t('menu.href')}</span>
+									<input
+										class="input"
+										type="text"
+										dir="ltr"
+										maxlength="255"
+										aria-label={t('menu.href')}
+										value={selectedTarget.href}
+										oninput={(event) => updateHref(event.currentTarget.value)}
+									/>
+								</label>
+
+								{#if selectedTarget.visible !== null}
+									<label class="sf-toggle">
+										<input
+											type="checkbox"
+											aria-label={t('menu.showOnSite')}
+											checked={selectedTarget.visible}
+											onchange={() => selectedNode.kind === 'item' && toggleVisible(selectedNode.item.uid)}
+										/>
+										<span>{t('menu.showOnSite')}</span>
+									</label>
+								{/if}
+							</div>
+						{:else}
+							<p class="muted">{t('menu.selectHint')}</p>
+						{/if}
+					</div>
+				</section>
+
+				<section class="panel">
+					<div class="panel-head has-border">
+						<div>
+							<h2 class="panel-title">
+								{t('menu.inspector')} <span class="muted">({t('common.optional')})</span>
+							</h2>
+							<p class="panel-desc">{t('menu.inspectorHelp')}</p>
+						</div>
+					</div>
+					<div class="panel-body">
+						{#if selectedItem}
+							<div class="form-stack">
+								<label class="field">
+									<span class="field-label">{t('menu.promoTitle')}</span>
+									<input
+										class="input"
+										type="text"
+										maxlength="150"
+										dir="auto"
+										aria-label={t('menu.promoTitle')}
+										bind:this={promoTitleInput}
+										value={selectedItem.promo.title}
+										oninput={(event) => updatePromo('title', event.currentTarget.value)}
+									/>
+								</label>
+								<label class="field">
+									<span class="field-label">{t('menu.promoText')}</span>
+									<input
+										class="input"
+										type="text"
+										maxlength="255"
+										dir="auto"
+										aria-label={t('menu.promoText')}
+										value={selectedItem.promo.text}
+										oninput={(event) => updatePromo('text', event.currentTarget.value)}
+									/>
+								</label>
+								<label class="field">
+									<span class="field-label">{t('menu.promoCta')}</span>
+									<input
+										class="input"
+										type="text"
+										maxlength="100"
+										dir="auto"
+										aria-label={t('menu.promoCta')}
+										value={selectedItem.promo.cta}
+										oninput={(event) => updatePromo('cta', event.currentTarget.value)}
+									/>
+								</label>
+								<label class="field">
+									<span class="field-label">{t('menu.promoHref')}</span>
+									<input
+										class="input"
+										type="text"
+										maxlength="255"
+										dir="ltr"
+										aria-label={t('menu.promoHref')}
+										value={selectedItem.promo.href}
+										oninput={(event) => updatePromo('href', event.currentTarget.value)}
+									/>
+								</label>
+							</div>
+						{:else}
+							<p class="muted">{t('menu.inspectorEmpty')}</p>
+						{/if}
+					</div>
+				</section>
+			</aside>
+		</div>
+	{/if}
 
 	<DragOverlay dropAnimation={null}>
-		{#if activeRow}
-			<div class="drag-ghost">
-				<span class="kind kind-{activeRow.kind}">
-					{activeRow.kind === 'item' ? t('menu.item') : activeRow.kind === 'group' ? t('menu.group') : t('menu.linkKind')}
+		{#if activeNode}
+			<div class="sf-drag-ghost">
+				<span class="sf-drag-kind">
+					{activeNode.kind === 'item'
+						? t('menu.item')
+						: activeNode.kind === 'group'
+							? t('menu.group')
+							: t('menu.linkKind')}
 				</span>
-				<span class="drag-ghost-name" dir="auto">{activeRow.name || t('menu.untitled')}</span>
+				<span class="sf-drag-label" dir="auto">{nodeLabel(activeNode)}</span>
 			</div>
 		{/if}
 	</DragOverlay>
