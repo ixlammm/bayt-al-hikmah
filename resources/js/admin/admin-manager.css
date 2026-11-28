@@ -202,6 +202,13 @@ div:has(> .drag-ghost) {
 	overflow: hidden;
 }
 
+/* The preview stays a light surface in either admin theme, so the shell's
+   near-white selection is invisible on it. */
+.sf-frame ::selection {
+	background: #d8c3a1;
+	color: #241c14;
+}
+
 .sf-chrome {
 	display: flex;
 	align-items: center;
