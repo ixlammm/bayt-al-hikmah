@@ -14,7 +14,7 @@
 	} = $props();
 </script>
 
-<nav aria-label={label} class={cn('flex w-full overflow-x-auto', className)}>
+<nav aria-label={label} class={cn('flex w-full overflow-x-auto overflow-y-hidden', className)}>
 	<ol class="flex flex-wrap items-center gap-1.5 text-xs text-muted">
 		{#each items as item, i}
 			<li class="flex items-center gap-1.5">
