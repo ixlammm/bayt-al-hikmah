@@ -15,6 +15,11 @@ export type CategoryBookLibrary = {
 	has_physical_location: boolean;
 };
 
+export type BookIndexNode = {
+	title: string;
+	children: BookIndexNode[];
+};
+
 export type CategoryBook = {
 	id: number;
 	title: string;
@@ -22,7 +27,8 @@ export type CategoryBook = {
 	paper_quality: string | null;
 	verifier: string | null;
 	details: string | null;
-	book_index: string | null;
+	details_html: string;
+	index: BookIndexNode[];
 	cover: string | null;
 	images: string[];
 	authors: string[];
