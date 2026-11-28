@@ -165,6 +165,39 @@ class AdminCatalogueTest extends TestCase
         ], $book->indexTree());
     }
 
+    public function test_updating_a_book_replaces_its_index_tree(): void
+    {
+        $library = Library::factory()->create();
+        $category = Category::factory()->create();
+        $book = Book::factory()->create([
+            'library_id' => $library->id,
+            'category_id' => $category->id,
+        ]);
+        $book->indexNodes()->create(['title' => 'القديم', 'position' => 0]);
+
+        $this->actingAs($this->admin)
+            ->put('/admin/books/'.$book->id, [
+                'title' => $book->title,
+                'library_id' => $library->id,
+                'category_id' => $category->id,
+                'volumes_count' => 1,
+                'paper_quality' => 'شاموا',
+                'authors' => ['ابن كثير'],
+                'index' => json_encode([
+                    ['title' => 'الباب الأول', 'children' => [
+                        ['title' => 'الفصل الأول', 'children' => []],
+                    ]],
+                ], JSON_UNESCAPED_UNICODE),
+            ])
+            ->assertRedirect(route('admin.books.index'));
+
+        $this->assertSame([
+            ['title' => 'الباب الأول', 'children' => [
+                ['title' => 'الفصل الأول', 'children' => []],
+            ]],
+        ], $book->fresh()->indexTree());
+    }
+
     public function test_the_menu_save_keeps_the_category_of_items_and_links(): void
     {
         $category = Category::factory()->create(['slug' => 'tafsir-kamil']);
