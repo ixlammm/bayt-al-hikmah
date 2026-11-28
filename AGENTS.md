@@ -56,7 +56,8 @@ Sections:
   category plus any additional categories, volumes, paper quality, verifier, extra details, index
   and images. The first image is the cover.
 - **Authors** (`/admin/authors`) — the authors and compilers behind the books, with display name,
-  source and source ID, searchable and paginated. The shamela.ws index is imported with
+  source and source ID, searchable and paginated. Authors added by hand can be edited; imported
+  ones are read-only because their source owns the record. The shamela.ws index is imported with
   `./bin/php artisan authors:import-shamela`.
 
 ## API
@@ -116,8 +117,8 @@ filtered by it (primary category or an additional category), and pagination meta
   additional categories, and a `book_author` pivot for authors. Authors store `display_name`,
   `source` and `source_id`, unique together for imported records
 - `app/Support/ShamelaAuthors.php` + `app/Console/Commands/ImportShamelaAuthors.php` — parse the
-  shamela.ws author index and upsert it by (`source`, `source_id`); run
-  `./bin/php artisan authors:import-shamela --fresh` to refresh
+  shamela.ws author index and upsert it by (`source`, `source_id`); entries without a real name are
+  skipped. Run `./bin/php artisan authors:import-shamela --fresh` to refresh
 - `app/Services/SiteContent.php` — builds the API payload
 - `app/Http/Controllers/Api/CategoryController.php` — the `/api/categories/{slug}` payload
 - `app/Http/Controllers/Admin/*` — dashboard, menu, top bar, category, library and book CRUD

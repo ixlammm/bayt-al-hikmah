@@ -46,21 +46,17 @@ class AdminAuthorTest extends TestCase
         $this->actingAs($this->admin)
             ->post('/admin/authors', [
                 'display_name' => 'ابن كثير',
-                'source' => 'shamila.ws',
-                'source_id' => '1234',
             ])
             ->assertRedirect(route('admin.authors.index'));
 
-        $author = Author::firstWhere('source_id', '1234');
+        $author = Author::firstWhere('display_name', 'ابن كثير');
 
-        $this->assertSame('ابن كثير', $author->display_name);
-        $this->assertSame('shamila.ws', $author->source);
+        $this->assertNull($author->source);
+        $this->assertNull($author->source_id);
 
         $this->actingAs($this->admin)
             ->put('/admin/authors/'.$author->id, [
                 'display_name' => 'إسماعيل بن عمر بن كثير',
-                'source' => 'shamila.ws',
-                'source_id' => '1234',
             ])
             ->assertRedirect(route('admin.authors.index'));
 
@@ -76,22 +72,27 @@ class AdminAuthorTest extends TestCase
         $this->assertDatabaseMissing('authors', ['id' => $author->id]);
     }
 
-    public function test_a_source_and_source_id_cannot_be_reused(): void
+    public function test_a_sourced_author_cannot_be_edited(): void
     {
-        Author::factory()->create([
-            'display_name' => 'الأول',
+        $author = Author::factory()->create([
+            'display_name' => 'ابن كثير',
             'source' => 'shamila.ws',
             'source_id' => '1234',
         ]);
 
         $this->actingAs($this->admin)
-            ->post('/admin/authors', [
-                'display_name' => 'الثاني',
-                'source' => 'shamila.ws',
-                'source_id' => '1234',
-            ])
-            ->assertSessionHasErrors('source_id');
+            ->get('/admin/authors/'.$author->id.'/edit')
+            ->assertRedirect(route('admin.authors.index'))
+            ->assertSessionHas('error');
 
-        $this->assertSame(1, Author::count());
+        $this->actingAs($this->admin)
+            ->put('/admin/authors/'.$author->id, ['display_name' => 'اسم آخر'])
+            ->assertRedirect(route('admin.authors.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('authors', [
+            'id' => $author->id,
+            'display_name' => 'ابن كثير',
+        ]);
     }
 }

@@ -50,7 +50,9 @@ class ShamelaAuthors
 
             $name = trim(preg_replace('/\s+/u', ' ', $node->textContent) ?? '');
 
-            if ($name === '') {
+            // Some entries are placeholders such as "-"; a name needs at
+            // least one letter or number to be useful.
+            if (preg_match('/[\p{L}\p{N}]/u', $name) !== 1) {
                 continue;
             }
 

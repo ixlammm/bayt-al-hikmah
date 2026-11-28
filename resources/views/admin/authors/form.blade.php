@@ -25,18 +25,6 @@
 					<span class="field-label">{{ __('admin.authors.display_name') }}</span>
 					<input class="input" type="text" name="display_name" value="{{ old('display_name', $author->display_name) }}" placeholder="{{ __('admin.authors.display_name_placeholder') }}" dir="auto" maxlength="255" required autofocus>
 				</label>
-
-				<label class="field">
-					<span class="field-label">{{ __('admin.authors.source') }}</span>
-					<input class="input" type="text" name="source" value="{{ old('source', $author->source) }}" placeholder="{{ __('admin.authors.source_placeholder') }}" dir="ltr" maxlength="50">
-					<span class="field-hint">{{ __('admin.authors.source_help') }}</span>
-				</label>
-
-				<label class="field">
-					<span class="field-label">{{ __('admin.authors.source_id') }}</span>
-					<input class="input" type="text" name="source_id" value="{{ old('source_id', $author->source_id) }}" placeholder="{{ __('admin.authors.source_id_placeholder') }}" dir="ltr" maxlength="100">
-					<span class="field-hint">{{ __('admin.authors.source_id_help') }}</span>
-				</label>
 			</div>
 		</div>
 

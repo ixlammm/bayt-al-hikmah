@@ -50,7 +50,11 @@
 								<td class="cell-main">{{ $author->books_count }}</td>
 								<td>
 									<div class="row-actions">
-										<a class="btn btn-secondary btn-sm" href="{{ route('admin.authors.edit', $author) }}">{{ __('admin.common.edit') }}</a>
+										@if (blank($author->source))
+											<a class="btn btn-secondary btn-sm" href="{{ route('admin.authors.edit', $author) }}">{{ __('admin.common.edit') }}</a>
+										@else
+											<span class="cell-sub">{{ __('admin.authors.locked') }}</span>
+										@endif
 										<form method="POST" action="{{ route('admin.authors.destroy', $author) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('admin.authors.delete_confirm', ['name' => $author->display_name])) }})">
 											@csrf
 											@method('DELETE')

@@ -14,6 +14,7 @@ class ShamelaAuthorsTest extends TestCase
                 <a href="https://shamela.ws/author/3014" class="book_title text-primary">عمرو بن قميئة</a>
                 <a href="/author/2283" class="book_title"> امرؤ القيس </a>
                 <a href="https://shamela.ws/authors">فهرس المؤلفين</a>
+                <a href="https://shamela.ws/author/601" class="book_title">-</a>
                 <a href="https://shamela.ws/author/3014" class="book_title">عمرو بن قميئة</a>
             </body></html>
             HTML;

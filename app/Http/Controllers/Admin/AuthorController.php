@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Author;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AuthorController extends Controller
@@ -42,14 +41,22 @@ class AuthorController extends Controller
             ->with('status', __('admin.flash.author_created', ['name' => $author->display_name]));
     }
 
-    public function edit(Author $author): View
+    public function edit(Author $author): View|RedirectResponse
     {
+        if ($blocked = $this->blockSourced($author)) {
+            return $blocked;
+        }
+
         return view('admin.authors.form', ['author' => $author]);
     }
 
     public function update(Request $request, Author $author): RedirectResponse
     {
-        $author->update($this->validated($request, $author));
+        if ($blocked = $this->blockSourced($author)) {
+            return $blocked;
+        }
+
+        $author->update($this->validated($request));
 
         return redirect()
             ->route('admin.authors.index')
@@ -67,33 +74,27 @@ class AuthorController extends Controller
     }
 
     /**
-     * @return array<string, mixed>
+     * Imported authors are owned by their source, so the panel only lets a
+     * human edit the ones that were added by hand.
      */
-    private function validated(Request $request, ?Author $author = null): array
+    private function blockSourced(Author $author): ?RedirectResponse
     {
-        $data = $request->validate([
-            'display_name' => ['required', 'string', 'max:255'],
-            'source' => ['nullable', 'string', 'max:50'],
-            'source_id' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $data['source'] = filled($data['source'] ?? null) ? trim($data['source']) : null;
-        $data['source_id'] = filled($data['source_id'] ?? null) ? trim($data['source_id']) : null;
-
-        if ($data['source'] !== null && $data['source_id'] !== null) {
-            $duplicate = Author::query()
-                ->where('source', $data['source'])
-                ->where('source_id', $data['source_id'])
-                ->when($author, fn ($query) => $query->whereKeyNot($author->getKey()))
-                ->exists();
-
-            if ($duplicate) {
-                throw ValidationException::withMessages([
-                    'source_id' => __('admin.authors.duplicate'),
-                ]);
-            }
+        if (blank($author->source)) {
+            return null;
         }
 
-        return $data;
+        return redirect()
+            ->route('admin.authors.index')
+            ->with('error', __('admin.authors.edit_blocked', ['name' => $author->display_name]));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'display_name' => ['required', 'string', 'max:255'],
+        ]);
     }
 }
