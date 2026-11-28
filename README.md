@@ -86,6 +86,14 @@ one primary category plus additional categories, volume count, paper quality, ve
 details, index and up to ten images. The first image is the cover. A book belongs to exactly one
 library, so two stores selling the same title are two records.
 
+**المؤلفون** — authors and compilers with display name, source and source ID. The shamela.ws index
+is imported with:
+
+```bash
+./bin/php artisan authors:import-shamela           # upsert by source + source ID
+./bin/php artisan authors:import-shamela --fresh   # remove this source's authors first
+```
+
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by
 `App\Support\InlineHtml`. Link targets must start with `http://`, `https://`, `mailto:`, `/` or `#`.
 

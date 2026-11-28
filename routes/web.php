@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -29,6 +30,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::resource('libraries', LibraryController::class)->except(['show']);
         Route::resource('books', BookController::class)->except(['show']);
+        Route::resource('authors', AuthorController::class)->except(['show']);
 
         Route::get('topbar', [TopBarMessageController::class, 'index'])->name('topbar.index');
         Route::get('topbar/data', [TopBarMessageController::class, 'data'])->name('topbar.data');
