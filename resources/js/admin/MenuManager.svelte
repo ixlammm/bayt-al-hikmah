@@ -680,6 +680,26 @@
 		<div class="alert alert-error manager-error" role="alert">{error}</div>
 	{/if}
 
+	<section class="panel">
+		<div class="panel-head has-border">
+			<div>
+				<h2 class="panel-title">{t('menu.preview_panel_title')}</h2>
+				<p class="panel-desc">{t('menu.previewHelp')}</p>
+			</div>
+		</div>
+		<div class="panel-body">
+			<div class="site-preview">
+				<div class="site-preview-nav" dir="rtl">
+					{#each visibleItems as item (item.uid)}
+						<span>{item.label} {#if item.groups.length}<em>⌄</em>{/if}</span>
+					{:else}
+						<span class="muted">{t('menu.previewEmpty')}</span>
+					{/each}
+				</div>
+			</div>
+		</div>
+	</section>
+
 	<div class="menu-layout">
 		<section class="panel">
 			<div class="panel-head has-border">
@@ -810,26 +830,6 @@
 					</div>
 				</section>
 			{/if}
-
-			<section class="panel">
-				<div class="panel-head has-border">
-					<div>
-						<h2 class="panel-title">{t('menu.preview_panel_title')}</h2>
-						<p class="panel-desc">{t('menu.previewHelp')}</p>
-					</div>
-				</div>
-				<div class="panel-body">
-					<div class="site-preview">
-						<div class="site-preview-nav" dir="rtl">
-							{#each visibleItems as item (item.uid)}
-								<span>{item.label} {#if item.groups.length}<em>⌄</em>{/if}</span>
-							{:else}
-								<span class="muted">{t('menu.previewEmpty')}</span>
-							{/each}
-						</div>
-					</div>
-				</div>
-			</section>
 
 			<section class="panel">
 				<div class="panel-head has-border">

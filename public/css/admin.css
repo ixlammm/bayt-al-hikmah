@@ -889,7 +889,7 @@ code {
 .dash-grid {
 	display: grid;
 	align-items: start;
-	grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	grid-template-columns: 1fr;
 	gap: 8px;
 }
 
@@ -1067,12 +1067,13 @@ code {
 
 .site-preview-nav {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: stretch;
-	justify-content: center;
+	justify-content: safe center;
 	gap: 2px;
 	padding: 4px 12px;
 	min-height: 40px;
+	overflow-x: auto;
 }
 
 .site-preview-nav span {
