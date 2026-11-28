@@ -63,3 +63,22 @@ if (indexElement) {
 		});
 	});
 }
+
+// Vizel's link editor uses <input type="url">, whose native validation rejects
+// root-relative paths such as /books. Disable that validation so the editor
+// accepts the same links the storefront does.
+document.addEventListener(
+	'focusin',
+	(event) => {
+		const target = event.target;
+
+		if (!(target instanceof HTMLInputElement) || !target.closest('.vizel-link-editor')) {
+			return;
+		}
+
+		target.type = 'text';
+
+		if (target.form) target.form.noValidate = true;
+	},
+	true
+);
