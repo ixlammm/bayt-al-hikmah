@@ -34,3 +34,32 @@ if (topBarElement) {
 		});
 	});
 }
+
+const detailsElement = document.getElementById('book-details-editor');
+
+if (detailsElement) {
+	import('./BookDetailsEditor.svelte').then(({ default: BookDetailsEditor }) => {
+		mount(BookDetailsEditor, {
+			target: detailsElement,
+			props: {
+				initial: detailsElement.dataset.initial ?? '',
+				placeholder: detailsElement.dataset.placeholder ?? '',
+				inputId: detailsElement.dataset.inputId ?? 'book-details-input'
+			}
+		});
+	});
+}
+
+const indexElement = document.getElementById('book-index-editor');
+
+if (indexElement) {
+	import('./BookIndexEditor.svelte').then(({ default: BookIndexEditor }) => {
+		mount(BookIndexEditor, {
+			target: indexElement,
+			props: {
+				initial: indexElement.dataset.initial ?? '[]',
+				inputId: indexElement.dataset.inputId ?? 'book-index-input'
+			}
+		});
+	});
+}

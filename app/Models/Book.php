@@ -19,7 +19,6 @@ use Illuminate\Support\Collection;
     'paper_quality',
     'verifier',
     'details',
-    'book_index',
 ])]
 class Book extends Model
 {
@@ -51,16 +50,44 @@ class Book extends Model
         return $this->belongsToMany(Category::class);
     }
 
-    public function authors(): BelongsToMany
+    public function authors(): HasMany
     {
-        return $this->belongsToMany(Author::class, 'book_author')
-            ->withPivot('position')
-            ->orderBy('book_author.position');
+        return $this->hasMany(BookAuthor::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** The book's named authors in order; a name may or may not be linked to an Author row. */
+    public function authorNames(): array
+    {
+        return $this->authors->pluck('name')->all();
     }
 
     public function images(): HasMany
     {
         return $this->hasMany(BookImage::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function indexNodes(): HasMany
+    {
+        return $this->hasMany(BookIndexNode::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** The index as a nested array of `{title, children}` nodes. */
+    public function indexTree(): array
+    {
+        $nodes = $this->relationLoaded('indexNodes') ? $this->indexNodes : $this->indexNodes()->get();
+        $grouped = $nodes->groupBy(fn (BookIndexNode $node) => $node->parent_id ?? 0);
+
+        $build = function (int $parentId) use (&$build, $grouped): array {
+            return ($grouped->get($parentId) ?? collect())
+                ->map(fn (BookIndexNode $node) => [
+                    'title' => $node->title,
+                    'children' => $build($node->id),
+                ])
+                ->values()
+                ->all();
+        };
+
+        return $build(0);
     }
 
     /** Every category the book is listed under, primary first. */

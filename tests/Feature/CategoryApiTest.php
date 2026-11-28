@@ -37,9 +37,15 @@ class CategoryApiTest extends TestCase
             'volumes_count' => 4,
             'paper_quality' => 'شاموا',
             'verifier' => 'سامي السلامة',
+            'details' => '**طبعة مشكولة**',
         ]);
-        $book->authors()->attach(Author::factory()->create(['display_name' => 'ابن كثير']));
+        $book->authors()->create([
+            'author_id' => Author::factory()->create(['display_name' => 'ابن كثير'])->id,
+            'name' => 'ابن كثير',
+            'position' => 0,
+        ]);
         $book->images()->create(['path' => 'https://placehold.co/300x450.png', 'position' => 0]);
+        $book->indexNodes()->create(['title' => 'المجلد الأول', 'position' => 0]);
         $book->categories()->attach($extra);
 
         // Appears because it lists the category additionally.
@@ -69,6 +75,8 @@ class CategoryApiTest extends TestCase
         $this->assertSame(4, $books['تفسير القرآن العظيم']['volumes_count']);
         $this->assertSame('ابن كثير', $books['تفسير القرآن العظيم']['authors'][0]);
         $this->assertSame('https://placehold.co/300x450.png', $books['تفسير القرآن العظيم']['cover']);
+        $this->assertStringContainsString('<strong>طبعة مشكولة</strong>', $books['تفسير القرآن العظيم']['details_html']);
+        $this->assertSame('المجلد الأول', $books['تفسير القرآن العظيم']['index'][0]['title']);
         $this->assertSame('مكتبة المعارف', $books['تفسير القرآن العظيم']['library']['name']);
         $this->assertTrue($books['تفسير القرآن العظيم']['library']['is_verified']);
         $this->assertSame(

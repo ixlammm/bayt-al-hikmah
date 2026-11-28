@@ -22,7 +22,6 @@ class BookFactory extends Factory
             'paper_quality' => $this->faker->optional()->randomElement(['ممتازة', 'جيدة', 'شاموا']),
             'verifier' => $this->faker->optional()->name(),
             'details' => $this->faker->optional()->paragraph(),
-            'book_index' => $this->faker->optional()->paragraph(),
         ];
     }
 }

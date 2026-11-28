@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Category;
 use App\Support\Media;
+use App\Support\RichText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -25,7 +26,7 @@ class CategoryController extends Controller
                     ->where('category_id', $category->id)
                     ->orWhereHas('categories', fn ($inner) => $inner->where('categories.id', $category->id));
             })
-            ->with(['library', 'authors', 'images', 'category', 'categories'])
+            ->with(['library', 'authors', 'images', 'indexNodes', 'category', 'categories'])
             ->orderByDesc('books.id')
             ->paginate(24)
             ->withQueryString();
@@ -45,14 +46,15 @@ class CategoryController extends Controller
                     'paper_quality' => $book->paper_quality,
                     'verifier' => $book->verifier,
                     'details' => $book->details,
-                    'book_index' => $book->book_index,
+                    'details_html' => RichText::toHtml($book->details),
+                    'index' => $book->indexTree(),
                     'cover' => Media::url($book->images->first()?->path),
                     'images' => $book->images
                         ->map(fn ($image) => Media::url($image->path))
                         ->filter()
                         ->values()
                         ->all(),
-                    'authors' => $book->authors->pluck('display_name')->all(),
+                    'authors' => $book->authors->pluck('name')->all(),
                     'categories' => $book->allCategories()
                         ->map(fn (Category $category) => [
                             'name' => $category->name,

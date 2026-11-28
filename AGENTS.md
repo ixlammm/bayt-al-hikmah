@@ -97,7 +97,8 @@ filtered by it (primary category or an additional category), and pagination meta
       "paper_quality": "شاموا فاخر",
       "verifier": "سامي السلامة",
       "details": "…",
-      "book_index": "…",
+      "details_html": "<p>…</p>",
+      "index": [{ "title": "المجلد الأول", "children": [] }],
       "cover": "https://…",
       "images": ["https://…"],
       "authors": ["ابن كثير"],
@@ -112,10 +113,13 @@ filtered by it (primary category or an additional category), and pagination meta
 ## Layout
 
 - `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage}.php` — ordered via a `position` column
-- `app/Models/{Category,Book,BookImage,Author,Library,LibraryLink}.php` — the catalogue; a book
-  belongs to one library, has one primary category (`category_id`), a `book_category` pivot for
-  additional categories, and a `book_author` pivot for authors. Authors store `display_name`,
-  `source` and `source_id`, unique together for imported records
+- `app/Models/{Category,Book,BookImage,BookAuthor,BookIndexNode,Author,Library,LibraryLink}.php` — the
+  catalogue; a book belongs to one library, has one primary category (`category_id`), a
+  `book_category` pivot for additional categories, a `book_authors` table of author lines (each a
+  reference to an author when matched, otherwise just the typed name), and a `book_index_nodes`
+  tree for the table of contents. Authors store `display_name`, `source` and `source_id`, unique
+  together for imported records. Paper qualities are the list in `config/catalogue.php`.
+- `app/Support/RichText.php` — turns the book's Markdown details into safe HTML for the API
 - `app/Support/ShamelaAuthors.php` + `app/Console/Commands/ImportShamelaAuthors.php` — parse the
   shamela.ws author index and upsert it by (`source`, `source_id`); entries without a real name are
   skipped. Run `./bin/php artisan authors:import-shamela --fresh` to refresh

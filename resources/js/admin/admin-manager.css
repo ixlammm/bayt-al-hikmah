@@ -432,3 +432,39 @@ div:has(> .drag-ghost) {
 		flex: 0 0 auto;
 	}
 }
+
+/* Book form: author rows and the index tree */
+
+.author-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.author-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 6px;
+}
+
+.index-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.index-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.index-empty {
+	padding: 16px;
+	text-align: center;
+	font-size: 11px;
+	color: var(--muted-foreground);
+	border-top: 1px solid var(--border);
+}
+

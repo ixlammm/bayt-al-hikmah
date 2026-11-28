@@ -59,6 +59,14 @@ const messages = {
 	'menu.foot_meta': '{visible} of {count} visible',
 	'menu.foot_note': 'Changes are saved together',
 
+	'index.addRoot': 'Add section',
+	'index.addChild': 'Add sub-section',
+	'index.drag': 'Drag to reorder',
+	'index.column': 'Section',
+	'index.hint': 'Drag a row to reorder it, or drop it on the middle of another row to nest it.',
+	'index.empty': 'No sections yet. Add the first index section.',
+	'index.untitled': 'Untitled section',
+
 	'topbar.title': 'Top bar messages',
 	'topbar.editor_title': 'Message',
 	'topbar.editor_desc': 'Markdown is converted to one line of HTML on save.',

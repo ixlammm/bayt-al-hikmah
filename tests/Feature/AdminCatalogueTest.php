@@ -131,6 +131,7 @@ class AdminCatalogueTest extends TestCase
         $library = Library::factory()->create();
         $primary = Category::factory()->create();
         $extra = Category::factory()->create();
+        $author = Author::factory()->create(['display_name' => 'ابن كثير']);
 
         $this->actingAs($this->admin)
             ->post('/admin/books', [
@@ -138,21 +139,30 @@ class AdminCatalogueTest extends TestCase
                 'library_id' => $library->id,
                 'category_id' => $primary->id,
                 'extra_categories' => [$extra->id, $primary->id],
-                'authors' => 'ابن كثير، ابن تيمية',
+                'authors' => ['ابن كثير', 'مؤلف غير معروف'],
                 'volumes_count' => 4,
                 'paper_quality' => 'شاموا',
                 'verifier' => 'سامي السلامة',
                 'details' => 'طبعة مشكولة.',
-                'book_index' => 'المجلد الأول …',
+                'index' => json_encode([
+                    ['title' => 'المجلد الأول', 'children' => [['title' => 'الفاتحة']]],
+                    ['title' => 'المجلد الثاني', 'children' => []],
+                ], JSON_UNESCAPED_UNICODE),
             ])
             ->assertRedirect(route('admin.books.index'));
 
         $book = Book::firstWhere('title', 'تفسير القرآن العظيم');
 
         $this->assertSame(4, $book->volumes_count);
-        $this->assertSame(['ابن كثير', 'ابن تيمية'], $book->authors->pluck('display_name')->all());
+        $this->assertSame(['ابن كثير', 'مؤلف غير معروف'], $book->authors->pluck('name')->all());
         $this->assertSame([$extra->id], $book->categories->pluck('id')->all());
-        $this->assertSame(2, Author::count());
+        $this->assertSame(1, Author::count());
+        $this->assertSame($author->id, $book->authors->first()->author_id);
+        $this->assertNull($book->authors->last()->author_id);
+        $this->assertSame([
+            ['title' => 'المجلد الأول', 'children' => [['title' => 'الفاتحة', 'children' => []]]],
+            ['title' => 'المجلد الثاني', 'children' => []],
+        ], $book->indexTree());
     }
 
     public function test_the_menu_save_keeps_the_category_of_items_and_links(): void

@@ -316,10 +316,6 @@ class CatalogueSeeder extends Seeder
         ];
 
         foreach ($books as $position => $data) {
-            $authorIds = collect($data['authors'])
-                ->map(fn (string $name) => Author::query()->firstOrCreate(['display_name' => $name])->id)
-                ->all();
-
             $book = Book::query()->create([
                 'library_id' => $libraries[$data['library']]->id,
                 'category_id' => Category::query()->where('slug', $data['category'])->value('id'),
@@ -328,12 +324,24 @@ class CatalogueSeeder extends Seeder
                 'paper_quality' => $data['paper_quality'],
                 'verifier' => $data['verifier'],
                 'details' => $data['details'],
-                'book_index' => $data['book_index'],
             ]);
 
-            $book->authors()->attach(
-                collect($authorIds)->mapWithKeys(fn (int $id, int $index) => [$id => ['position' => $index]])->all()
-            );
+            foreach ($data['authors'] as $authorPosition => $name) {
+                $author = Author::query()->firstOrCreate(['display_name' => $name]);
+
+                $book->authors()->create([
+                    'author_id' => $author->id,
+                    'name' => $author->display_name,
+                    'position' => $authorPosition,
+                ]);
+            }
+
+            foreach (array_filter(array_map('trim', explode('…', $data['book_index']))) as $indexPosition => $title) {
+                $book->indexNodes()->create([
+                    'title' => $title,
+                    'position' => $indexPosition,
+                ]);
+            }
 
             $extra = Category::query()
                 ->whereIn('slug', array_diff($data['extra'], [$data['category']]))

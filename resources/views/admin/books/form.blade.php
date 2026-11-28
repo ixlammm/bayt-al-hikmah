@@ -2,11 +2,22 @@
 
 @php
 	$editing = $book->exists;
+	$assetsReady = file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot'));
+	$authorRows = old('authors', $editing ? $authorNames : []);
+	$authorRows = is_array($authorRows) && $authorRows !== [] ? array_values($authorRows) : [''];
+	$detailsValue = old('details', $book->details);
+	$indexValue = old('index', $indexJson);
 @endphp
 
 @section('title', $editing ? __('admin.books.edit_title', ['title' => $book->title]) : __('admin.books.create_title'))
 @section('heading', $editing ? __('admin.books.edit_title', ['title' => $book->title]) : __('admin.books.create_title'))
 @section('subheading', __('admin.books.subheading'))
+
+@if ($assetsReady)
+	@push('head')
+		@vite('resources/js/admin/main.ts')
+	@endpush
+@endif
 
 @section('actions')
 	<a class="btn btn-secondary btn-sm" href="{{ route('admin.books.index') }}">{{ __('admin.common.back') }}</a>
@@ -17,6 +28,10 @@
 		$selectedExtra = collect(old('extra_categories', $editing ? $book->categories->pluck('id')->all() : []))
 			->map(fn ($id) => (int) $id);
 	@endphp
+
+	@unless ($assetsReady)
+		<div class="alert alert-error">{{ __('admin.books.assets_missing') }}</div>
+	@endunless
 
 	<form method="POST" action="{{ $editing ? route('admin.books.update', $book) : route('admin.books.store') }}" enctype="multipart/form-data" class="panel form-panel">
 		@csrf
@@ -59,19 +74,40 @@
 
 				<label class="field">
 					<span class="field-label">{{ __('admin.books.paper_quality') }}</span>
-					<input class="input" type="text" name="paper_quality" value="{{ old('paper_quality', $book->paper_quality) }}" placeholder="{{ __('admin.books.paper_quality_placeholder') }}" dir="auto" maxlength="100">
+					<select class="input" name="paper_quality">
+						<option value="">{{ __('admin.common.not_set') }}</option>
+						@foreach ($paperQualities as $quality)
+							<option value="{{ $quality }}" @selected(old('paper_quality', $book->paper_quality) === $quality)>{{ $quality }}</option>
+						@endforeach
+					</select>
+					<span class="field-hint">{{ __('admin.books.paper_quality_help') }}</span>
 				</label>
 
 				<label class="field">
 					<span class="field-label">{{ __('admin.books.verifier') }}</span>
 					<input class="input" type="text" name="verifier" value="{{ old('verifier', $book->verifier) }}" placeholder="{{ __('admin.books.verifier_placeholder') }}" dir="auto" maxlength="150">
 				</label>
+			</div>
 
-				<label class="field">
-					<span class="field-label">{{ __('admin.books.authors') }}</span>
-					<input class="input" type="text" name="authors" value="{{ old('authors', $authorsText) }}" dir="auto" maxlength="1000">
-					<span class="field-hint">{{ __('admin.books.authors_help') }}</span>
-				</label>
+			<div class="field">
+				<span class="field-label">{{ __('admin.books.authors') }}</span>
+				<div class="author-rows" id="book-author-rows">
+					@foreach ($authorRows as $authorName)
+						<div class="author-row">
+							<input class="input" type="text" name="authors[]" value="{{ $authorName }}" list="book-author-options" placeholder="{{ __('admin.books.author_placeholder') }}" dir="auto" maxlength="255">
+							<button type="button" class="btn btn-ghost btn-sm author-remove" aria-label="{{ __('admin.books.remove_author') }}">✕</button>
+						</div>
+					@endforeach
+				</div>
+				<datalist id="book-author-options">
+					@foreach ($authorOptions as $option)
+						<option value="{{ $option }}"></option>
+					@endforeach
+				</datalist>
+				<div>
+					<button type="button" class="btn btn-secondary btn-sm" id="book-author-add">+ {{ __('admin.books.add_author') }}</button>
+				</div>
+				<span class="field-hint">{{ __('admin.books.authors_help') }}</span>
 			</div>
 
 			<div class="field">
@@ -87,16 +123,25 @@
 				<span class="field-hint">{{ __('admin.books.extra_categories_help') }}</span>
 			</div>
 
-			<label class="field">
+			<div class="field">
 				<span class="field-label">{{ __('admin.books.details') }}</span>
-				<textarea class="input textarea" name="details" rows="4" dir="auto" maxlength="5000">{{ old('details', $book->details) }}</textarea>
-			</label>
+				@if ($assetsReady)
+					<div class="book-details-editor" id="book-details-editor" data-input-id="book-details-input" data-initial="{{ $detailsValue }}" data-placeholder="{{ __('admin.books.details_placeholder') }}"></div>
+					<input type="hidden" name="details" id="book-details-input" value="{{ $detailsValue }}">
+				@else
+					<textarea class="input textarea" name="details" rows="6" dir="auto">{{ $detailsValue }}</textarea>
+				@endif
+				<span class="field-hint">{{ __('admin.books.details_help') }}</span>
+			</div>
 
-			<label class="field">
+			<div class="field">
 				<span class="field-label">{{ __('admin.books.index') }}</span>
-				<textarea class="input textarea" name="book_index" rows="4" dir="auto" maxlength="10000">{{ old('book_index', $book->book_index) }}</textarea>
+				@if ($assetsReady)
+					<div id="book-index-editor" data-input-id="book-index-input" data-initial="{{ $indexValue }}"></div>
+				@endif
+				<input type="hidden" name="index" id="book-index-input" value="{{ $indexValue }}">
 				<span class="field-hint">{{ __('admin.books.index_help') }}</span>
-			</label>
+			</div>
 
 			<div class="panel-head has-border" style="padding-left: 0; padding-right: 0">
 				<div>
@@ -133,4 +178,42 @@
 			<button type="submit" class="btn btn-primary btn-sm">{{ __('admin.common.save') }}</button>
 		</div>
 	</form>
+
+	<template id="book-author-template">
+		<div class="author-row">
+			<input class="input" type="text" name="authors[]" value="" list="book-author-options" placeholder="{{ __('admin.books.author_placeholder') }}" dir="auto" maxlength="255">
+			<button type="button" class="btn btn-ghost btn-sm author-remove" aria-label="{{ __('admin.books.remove_author') }}">✕</button>
+		</div>
+	</template>
 @endsection
+
+@push('scripts')
+	<script>
+		(() => {
+			const rows = document.getElementById('book-author-rows');
+			const template = document.getElementById('book-author-template');
+			const add = document.getElementById('book-author-add');
+
+			if (!rows || !template || !add) return;
+
+			add.addEventListener('click', () => {
+				const row = template.content.firstElementChild.cloneNode(true);
+				rows.appendChild(row);
+				row.querySelector('input')?.focus();
+			});
+
+			rows.addEventListener('click', (event) => {
+				const button = event.target.closest('.author-remove');
+				if (!button) return;
+
+				const row = button.closest('.author-row');
+				if (row) row.remove();
+
+				if (rows.children.length === 0) {
+					const replacement = template.content.firstElementChild.cloneNode(true);
+					rows.appendChild(replacement);
+				}
+			});
+		})();
+	</script>
+@endpush

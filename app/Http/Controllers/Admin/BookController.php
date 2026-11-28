@@ -12,6 +12,7 @@ use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class BookController extends Controller
@@ -39,8 +40,9 @@ class BookController extends Controller
         $book = DB::transaction(function () use ($request, $data) {
             $book = Book::query()->create($this->attributes($data));
 
-            $this->syncAuthors($book, (string) ($data['authors'] ?? ''));
+            $this->syncAuthors($book, $data['authors'] ?? []);
             $this->syncCategories($book, $data);
+            $this->syncIndex($book, $data['index'] ?? null);
             $this->storeImages($book, $request);
 
             return $book;
@@ -53,7 +55,7 @@ class BookController extends Controller
 
     public function edit(Book $book): View
     {
-        $book->load(['authors', 'images']);
+        $book->load(['authors', 'images', 'indexNodes']);
 
         return view('admin.books.form', $this->formData($book));
     }
@@ -65,8 +67,9 @@ class BookController extends Controller
         DB::transaction(function () use ($request, $data, $book) {
             $book->update($this->attributes($data));
 
-            $this->syncAuthors($book, (string) ($data['authors'] ?? ''));
+            $this->syncAuthors($book, $data['authors'] ?? []);
             $this->syncCategories($book, $data);
+            $this->syncIndex($book, $data['index'] ?? null);
             $this->removeImages($book, $request);
             $this->storeImages($book, $request);
         });
@@ -94,11 +97,16 @@ class BookController extends Controller
      */
     private function formData(Book $book): array
     {
+        $book->loadMissing(['authors', 'indexNodes']);
+
         return [
             'book' => $book,
             'categories' => Category::query()->ordered()->get(),
             'libraries' => Library::query()->orderBy('name')->get(),
-            'authorsText' => $book->exists ? $book->authors->pluck('display_name')->implode('، ') : '',
+            'authorNames' => $book->exists ? $book->authors->pluck('name')->all() : [],
+            'authorOptions' => Author::query()->orderBy('display_name')->pluck('display_name'),
+            'paperQualities' => config('catalogue.paper_qualities'),
+            'indexJson' => json_encode($book->exists ? $book->indexTree() : [], JSON_UNESCAPED_UNICODE),
         ];
     }
 
@@ -113,12 +121,13 @@ class BookController extends Controller
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'extra_categories' => ['nullable', 'array'],
             'extra_categories.*' => ['integer', 'exists:categories,id'],
-            'authors' => ['nullable', 'string', 'max:1000'],
+            'authors' => ['nullable', 'array', 'max:20'],
+            'authors.*' => ['nullable', 'string', 'max:255'],
             'volumes_count' => ['required', 'integer', 'min:1', 'max:100'],
-            'paper_quality' => ['nullable', 'string', 'max:100'],
+            'paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'verifier' => ['nullable', 'string', 'max:150'],
-            'details' => ['nullable', 'string', 'max:5000'],
-            'book_index' => ['nullable', 'string', 'max:10000'],
+            'details' => ['nullable', 'string', 'max:20000'],
+            'index' => ['nullable', 'string', 'max:100000'],
             'images' => ['nullable', 'array', 'max:10'],
             'images.*' => ['image', 'max:4096'],
             'remove_images' => ['nullable', 'array'],
@@ -140,25 +149,102 @@ class BookController extends Controller
             'paper_quality' => $data['paper_quality'] ?? null,
             'verifier' => $data['verifier'] ?? null,
             'details' => $data['details'] ?? null,
-            'book_index' => $data['book_index'] ?? null,
         ];
     }
 
-    private function syncAuthors(Book $book, string $value): void
+    /**
+     * Each name becomes an author line. A name that matches an existing
+     * author stores that reference; otherwise the line keeps just the text.
+     *
+     * @param  array<int, string|null>  $names
+     */
+    private function syncAuthors(Book $book, array $names): void
     {
-        $names = collect(preg_split('/[,،\n]+/u', $value) ?: [])
-            ->map(fn (string $name) => trim($name))
+        $book->authors()->delete();
+
+        $names = collect($names)
+            ->map(fn ($name) => trim((string) $name))
             ->filter()
             ->unique()
             ->values();
 
-        $ids = $names
-            ->map(fn (string $name) => Author::query()->firstOrCreate(['display_name' => $name])->id)
-            ->all();
+        $authors = Author::query()
+            ->whereIn('display_name', $names)
+            ->get()
+            ->keyBy('display_name');
 
-        $book->authors()->sync(
-            collect($ids)->mapWithKeys(fn (int $id, int $index) => [$id => ['position' => $index]])->all()
-        );
+        $names->each(function (string $name, int $position) use ($book, $authors) {
+            $book->authors()->create([
+                'author_id' => $authors->get($name)?->id,
+                'name' => $name,
+                'position' => $position,
+            ]);
+        });
+    }
+
+    /**
+     * Replaces the book's index with the nested tree submitted by the editor.
+     */
+    private function syncIndex(Book $book, ?string $json): void
+    {
+        $book->indexNodes()->delete();
+
+        $payload = json_decode((string) $json, true);
+
+        if (! is_array($payload)) {
+            return;
+        }
+
+        $position = 0;
+        $remaining = 1000;
+
+        $this->createIndexNodes($book, $payload, null, $position, 0, $remaining);
+    }
+
+    /**
+     * @param  array<int, mixed>  $nodes
+     */
+    private function createIndexNodes(
+        Book $book,
+        array $nodes,
+        ?int $parentId,
+        int &$position,
+        int $depth,
+        int &$remaining
+    ): void {
+        if ($depth > 8) {
+            return;
+        }
+
+        foreach ($nodes as $node) {
+            if ($remaining <= 0) {
+                return;
+            }
+
+            if (! is_array($node)) {
+                continue;
+            }
+
+            $title = trim((string) ($node['title'] ?? ''));
+            $children = is_array($node['children'] ?? null) ? $node['children'] : [];
+            $childPosition = 0;
+
+            if ($title === '') {
+                // Blank sections are dropped but their children are kept in place.
+                $this->createIndexNodes($book, $children, $parentId, $position, $depth + 1, $remaining);
+
+                continue;
+            }
+
+            $created = $book->indexNodes()->create([
+                'parent_id' => $parentId,
+                'title' => mb_substr($title, 0, 255),
+                'position' => $position++,
+            ]);
+            $remaining--;
+
+            $this->createIndexNodes($book, $children, $created->id, $childPosition, $depth + 1, $remaining);
+        }
     }
 
     /**

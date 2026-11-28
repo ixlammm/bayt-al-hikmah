@@ -81,10 +81,12 @@ email/phone with a show-contact-details toggle, social and website links (Facebo
 YouTube, TikTok, Snapchat, Telegram, WhatsApp, LinkedIn and Google Maps are detected from the URL),
 and the verified/partner trust flags.
 
-**الكتب** — each copy a library lists: book name, author/compiler names (stored as a relation),
-one primary category plus additional categories, volume count, paper quality, verifier, extra
-details, index and up to ten images. The first image is the cover. A book belongs to exactly one
-library, so two stores selling the same title are two records.
+**الكتب** — each copy a library lists: book name, author/compiler lines (a reference to an imported
+author when the name matches, otherwise the typed text is kept), one primary category plus
+additional categories, volume count, paper quality from `config/catalogue.php`, verifier, rich-text
+details (Markdown, rendered safely by the API), a tree index and up to ten images. The first image
+is the cover. A book belongs to exactly one library, so two stores selling the same title are two
+records.
 
 **المؤلفون** — authors and compilers with display name, source and source ID. Only authors added by
 hand can be edited; imported records are read-only. The shamela.ws index is imported with:

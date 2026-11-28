@@ -16,6 +16,8 @@ class Author extends Model
 
     public function books(): BelongsToMany
     {
-        return $this->belongsToMany(Book::class, 'book_author')->withPivot('position');
+        return $this->belongsToMany(Book::class, 'book_authors')
+            ->withPivot(['name', 'position'])
+            ->orderBy('book_authors.position');
     }
 }
