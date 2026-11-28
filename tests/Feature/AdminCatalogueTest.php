@@ -34,6 +34,13 @@ class AdminCatalogueTest extends TestCase
             'category_id' => $category->id,
             'library_id' => $library->id,
         ]);
+        $book->authors()->create(['name' => 'ابن كثير', 'position' => 0]);
+
+        $this->actingAs($this->admin)
+            ->get('/admin/books')
+            ->assertOk()
+            ->assertSee('تفسير القرآن العظيم')
+            ->assertSee('ابن كثير');
 
         foreach ([
             '/admin/categories',

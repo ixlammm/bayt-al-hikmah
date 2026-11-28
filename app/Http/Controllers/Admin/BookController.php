@@ -21,8 +21,7 @@ class BookController extends Controller
     {
         return view('admin.books.index', [
             'books' => Book::query()
-                ->with(['category', 'library'])
-                ->withCount('authors')
+                ->with(['category', 'library', 'authors'])
                 ->orderByDesc('id')
                 ->paginate(25),
         ]);

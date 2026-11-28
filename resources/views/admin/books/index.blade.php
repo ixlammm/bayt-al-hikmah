@@ -24,7 +24,6 @@
 							<th>{{ __('admin.books.title_field') }}</th>
 							<th>{{ __('admin.books.category') }}</th>
 							<th>{{ __('admin.books.library') }}</th>
-							<th>{{ __('admin.books.authors') }}</th>
 							<th>{{ __('admin.books.volumes') }}</th>
 							<th></th>
 						</tr>
@@ -34,8 +33,8 @@
 							<tr>
 								<td>
 									<div class="cell-main" dir="auto">{{ $book->title }}</div>
-									@if (filled($book->verifier))
-										<div class="cell-sub" dir="auto">{{ $book->verifier }}</div>
+									@if ($book->authors->isNotEmpty())
+										<div class="cell-sub" dir="auto">{{ $book->authors->pluck('name')->implode('، ') }}</div>
 									@endif
 								</td>
 								<td>
@@ -43,7 +42,6 @@
 									<div class="cell-mono">/{{ $book->category?->slug }}</div>
 								</td>
 								<td class="cell-main" dir="auto">{{ $book->library?->name }}</td>
-								<td class="cell-sub">{{ $book->authors_count }}</td>
 								<td class="cell-main">{{ $book->volumes_count }}</td>
 								<td>
 									<div class="row-actions">
@@ -58,7 +56,7 @@
 							</tr>
 						@empty
 							<tr class="is-empty">
-								<td colspan="6">
+								<td colspan="5">
 									<div class="cell-main">{{ __('admin.books.empty_title') }}</div>
 									<div class="cell-sub">{{ __('admin.books.empty_help') }}</div>
 								</td>
