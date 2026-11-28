@@ -1333,7 +1333,9 @@ html.dark .theme-toggle .icon-moon {
 }
 
 .author-option {
-	display: block;
+	display: flex;
+	align-items: baseline;
+	gap: 4px;
 	width: 100%;
 	padding: 7px 9px;
 	border: 0;
@@ -1342,15 +1344,27 @@ html.dark .theme-toggle .icon-moon {
 	font-family: inherit;
 	font-size: 12px;
 	text-align: start;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
 	cursor: pointer;
+}
+
+.author-option-name {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
 .author-option:hover,
 .author-option.is-active {
 	background: var(--accent);
+}
+
+.author-option-source {
+	flex: 0 0 auto;
+	margin-inline-start: 2px;
+	color: var(--muted-foreground);
+	font-size: 10px;
+	opacity: 0.7;
 }
 
 .author-popup-foot {

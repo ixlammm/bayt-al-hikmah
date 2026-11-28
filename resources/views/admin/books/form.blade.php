@@ -280,7 +280,19 @@
 						option.setAttribute('role', 'option');
 						option.setAttribute('aria-selected', index === activeIndex ? 'true' : 'false');
 						option.dir = 'auto';
-						option.textContent = author.display_name;
+
+						const name = document.createElement('span');
+						name.className = 'author-option-name';
+						name.textContent = author.display_name;
+						option.appendChild(name);
+
+						if (author.source) {
+							const source = document.createElement('span');
+							source.className = 'author-option-source';
+							source.textContent = '(' + author.source + ')';
+							option.appendChild(source);
+						}
+
 						grid.appendChild(option);
 					});
 

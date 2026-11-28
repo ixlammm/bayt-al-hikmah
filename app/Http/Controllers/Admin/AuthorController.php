@@ -39,10 +39,11 @@ class AuthorController extends Controller
 
         $authors = Author::query()
             ->when($query !== '', fn ($builder) => $builder->where('display_name', 'like', '%'.$query.'%'))
+            ->orderByRaw('source IS NULL')
             ->orderBy('display_name')
             ->orderBy('id')
             ->limit(48)
-            ->get(['id', 'display_name'])
+            ->get(['id', 'display_name', 'source'])
             ->unique('display_name')
             ->values();
 
