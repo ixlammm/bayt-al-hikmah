@@ -18,6 +18,8 @@ export type CategoryOption = { id: number; name: string; slug: string };
 
 export type NodeKind = 'item' | 'group' | 'link';
 
+export type PromoField = 'title' | 'text' | 'cta' | 'href';
+
 export type NodeRef = { kind: NodeKind; uid: string };
 
 export type DropSide = 'before' | 'after' | 'into';

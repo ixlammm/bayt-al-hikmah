@@ -249,7 +249,7 @@ return [
     'menu' => [
         'eyebrow' => 'Content',
         'title' => 'Main menu',
-        'subheading' => 'Edit the storefront navigation in place: click an item for its dropdown, use the + buttons to add, and drag a grip to reorder.',
+        'subheading' => 'Edit the storefront navigation in place: click an item for its dropdown, use the + buttons to add, drag a grip to reorder, and click the promo card to edit it.',
         'loading' => 'Loading the menu…',
         'needs_js' => 'The menu editor needs JavaScript.',
         'assets_missing' => 'Admin assets are missing. Run "bun run build" in api/ (or the project root) and reload.',

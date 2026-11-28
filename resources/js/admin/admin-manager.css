@@ -759,6 +759,7 @@ div:has(> .drag-ghost) {
 }
 
 .sf-promo {
+	position: relative;
 	display: flex;
 	flex: none;
 	flex-direction: column;
@@ -773,17 +774,55 @@ div:has(> .drag-ghost) {
 	color: #2c293b;
 	font-family: inherit;
 	text-align: start;
-	cursor: pointer;
+	cursor: default;
 }
 
 .sf-promo:hover {
+	border-color: #e7e0d6;
 	background: #efe4d4;
+}
+
+.sf-promo-tools {
+	position: absolute;
+	bottom: calc(100% + 4px);
+	left: 0;
+	z-index: 2;
+	display: none;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid #e7e0d6;
+	border-radius: 3px;
+	background: #fff;
+}
+
+.sf-promo:hover .sf-promo-tools,
+.sf-promo:focus-within .sf-promo-tools {
+	display: flex;
 }
 
 .sf-promo-body {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
+}
+
+.sf-promo-field {
+	display: block;
+	width: 100%;
+	padding: 2px 3px;
+	border: 1px solid transparent;
+	border-radius: 2px;
+	background: transparent;
+	color: inherit;
+	font-family: inherit;
+	text-align: start;
+	cursor: text;
+	transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.sf-promo-field:hover {
+	border-color: #e7e0d6;
+	background: rgba(255, 255, 255, 0.55);
 }
 
 .sf-promo-title {
@@ -800,11 +839,32 @@ div:has(> .drag-ghost) {
 }
 
 .sf-promo-cta {
+	align-self: flex-start;
+	width: auto;
 	color: #93744f;
 	font-size: 11.5px;
 	font-weight: 700;
 	text-decoration: underline;
 	text-underline-offset: 4px;
+}
+
+.sf-promo-placeholder {
+	color: #a49b8c;
+	font-weight: 400;
+	opacity: 0;
+	transition: opacity 120ms ease-out;
+}
+
+.sf-promo:hover .sf-promo-placeholder,
+.sf-promo:focus-within .sf-promo-placeholder {
+	opacity: 1;
+}
+
+.sf-promo .sf-inline-input {
+	height: 26px;
+	min-width: 0;
+	background: #fff;
+	font-size: 11.5px;
 }
 
 .sf-promo.is-empty {
@@ -816,6 +876,7 @@ div:has(> .drag-ghost) {
 	color: #93744f;
 	font-size: 11px;
 	text-align: center;
+	cursor: pointer;
 }
 
 .sf-promo.is-empty:hover {

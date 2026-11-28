@@ -7,6 +7,7 @@
 		ariaLabel = '',
 		direction = 'auto',
 		allowEmpty = false,
+		maxlength,
 		onCommit,
 		onCancel
 	}: {
@@ -15,6 +16,7 @@
 		ariaLabel?: string;
 		direction?: 'auto' | 'rtl' | 'ltr';
 		allowEmpty?: boolean;
+		maxlength?: number;
 		onCommit: (value: string) => void;
 		onCancel: () => void;
 	} = $props();
@@ -69,6 +71,7 @@
 	{placeholder}
 	aria-label={ariaLabel || placeholder}
 	dir={direction}
+	{maxlength}
 	use:focus
 	onkeydown={handleKeydown}
 	onblur={commit}

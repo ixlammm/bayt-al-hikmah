@@ -46,8 +46,10 @@ Sections:
 - **Main menu** (`/admin/menu`) — the storefront navigation, edited as a live preview of the real bar
   and its dropdowns: hover the bar to add an item at the far left, click an item to open its dropdown,
   and hover groups and links to add, rename, reorder, hide or delete them in place. New names are
-  typed into an input that appears exactly where the node will sit. Point an item or link at a
-  category and the storefront navigates to that category's `/slug` page. `GET/PUT /admin/menu/data`.
+  typed into an input that appears exactly where the node will sit. The promo card is edited by
+  clicking its title, description or button label in the dropdown, with the card link and removal
+  in its hover toolbar. Point an item or link at a category and the storefront navigates to that
+  category's `/slug` page. `GET/PUT /admin/menu/data`.
 - **Top bar** (`/admin/topbar`) — rich text (Markdown via Vizel) with live preview, ordering and
   visibility. `GET/PUT /admin/topbar/data`. Markdown becomes sanitized inline HTML with CommonMark.
 - **Categories** (`/admin/categories`) — the primary book categories, each with an Arabic display

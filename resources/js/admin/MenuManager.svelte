@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { onMount, setContext, tick } from 'svelte';
+	import { onMount, setContext } from 'svelte';
 	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
 	import { ApiError, apiGet, apiPut } from './api';
 	import { t } from './i18n';
 	import InlineInput from './InlineInput.svelte';
 	import StorefrontGroup from './StorefrontGroup.svelte';
 	import StorefrontItem from './StorefrontItem.svelte';
+	import StorefrontPromo from './StorefrontPromo.svelte';
 	import type {
 		CategoryOption,
 		DropSide,
@@ -15,7 +16,8 @@
 		LinkNode,
 		MenuEditor,
 		NodeRef,
-		Promo
+		Promo,
+		PromoField
 	} from './menu-types';
 
 	let { dataUrl, saveUrl }: { dataUrl: string; saveUrl: string } = $props();
@@ -65,7 +67,7 @@
 	let dropTarget = $state<DropTarget | null>(null);
 
 	let menuLayout = $state<HTMLDivElement>();
-	let promoTitleInput = $state<HTMLInputElement>();
+	let promoEditing = $state<{ itemUid: string; field: PromoField } | null>(null);
 
 	const visibleItems = $derived(items.filter((item) => item.visible));
 	const openItem = $derived(openUid ? (findItem(openUid) ?? null) : null);
@@ -84,8 +86,6 @@
 
 		return found ? { kind: 'link', item: found.item, group: found.group, link: found.link } : null;
 	});
-
-	const selectedItem = $derived(selectedNode?.item ?? null);
 
 	const selectedTarget = $derived.by(() => {
 		const node = selectedNode;
@@ -166,6 +166,7 @@
 			selection = items[0] ? { kind: 'item', uid: items[0].uid } : null;
 			openUid = null;
 			inline = null;
+			promoEditing = null;
 			dirty = false;
 			savedAt = null;
 		} catch (cause) {
@@ -278,17 +279,20 @@
 
 	function toggleItemDropdown(itemUid: string): void {
 		selection = { kind: 'item', uid: itemUid };
+		promoEditing = null;
 		openUid = openUid === itemUid ? null : itemUid;
 	}
 
 	function beginAddItem(): void {
 		openUid = null;
+		promoEditing = null;
 		inline = { mode: 'create', kind: 'item', uid: null, itemUid: null, groupUid: null, value: '' };
 	}
 
 	function beginAddGroup(itemUid: string): void {
 		openUid = itemUid;
 		selection = { kind: 'item', uid: itemUid };
+		promoEditing = null;
 		inline = { mode: 'create', kind: 'group', uid: null, itemUid, groupUid: null, value: '' };
 	}
 
@@ -299,6 +303,7 @@
 
 		openUid = item.uid;
 		selection = { kind: 'item', uid: item.uid };
+		promoEditing = null;
 		inline = { mode: 'create', kind: 'link', uid: null, itemUid: item.uid, groupUid, value: '' };
 	}
 
@@ -719,7 +724,7 @@
 		}
 	}
 
-	/* The inspector. */
+	/* The target fields. */
 
 	function updateCategory(value: string): void {
 		if (!selectedNode) return;
@@ -747,20 +752,39 @@
 		markDirty();
 	}
 
-	function updatePromo(field: keyof Promo, value: string): void {
-		if (!selectedItem) return;
+	function beginPromoEdit(itemUid: string, field: PromoField): void {
+		selection = { kind: 'item', uid: itemUid };
+		promoEditing = { itemUid, field };
+	}
 
-		selectedItem.promo[field] = value;
+	function commitPromo(value: string): void {
+		const state = promoEditing;
+
+		if (!state) return;
+
+		promoEditing = null;
+
+		const item = findItem(state.itemUid);
+
+		if (!item) return;
+
+		item.promo[state.field] = value;
 		markDirty();
 	}
 
-	async function editPromo(itemUid: string): Promise<void> {
-		selection = { kind: 'item', uid: itemUid };
+	function cancelPromo(): void {
+		promoEditing = null;
+	}
 
-		await tick();
+	function removePromo(itemUid: string): void {
+		const item = findItem(itemUid);
 
-		promoTitleInput?.focus();
-		promoTitleInput?.scrollIntoView({ block: 'nearest' });
+		if (!item) return;
+		if (!window.confirm(t('menu.promoRemoveConfirm'))) return;
+
+		item.promo = emptyPromo();
+		promoEditing = null;
+		markDirty();
 	}
 
 	/* Saving. */
@@ -828,6 +852,7 @@
 			selection = resolveSelection(path) ?? (items[0] ? { kind: 'item', uid: items[0].uid } : null);
 			openUid = openIndex >= 0 ? (items[openIndex]?.uid ?? null) : null;
 			inline = null;
+			promoEditing = null;
 			dirty = false;
 			savedAt = data.saved_at ?? new Date().toISOString();
 		} catch (cause) {
@@ -982,37 +1007,14 @@
 										{/if}
 									</div>
 
-									{#if openItem.promo.title || openItem.promo.cta}
-										<button
-											type="button"
-											class="sf-promo"
-											title={t('menu.promoEdit')}
-											onclick={() => editPromo(openItem.uid)}
-										>
-											<span class="sf-promo-body">
-												{#if openItem.promo.title}
-													<span class="sf-promo-title">{openItem.promo.title}</span>
-												{/if}
-												{#if openItem.promo.text}
-													<span class="sf-promo-text">{openItem.promo.text}</span>
-												{/if}
-											</span>
-											{#if openItem.promo.cta}
-												<span class="sf-promo-cta">{openItem.promo.cta}</span>
-											{/if}
-										</button>
-									{:else}
-										<button
-											type="button"
-											class="sf-promo is-empty"
-											onclick={() => editPromo(openItem.uid)}
-										>
-											<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-												<path d="M8 3v10M3 8h10" />
-											</svg>
-											<span>{t('menu.promoEmpty')}</span>
-										</button>
-									{/if}
+									<StorefrontPromo
+										item={openItem}
+										editing={promoEditing?.itemUid === openItem.uid ? promoEditing.field : null}
+										onBegin={(field) => beginPromoEdit(openItem.uid, field)}
+										onCommit={commitPromo}
+										onCancel={cancelPromo}
+										onRemove={() => removePromo(openItem.uid)}
+									/>
 								</div>
 							</div>
 						{/if}
@@ -1085,74 +1087,6 @@
 							</div>
 						{:else}
 							<p class="muted">{t('menu.selectHint')}</p>
-						{/if}
-					</div>
-				</section>
-
-				<section class="panel">
-					<div class="panel-head has-border">
-						<div>
-							<h2 class="panel-title">
-								{t('menu.inspector')} <span class="muted">({t('common.optional')})</span>
-							</h2>
-							<p class="panel-desc">{t('menu.inspectorHelp')}</p>
-						</div>
-					</div>
-					<div class="panel-body">
-						{#if selectedItem}
-							<div class="form-stack">
-								<label class="field">
-									<span class="field-label">{t('menu.promoTitle')}</span>
-									<input
-										class="input"
-										type="text"
-										maxlength="150"
-										dir="auto"
-										aria-label={t('menu.promoTitle')}
-										bind:this={promoTitleInput}
-										value={selectedItem.promo.title}
-										oninput={(event) => updatePromo('title', event.currentTarget.value)}
-									/>
-								</label>
-								<label class="field">
-									<span class="field-label">{t('menu.promoText')}</span>
-									<input
-										class="input"
-										type="text"
-										maxlength="255"
-										dir="auto"
-										aria-label={t('menu.promoText')}
-										value={selectedItem.promo.text}
-										oninput={(event) => updatePromo('text', event.currentTarget.value)}
-									/>
-								</label>
-								<label class="field">
-									<span class="field-label">{t('menu.promoCta')}</span>
-									<input
-										class="input"
-										type="text"
-										maxlength="100"
-										dir="auto"
-										aria-label={t('menu.promoCta')}
-										value={selectedItem.promo.cta}
-										oninput={(event) => updatePromo('cta', event.currentTarget.value)}
-									/>
-								</label>
-								<label class="field">
-									<span class="field-label">{t('menu.promoHref')}</span>
-									<input
-										class="input"
-										type="text"
-										maxlength="255"
-										dir="ltr"
-										aria-label={t('menu.promoHref')}
-										value={selectedItem.promo.href}
-										oninput={(event) => updatePromo('href', event.currentTarget.value)}
-									/>
-								</label>
-							</div>
-						{:else}
-							<p class="muted">{t('menu.inspectorEmpty')}</p>
 						{/if}
 					</div>
 				</section>
