@@ -38,7 +38,7 @@ class CategoryApiTest extends TestCase
             'paper_quality' => 'شاموا',
             'verifier' => 'سامي السلامة',
         ]);
-        $book->authors()->attach(Author::factory()->create(['name' => 'ابن كثير']));
+        $book->authors()->attach(Author::factory()->create(['display_name' => 'ابن كثير']));
         $book->images()->create(['path' => 'https://placehold.co/300x450.png', 'position' => 0]);
         $book->categories()->attach($extra);
 

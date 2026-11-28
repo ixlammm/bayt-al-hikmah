@@ -317,7 +317,7 @@ class CatalogueSeeder extends Seeder
 
         foreach ($books as $position => $data) {
             $authorIds = collect($data['authors'])
-                ->map(fn (string $name) => Author::query()->firstOrCreate(['name' => $name])->id)
+                ->map(fn (string $name) => Author::query()->firstOrCreate(['display_name' => $name])->id)
                 ->all();
 
             $book = Book::query()->create([

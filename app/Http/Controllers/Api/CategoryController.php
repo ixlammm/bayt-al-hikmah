@@ -52,7 +52,7 @@ class CategoryController extends Controller
                         ->filter()
                         ->values()
                         ->all(),
-                    'authors' => $book->authors->pluck('name')->all(),
+                    'authors' => $book->authors->pluck('display_name')->all(),
                     'categories' => $book->allCategories()
                         ->map(fn (Category $category) => [
                             'name' => $category->name,

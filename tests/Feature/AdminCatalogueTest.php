@@ -150,7 +150,7 @@ class AdminCatalogueTest extends TestCase
         $book = Book::firstWhere('title', 'تفسير القرآن العظيم');
 
         $this->assertSame(4, $book->volumes_count);
-        $this->assertSame(['ابن كثير', 'ابن تيمية'], $book->authors->pluck('name')->all());
+        $this->assertSame(['ابن كثير', 'ابن تيمية'], $book->authors->pluck('display_name')->all());
         $this->assertSame([$extra->id], $book->categories->pluck('id')->all());
         $this->assertSame(2, Author::count());
     }

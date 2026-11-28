@@ -98,7 +98,7 @@ class BookController extends Controller
             'book' => $book,
             'categories' => Category::query()->ordered()->get(),
             'libraries' => Library::query()->orderBy('name')->get(),
-            'authorsText' => $book->exists ? $book->authors->pluck('name')->implode('، ') : '',
+            'authorsText' => $book->exists ? $book->authors->pluck('display_name')->implode('، ') : '',
         ];
     }
 
@@ -153,7 +153,7 @@ class BookController extends Controller
             ->values();
 
         $ids = $names
-            ->map(fn (string $name) => Author::query()->firstOrCreate(['name' => $name])->id)
+            ->map(fn (string $name) => Author::query()->firstOrCreate(['display_name' => $name])->id)
             ->all();
 
         $book->authors()->sync(

@@ -13,7 +13,9 @@ class AuthorFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->unique()->name(),
+            'display_name' => $this->faker->unique()->name(),
+            'source' => null,
+            'source_id' => null,
         ];
     }
 }
