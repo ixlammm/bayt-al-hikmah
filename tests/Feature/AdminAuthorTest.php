@@ -41,6 +41,29 @@ class AdminAuthorTest extends TestCase
             ->assertDontSee('ابن كثير');
     }
 
+    public function test_author_search_returns_matching_names(): void
+    {
+        Author::factory()->create(['display_name' => 'ابن كثير']);
+        Author::factory()->create(['display_name' => 'ابن تيمية']);
+
+        $this->actingAs($this->admin)
+            ->getJson('/admin/authors/search?q=تيمية')
+            ->assertOk()
+            ->assertJsonCount(1, 'authors')
+            ->assertJsonPath('authors.0.display_name', 'ابن تيمية');
+    }
+
+    public function test_author_search_does_not_repeat_a_display_name(): void
+    {
+        Author::factory()->create(['display_name' => 'ابن كثير']);
+        Author::factory()->create(['display_name' => 'ابن كثير']);
+
+        $this->actingAs($this->admin)
+            ->getJson('/admin/authors/search?q=ابن كثير')
+            ->assertOk()
+            ->assertJsonCount(1, 'authors');
+    }
+
     public function test_an_author_can_be_created_edited_and_deleted(): void
     {
         $this->actingAs($this->admin)

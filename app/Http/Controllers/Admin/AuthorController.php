@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Author;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,6 +31,22 @@ class AuthorController extends Controller
     public function create(): View
     {
         return view('admin.authors.form', ['author' => new Author]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+
+        $authors = Author::query()
+            ->when($query !== '', fn ($builder) => $builder->where('display_name', 'like', '%'.$query.'%'))
+            ->orderBy('display_name')
+            ->orderBy('id')
+            ->limit(48)
+            ->get(['id', 'display_name'])
+            ->unique('display_name')
+            ->values();
+
+        return response()->json(['authors' => $authors]);
     }
 
     public function store(Request $request): RedirectResponse

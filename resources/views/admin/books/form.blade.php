@@ -91,19 +91,14 @@
 
 			<div class="field">
 				<span class="field-label">{{ __('admin.books.authors') }}</span>
-				<div class="author-rows" id="book-author-rows">
+				<div class="author-rows" id="book-author-rows" data-search-url="{{ route('admin.authors.search') }}">
 					@foreach ($authorRows as $authorName)
 						<div class="author-row">
-							<input class="input" type="text" name="authors[]" value="{{ $authorName }}" list="book-author-options" placeholder="{{ __('admin.books.author_placeholder') }}" dir="auto" maxlength="255">
+							<input class="input" type="text" name="authors[]" value="{{ $authorName }}" placeholder="{{ __('admin.books.author_placeholder') }}" dir="auto" maxlength="255" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off">
 							<button type="button" class="btn btn-ghost btn-sm author-remove" aria-label="{{ __('admin.books.remove_author') }}">✕</button>
 						</div>
 					@endforeach
 				</div>
-				<datalist id="book-author-options">
-					@foreach ($authorOptions as $option)
-						<option value="{{ $option }}"></option>
-					@endforeach
-				</datalist>
 				<div>
 					<button type="button" class="btn btn-secondary btn-sm" id="book-author-add">+ {{ __('admin.books.add_author') }}</button>
 				</div>
@@ -181,7 +176,7 @@
 
 	<template id="book-author-template">
 		<div class="author-row">
-			<input class="input" type="text" name="authors[]" value="" list="book-author-options" placeholder="{{ __('admin.books.author_placeholder') }}" dir="auto" maxlength="255">
+			<input class="input" type="text" name="authors[]" value="" placeholder="{{ __('admin.books.author_placeholder') }}" dir="auto" maxlength="255" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off">
 			<button type="button" class="btn btn-ghost btn-sm author-remove" aria-label="{{ __('admin.books.remove_author') }}">✕</button>
 		</div>
 	</template>
@@ -195,6 +190,152 @@
 			const add = document.getElementById('book-author-add');
 
 			if (!rows || !template || !add) return;
+
+			const searchUrl = rows.dataset.searchUrl;
+			const isAuthorInput = (element) =>
+				element instanceof HTMLInputElement && element.matches('input[name="authors[]"]');
+
+			let popup = null;
+			let options = [];
+			let activeIndex = -1;
+			let activeInput = null;
+			let requestId = 0;
+			let timer = null;
+
+			function ensurePopup() {
+				if (popup) return popup;
+
+				popup = document.createElement('div');
+				popup.id = 'author-popup';
+				popup.className = 'author-popup';
+				popup.setAttribute('role', 'listbox');
+				popup.hidden = true;
+				popup.innerHTML =
+					'<div class="author-popup-grid"></div><div class="author-popup-foot"></div>';
+
+				document.body.appendChild(popup);
+
+				// Keep the input focused while the pointer is over the popup.
+				popup.addEventListener('mousedown', (event) => event.preventDefault());
+				popup.addEventListener('click', (event) => {
+					const option = event.target.closest('.author-option');
+					if (!option) return;
+					choose(option.dataset.name || '');
+				});
+
+				return popup;
+			}
+
+			function position(input) {
+				const element = ensurePopup();
+				const rect = input.getBoundingClientRect();
+				const width = Math.min(720, window.innerWidth - 24);
+				let left = rect.left;
+
+				if (left + width > window.innerWidth - 12) {
+					left = Math.max(12, window.innerWidth - width - 12);
+				}
+
+				element.style.width = width + 'px';
+				element.style.left = left + 'px';
+				element.style.top = rect.bottom + 4 + 'px';
+			}
+
+			function open(input, authors) {
+				options = authors;
+				activeIndex = authors.length ? 0 : -1;
+				activeInput = input;
+				render(input);
+				position(input);
+				ensurePopup().hidden = false;
+				input.setAttribute('aria-expanded', 'true');
+			}
+
+			function hide() {
+				if (popup) popup.hidden = true;
+				if (activeInput) activeInput.setAttribute('aria-expanded', 'false');
+				activeInput = null;
+				options = [];
+				activeIndex = -1;
+			}
+
+			function render(input) {
+				const element = ensurePopup();
+				const grid = element.querySelector('.author-popup-grid');
+				const foot = element.querySelector('.author-popup-foot');
+
+				grid.innerHTML = '';
+
+				if (options.length === 0) {
+					grid.innerHTML =
+						'<div class="author-popup-empty">No matching author — keep typing to save this name as text.</div>';
+					foot.textContent = '';
+				} else {
+					options.forEach((author, index) => {
+						const option = document.createElement('button');
+						option.type = 'button';
+						option.className = 'author-option' + (index === activeIndex ? ' is-active' : '');
+						option.dataset.name = author.display_name;
+						option.id = 'author-option-' + index;
+						option.setAttribute('role', 'option');
+						option.setAttribute('aria-selected', index === activeIndex ? 'true' : 'false');
+						option.dir = 'auto';
+						option.textContent = author.display_name;
+						grid.appendChild(option);
+					});
+
+					foot.textContent = 'Type a name that is not listed to keep it as text.';
+				}
+
+				input.setAttribute('aria-controls', 'author-popup');
+
+				if (activeIndex >= 0) {
+					input.setAttribute('aria-activedescendant', 'author-option-' + activeIndex);
+				} else {
+					input.removeAttribute('aria-activedescendant');
+				}
+			}
+
+			function setActive(index) {
+				if (options.length === 0 || !activeInput) return;
+
+				activeIndex = (index + options.length) % options.length;
+				render(activeInput);
+				popup.querySelector('.author-option.is-active')?.scrollIntoView({ block: 'nearest' });
+			}
+
+			function choose(name) {
+				if (!activeInput) return;
+
+				activeInput.value = name;
+				hide();
+				activeInput.focus();
+			}
+
+			async function search(input, query) {
+				const id = ++requestId;
+				const url = new URL(searchUrl, window.location.origin);
+
+				if (query) url.searchParams.set('q', query);
+
+				try {
+					const response = await fetch(url, { headers: { Accept: 'application/json' } });
+					if (!response.ok) return;
+
+					const data = await response.json();
+					if (id !== requestId || input !== activeInput) return;
+
+					open(input, data.authors || []);
+				} catch {
+					// An offline admin panel simply keeps the typed name.
+				}
+			}
+
+			function schedule(input) {
+				activeInput = input;
+				clearTimeout(timer);
+				timer = setTimeout(() => search(input, input.value.trim()), 120);
+			}
 
 			add.addEventListener('click', () => {
 				const row = template.content.firstElementChild.cloneNode(true);
@@ -214,6 +355,54 @@
 					rows.appendChild(replacement);
 				}
 			});
+
+			rows.addEventListener('focusin', (event) => {
+				if (!isAuthorInput(event.target)) return;
+				schedule(event.target);
+			});
+
+			rows.addEventListener('input', (event) => {
+				if (!isAuthorInput(event.target)) return;
+				schedule(event.target);
+			});
+
+			rows.addEventListener('keydown', (event) => {
+				if (!isAuthorInput(event.target)) return;
+
+				if (event.key === 'ArrowDown') {
+					event.preventDefault();
+					if (!popup || popup.hidden) schedule(event.target);
+					else setActive(activeIndex + 1);
+				} else if (event.key === 'ArrowUp') {
+					event.preventDefault();
+					if (popup && !popup.hidden) setActive(activeIndex - 1);
+				} else if (event.key === 'Enter') {
+					if (popup && !popup.hidden && activeIndex >= 0) {
+						event.preventDefault();
+						choose(options[activeIndex].display_name);
+					}
+				} else if (event.key === 'Escape' || event.key === 'Tab') {
+					hide();
+				}
+			});
+
+			document.addEventListener('pointerdown', (event) => {
+				if (!popup || popup.hidden) return;
+				if (popup.contains(event.target) || event.target === activeInput) return;
+				hide();
+			});
+
+			window.addEventListener('resize', () => {
+				if (popup && !popup.hidden && activeInput) position(activeInput);
+			});
+
+			window.addEventListener(
+				'scroll',
+				() => {
+					if (popup && !popup.hidden && activeInput) position(activeInput);
+				},
+				true
+			);
 		})();
 	</script>
 @endpush

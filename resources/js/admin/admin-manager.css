@@ -433,19 +433,7 @@ div:has(> .drag-ghost) {
 	}
 }
 
-/* Book form: author rows and the index tree */
-
-.author-rows {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-
-.author-row {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 6px;
-}
+/* Book form: the index tree */
 
 .index-editor {
 	display: flex;

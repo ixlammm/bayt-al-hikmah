@@ -1297,6 +1297,77 @@ html.dark .theme-toggle .icon-moon {
 	}
 }
 
+/* Book form: author rows and their autocomplete popup */
+
+.author-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.author-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 6px;
+}
+
+.author-popup {
+	position: fixed;
+	z-index: 1200;
+	padding: 8px;
+	border: 1px solid var(--border);
+	background: var(--popover);
+	box-shadow: 0 18px 40px oklch(0% 0 0 / 0.22);
+}
+
+.author-popup[hidden] {
+	display: none;
+}
+
+.author-popup-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 2px;
+	max-height: min(360px, 60vh);
+	overflow-y: auto;
+}
+
+.author-option {
+	display: block;
+	width: 100%;
+	padding: 7px 9px;
+	border: 0;
+	background: transparent;
+	color: var(--foreground);
+	font-family: inherit;
+	font-size: 12px;
+	text-align: start;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+
+.author-option:hover,
+.author-option.is-active {
+	background: var(--accent);
+}
+
+.author-popup-foot {
+	margin-top: 6px;
+	padding-top: 6px;
+	border-top: 1px solid var(--border);
+	font-size: 10px;
+	color: var(--muted-foreground);
+}
+
+.author-popup-empty {
+	grid-column: 1 / -1;
+	padding: 14px;
+	font-size: 12px;
+	color: var(--muted-foreground);
+}
+
 /* Catalogue management */
 
 .table-wrap {

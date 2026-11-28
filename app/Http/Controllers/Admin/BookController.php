@@ -104,7 +104,6 @@ class BookController extends Controller
             'categories' => Category::query()->ordered()->get(),
             'libraries' => Library::query()->orderBy('name')->get(),
             'authorNames' => $book->exists ? $book->authors->pluck('name')->all() : [],
-            'authorOptions' => Author::query()->orderBy('display_name')->pluck('display_name'),
             'paperQualities' => config('catalogue.paper_qualities'),
             'indexJson' => json_encode($book->exists ? $book->indexTree() : [], JSON_UNESCAPED_UNICODE),
         ];
@@ -171,7 +170,8 @@ class BookController extends Controller
         $authors = Author::query()
             ->whereIn('display_name', $names)
             ->get()
-            ->keyBy('display_name');
+            ->groupBy('display_name')
+            ->map(fn ($group) => $group->firstWhere('source', '!=', null) ?? $group->first());
 
         $names->each(function (string $name, int $position) use ($book, $authors) {
             $book->authors()->create([

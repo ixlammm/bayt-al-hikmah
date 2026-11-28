@@ -30,6 +30,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::resource('libraries', LibraryController::class)->except(['show']);
         Route::resource('books', BookController::class)->except(['show']);
+        Route::get('authors/search', [AuthorController::class, 'search'])->name('authors.search');
         Route::resource('authors', AuthorController::class)->except(['show']);
 
         Route::get('topbar', [TopBarMessageController::class, 'index'])->name('topbar.index');
