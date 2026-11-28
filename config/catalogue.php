@@ -13,4 +13,17 @@ return [
         'ورق مقوى',
         'ورق مقوى مصور',
     ],
+
+    /*
+     * Names used on older book records that refer to an author stored under a
+     * shorter display name. `authors:link-books` resolves them before it
+     * falls back to plain text.
+     */
+    'author_aliases' => [
+        'عبد الرحمن بن ناصر السعدي' => 'عبد الرحمن السعدي',
+        'محمد بن إسماعيل البخاري' => 'البخاري',
+        'عبد الغني بن عبد الواحد المقدسي' => 'عبد الغني المقدسي',
+        'إبراهيم بن ضويان' => 'ابن ضويان',
+        'عبد الله بن محمد بن آجروم' => 'ابن آجروم',
+    ],
 ];

@@ -94,6 +94,7 @@ hand can be edited; imported records are read-only. The shamela.ws index is impo
 ```bash
 ./bin/php artisan authors:import-shamela           # upsert by source + source ID
 ./bin/php artisan authors:import-shamela --fresh   # remove this source's authors first
+./bin/php artisan authors:link-books --delete-manual  # point book lines at imported authors
 ```
 
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by

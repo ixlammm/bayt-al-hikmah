@@ -123,6 +123,9 @@ filtered by it (primary category or an additional category), and pagination meta
 - `app/Support/ShamelaAuthors.php` + `app/Console/Commands/ImportShamelaAuthors.php` — parse the
   shamela.ws author index and upsert it by (`source`, `source_id`); entries without a real name are
   skipped. Run `./bin/php artisan authors:import-shamela --fresh` to refresh
+- `app/Console/Commands/LinkBookAuthors.php` — point existing book author lines at imported authors,
+  using `config/catalogue.php` aliases for shortened names; `--delete-manual` removes the hand-made
+  authors afterwards and leaves unmatched names as text
 - `app/Services/SiteContent.php` — builds the API payload
 - `app/Http/Controllers/Api/CategoryController.php` — the `/api/categories/{slug}` payload
 - `app/Http/Controllers/Admin/*` — dashboard, menu, top bar, category, library and book CRUD
