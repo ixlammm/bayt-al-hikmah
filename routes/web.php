@@ -33,6 +33,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('books', BookController::class)->except(['show']);
 
         Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::get('reviews/{book}', [ReviewController::class, 'show'])->name('reviews.show');
         Route::post('reviews/{book}/accept', [ReviewController::class, 'accept'])->name('reviews.accept');
         Route::post('reviews/{book}/reject', [ReviewController::class, 'reject'])->name('reviews.reject');
         Route::get('authors/search', [AuthorController::class, 'search'])->name('authors.search');

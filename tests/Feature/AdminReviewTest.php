@@ -80,6 +80,85 @@ class AdminReviewTest extends TestCase
             ->assertDontSee('الثاني');
     }
 
+    public function test_focus_mode_shows_one_review_with_full_details(): void
+    {
+        $first = Book::factory()->create([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'title' => 'الكتاب الأول',
+            'details' => 'وصف تفصيلي للكتاب.',
+            'status' => Book::STATUS_UNDER_REVIEW,
+        ]);
+        $first->authors()->create(['name' => 'ابن كثير', 'position' => 0]);
+
+        Book::factory()->create([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'title' => 'الكتاب الثاني',
+            'status' => Book::STATUS_UNDER_REVIEW,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get('/admin/reviews/'.$first->id)
+            ->assertOk()
+            ->assertSee('الكتاب الأول')
+            ->assertSee('وصف تفصيلي للكتاب.')
+            ->assertSee('ابن كثير')
+            ->assertSee('مكتبة الأفق')
+            ->assertSee('Review 1 of 2');
+    }
+
+    public function test_a_decision_in_focus_mode_opens_the_next_review(): void
+    {
+        $first = Book::factory()->create([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'status' => Book::STATUS_UNDER_REVIEW,
+        ]);
+        $second = Book::factory()->create([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'status' => Book::STATUS_UNDER_REVIEW,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post('/admin/reviews/'.$first->id.'/accept', ['focus' => 1, 'next' => $second->id, 'sort' => 'oldest'])
+            ->assertRedirect(route('admin.reviews.show', ['book' => $second->id, 'sort' => 'oldest']));
+
+        $this->assertSame(Book::STATUS_PUBLISHED, $first->fresh()->status);
+    }
+
+    public function test_finishing_the_last_focus_review_returns_to_the_queue(): void
+    {
+        $book = Book::factory()->create([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'status' => Book::STATUS_UNDER_REVIEW,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post('/admin/reviews/'.$book->id.'/reject', [
+                'focus' => 1,
+                'next' => '',
+                'message' => 'يحتاج مراجعة.',
+                'sort' => 'oldest',
+            ])
+            ->assertRedirect(route('admin.reviews.index', ['sort' => 'oldest']));
+    }
+
+    public function test_a_published_book_cannot_be_opened_in_focus_mode(): void
+    {
+        $book = Book::factory()->create([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'status' => Book::STATUS_PUBLISHED,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get('/admin/reviews/'.$book->id)
+            ->assertNotFound();
+    }
+
     public function test_accepting_a_book_publishes_it(): void
     {
         $book = Book::factory()->create([

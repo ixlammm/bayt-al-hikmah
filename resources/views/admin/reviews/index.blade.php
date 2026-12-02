@@ -11,9 +11,16 @@
 				<h2 class="panel-title">{{ __('admin.reviews.queue') }}</h2>
 				<p class="panel-desc">{{ __('admin.reviews.subheading') }}</p>
 			</div>
-			<span class="badge badge-warning">
-				{{ trans_choice('admin.reviews.count', $books->total(), ['count' => $books->total()]) }}
-			</span>
+			<div style="display: flex; align-items: center; gap: 10px">
+				<span class="badge badge-warning">
+					{{ trans_choice('admin.reviews.count', $books->total(), ['count' => $books->total()]) }}
+				</span>
+				@if ($books->isNotEmpty())
+					<a class="btn btn-secondary btn-sm" href="{{ route('admin.reviews.show', ['book' => $books->first()->id] + array_filter($filters, fn ($value) => $value !== '')) }}">
+						{{ __('admin.reviews.focus') }}
+					</a>
+				@endif
+			</div>
 		</div>
 
 		<form method="GET" action="{{ route('admin.reviews.index') }}" class="panel-body">
@@ -81,7 +88,7 @@
 											<img class="thumb" src="{{ \App\Support\Media::url($book->images->first()->path) }}" alt="" style="width: 36px; height: 52px; object-fit: cover">
 										@endif
 										<div>
-											<div class="cell-main" dir="auto">{{ $book->title }}</div>
+											<a class="cell-main" dir="auto" href="{{ route('admin.reviews.show', ['book' => $book->id] + array_filter($filters, fn ($value) => $value !== '')) }}">{{ $book->title }}</a>
 											@if ($book->authors->isNotEmpty())
 												<div class="cell-sub" dir="auto">{{ $book->authors->pluck('name')->implode('، ') }}</div>
 											@endif
@@ -94,6 +101,9 @@
 								<td class="cell-sub">{{ $book->created_at?->format('Y-m-d H:i') }}</td>
 								<td>
 									<div class="row-actions" style="align-items: flex-start; flex-wrap: wrap">
+										<a class="btn btn-secondary btn-sm" href="{{ route('admin.reviews.show', ['book' => $book->id] + array_filter($filters, fn ($value) => $value !== '')) }}">
+											{{ __('admin.reviews.open') }}
+										</a>
 										<form method="POST" action="{{ route('admin.reviews.accept', $book) }}">
 											@csrf
 											<button type="submit" class="btn btn-primary btn-sm">{{ __('admin.reviews.accept') }}</button>

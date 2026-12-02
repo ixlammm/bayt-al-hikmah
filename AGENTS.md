@@ -62,7 +62,9 @@ Sections:
   index and images. The first image is the cover.
 - **Reviews** (`/admin/reviews`) — the moderation queue of `under_review` books, filtered by title,
   library and category and sorted oldest/newest/title. Accepting publishes the book; rejecting returns
-  it to the seller as a draft with an optional message.
+  it to the seller as a draft with an optional message. The focus view at `/admin/reviews/{book}` shows
+  one book full screen with its description, index, images and previous/next navigation; a decision
+there opens the next queued book.
 - **Authors** (`/admin/authors`) — the authors and compilers behind the books, with display name,
   source and source ID, searchable and paginated. Authors added by hand can be edited; imported
   ones are read-only because their source owns the record. The shamela.ws index is imported with
