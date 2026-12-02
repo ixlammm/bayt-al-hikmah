@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Library;
+use App\Support\Firebase\IdTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -49,7 +50,7 @@ class StoreApiTest extends TestCase
 
     public function test_the_verifier_accepts_a_signed_token(): void
     {
-        $claims = app(\App\Support\Firebase\IdTokenVerifier::class)->verify($this->token());
+        $claims = app(IdTokenVerifier::class)->verify($this->token());
 
         $this->assertSame('firebase-uid-1', $claims['sub']);
         $this->assertSame('seller@example.com', $claims['email']);
