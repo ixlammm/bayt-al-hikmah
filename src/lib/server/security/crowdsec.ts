@@ -33,6 +33,7 @@ export class CrowdSecBouncer {
 	private inFlight: Promise<void> | undefined;
 	private loaded = false;
 	private lastError: string | undefined;
+	private loggedError: string | undefined;
 
 	constructor(private readonly options: CrowdSecOptions) {}
 
@@ -102,7 +103,11 @@ export class CrowdSecBouncer {
 			this.replace(data as Decision[]);
 		} catch (error) {
 			this.lastError = error instanceof Error ? error.message : String(error);
-			this.options.log?.(`kitabok-security crowdsec refresh failed: ${this.lastError}`);
+			// A wrong key would otherwise log every poll interval.
+			if (this.lastError !== this.loggedError) {
+				this.loggedError = this.lastError;
+				this.options.log?.(`kitabok-security crowdsec refresh failed: ${this.lastError}`);
+			}
 		}
 	}
 
@@ -124,6 +129,7 @@ export class CrowdSecBouncer {
 		this.blocked = next;
 		this.loaded = true;
 		this.lastError = undefined;
+		this.loggedError = undefined;
 
 		if (changed) {
 			this.options.log?.(
