@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\BookFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,17 +20,39 @@ use Illuminate\Support\Collection;
     'paper_quality',
     'verifier',
     'details',
+    'status',
+    'review_message',
+    'reviewed_at',
 ])]
 class Book extends Model
 {
     /** @use HasFactory<BookFactory> */
     use HasFactory;
 
+    public const STATUS_DRAFT = 'draft';
+
+    public const STATUS_UNDER_REVIEW = 'under_review';
+
+    public const STATUS_PUBLISHED = 'published';
+
+    public const STATUSES = [
+        self::STATUS_DRAFT,
+        self::STATUS_UNDER_REVIEW,
+        self::STATUS_PUBLISHED,
+    ];
+
     protected function casts(): array
     {
         return [
             'volumes_count' => 'integer',
+            'reviewed_at' => 'datetime',
         ];
+    }
+
+    /** @param  Builder<Book>  $query */
+    public function scopePublished($query)
+    {
+        return $query->where('status', self::STATUS_PUBLISHED);
     }
 
     /** @return BelongsTo<Library, $this> */

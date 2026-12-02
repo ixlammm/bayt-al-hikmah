@@ -19,6 +19,7 @@ Route::middleware('firebase')->group(function () {
     Route::get('store/books/meta', [StoreBookController::class, 'meta'])->name('api.store.books.meta');
     Route::get('store/authors', [StoreBookController::class, 'authors'])->name('api.store.authors');
     Route::post('store/books', [StoreBookController::class, 'store'])->name('api.store.books.store');
+    Route::post('store/books/{book}/status', [StoreBookController::class, 'status'])->name('api.store.books.status');
     Route::get('store/books/{book}', [StoreBookController::class, 'show'])->name('api.store.books.show');
     Route::put('store/books/{book}', [StoreBookController::class, 'update'])->name('api.store.books.update');
     Route::delete('store/books/{book}', [StoreBookController::class, 'destroy'])->name('api.store.books.destroy');

@@ -73,7 +73,8 @@ class StoreBookApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('book.title', 'مختصر التفسير')
             ->assertJsonPath('book.authors', ['ابن كثير', 'السعدي'])
-            ->assertJsonPath('book.volumes_count', 2);
+            ->assertJsonPath('book.volumes_count', 2)
+            ->assertJsonPath('book.status', Book::STATUS_UNDER_REVIEW);
 
         $book = Book::query()->firstOrFail();
 
@@ -81,6 +82,48 @@ class StoreBookApiTest extends TestCase
         $this->assertSame($this->category->id, $book->category_id);
         $this->assertCount(1, $book->images);
         Storage::disk('public')->assertExists($book->images->first()->path);
+    }
+
+    public function test_an_untrusted_store_can_toggle_draft_and_publishing_goes_to_review(): void
+    {
+        $book = Book::factory()->create([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'status' => Book::STATUS_UNDER_REVIEW,
+        ]);
+
+        $this->postJson('/api/store/books/'.$book->id.'/status', ['status' => 'draft'], $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonPath('book.status', Book::STATUS_DRAFT);
+
+        $this->postJson('/api/store/books/'.$book->id.'/status', ['status' => 'published'], $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonPath('book.status', Book::STATUS_UNDER_REVIEW);
+    }
+
+    public function test_a_trusted_store_bypasses_review(): void
+    {
+        $this->library->update(['is_trusted' => true]);
+
+        $response = $this->postJson('/api/store/books', [
+            'title' => 'كتاب متجر موثوق',
+            'category_id' => $this->category->id,
+            'volumes_count' => 1,
+            'status' => 'published',
+        ], $this->firebaseHeaders($this->token()));
+
+        $response->assertCreated()->assertJsonPath('book.status', Book::STATUS_PUBLISHED);
+
+        $bookId = $response->json('book.id');
+
+        $this->putJson('/api/store/books/'.$bookId, [
+            'title' => 'كتاب متجر موثوق',
+            'category_id' => $this->category->id,
+            'volumes_count' => 1,
+            'status' => 'draft',
+        ], $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonPath('book.status', Book::STATUS_DRAFT);
     }
 
     public function test_it_updates_its_own_book(): void
@@ -103,7 +146,8 @@ class StoreBookApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('book.title', 'جديد')
             ->assertJsonPath('book.authors', ['مؤلف جديد'])
-            ->assertJsonPath('book.volumes_count', 3);
+            ->assertJsonPath('book.volumes_count', 3)
+            ->assertJsonPath('book.status', Book::STATUS_UNDER_REVIEW);
 
         $this->assertDatabaseHas('books', ['id' => $book->id, 'title' => 'جديد']);
         $this->assertDatabaseHas('book_authors', ['book_id' => $book->id, 'name' => 'مؤلف جديد']);

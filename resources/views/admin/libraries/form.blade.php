@@ -172,6 +172,10 @@
 					<input type="checkbox" name="is_partner" value="1" @checked(old('is_partner', $library->is_partner))>
 					{{ __('admin.libraries.is_partner') }}
 				</label>
+				<label class="checkbox">
+					<input type="checkbox" name="is_trusted" value="1" @checked(old('is_trusted', $library->is_trusted))>
+					{{ __('admin.libraries.is_trusted') }}
+				</label>
 			</div>
 		</div>
 

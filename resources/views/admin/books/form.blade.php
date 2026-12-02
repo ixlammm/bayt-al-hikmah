@@ -68,6 +68,17 @@
 				</label>
 
 				<label class="field">
+					<span class="field-label">{{ __('admin.books.status') }}</span>
+					<select class="input" name="status">
+						@foreach ([\App\Models\Book::STATUS_DRAFT, \App\Models\Book::STATUS_UNDER_REVIEW, \App\Models\Book::STATUS_PUBLISHED] as $status)
+							<option value="{{ $status }}" @selected(old('status', $book->status ?? \App\Models\Book::STATUS_PUBLISHED) === $status)>
+								{{ __('admin.books.status_'.$status) }}
+							</option>
+						@endforeach
+					</select>
+				</label>
+
+				<label class="field">
 					<span class="field-label">{{ __('admin.books.volumes') }}</span>
 					<input class="input" type="number" name="volumes_count" value="{{ old('volumes_count', $book->volumes_count) }}" min="1" max="100" required>
 				</label>

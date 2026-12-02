@@ -56,10 +56,13 @@ Sections:
   name, a slug used for its storefront page, description and order.
 - **Libraries** (`/admin/libraries`) — bookshops, publishers and sellers: picture, banner, physical
   location, contact details with a show/hide toggle, social and website links (the platform is
-  detected from the address), and the verified/partner trust flags.
+  detected from the address), and the verified/partner/trusted flags. A trusted store skips review.
 - **Books** (`/admin/books`) — a library's copies: book name, author/compiler names, one primary
-  category plus any additional categories, volumes, paper quality, verifier, extra details, index
-  and images. The first image is the cover.
+  category plus any additional categories, volumes, paper quality, verifier, status, extra details,
+  index and images. The first image is the cover.
+- **Reviews** (`/admin/reviews`) — the moderation queue of `under_review` books, filtered by title,
+  library and category and sorted oldest/newest/title. Accepting publishes the book; rejecting returns
+  it to the seller as a draft with an optional message.
 - **Authors** (`/admin/authors`) — the authors and compilers behind the books, with display name,
   source and source ID, searchable and paginated. Authors added by hand can be edited; imported
   ones are read-only because their source owns the record. The shamela.ws index is imported with
@@ -136,10 +139,16 @@ section → group → category selector) plus paper qualities, `GET /api/store/a
 author index for the form's author picker, `POST` creates,
 `GET|PUT|DELETE /api/store/books/{book}` reads, updates or deletes one. Every query is scoped to the
 owner's library, so another store's book is a `404`. Creation and updates accept multipart form data
-with `title`, `category_id`, `volumes_count`, optional `authors[]`, `paper_quality`, `verifier`,
-`details`, `images[]` (max 5, first is the cover) and `remove_images[]`. Uploads go to the public disk
-under `books/`; deleting a book deletes its files. Authors are sent as names; a name that matches an
-author's `display_name` is linked to that author, otherwise the line keeps just the typed text.
+with `title`, `category_id`, `volumes_count`, optional `status` (`draft`/`published`), `authors[]`,
+`paper_quality`, `verifier`, `details`, `images[]` (max 5, first is the cover) and `remove_images[]`.
+Uploads go to the public disk under `books/`; deleting a book deletes its files. Authors are sent as
+names; a name that matches an author's `display_name` is linked to that author, otherwise the line
+keeps just the typed text.
+
+Books are `draft`, `under_review` or `published`; only published books appear on the storefront. An
+untrusted store's new and edited books become `under_review`; a trusted store keeps the requested
+status. `POST /api/store/books/{book}/status` toggles `draft`/`published` (publishing goes to review
+when the store is untrusted). The review message is returned on the book so the seller can read it.
 
 ## Layout
 

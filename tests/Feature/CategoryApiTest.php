@@ -13,6 +13,32 @@ class CategoryApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_it_hides_draft_and_under_review_books(): void
+    {
+        $category = Category::factory()->create(['slug' => 'tafsir-kamil']);
+
+        Book::factory()->create([
+            'category_id' => $category->id,
+            'title' => 'كتاب منشور',
+            'status' => Book::STATUS_PUBLISHED,
+        ]);
+        Book::factory()->create([
+            'category_id' => $category->id,
+            'title' => 'مسودة',
+            'status' => Book::STATUS_DRAFT,
+        ]);
+        Book::factory()->create([
+            'category_id' => $category->id,
+            'title' => 'قيد المراجعة',
+            'status' => Book::STATUS_UNDER_REVIEW,
+        ]);
+
+        $this->getJson('/api/categories/tafsir-kamil')
+            ->assertOk()
+            ->assertJsonCount(1, 'books')
+            ->assertJsonPath('books.0.title', 'كتاب منشور');
+    }
+
     public function test_it_returns_the_category_with_its_books_and_library(): void
     {
         $category = Category::factory()->create([

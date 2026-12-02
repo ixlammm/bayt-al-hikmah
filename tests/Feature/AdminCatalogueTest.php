@@ -114,6 +114,7 @@ class AdminCatalogueTest extends TestCase
                 'show_contact_details' => 1,
                 'is_verified' => 1,
                 'is_partner' => 1,
+                'is_trusted' => 1,
                 'links' => [
                     'https://twitter.com/almaarif',
                     'https://maps.google.com/?q=Riyadh',
@@ -125,6 +126,7 @@ class AdminCatalogueTest extends TestCase
         $library = Library::firstWhere('slug', 'al-maarif-library');
 
         $this->assertTrue($library->is_verified);
+        $this->assertTrue($library->is_trusted);
         $this->assertTrue($library->has_physical_location);
         $this->assertSame('الرياض', $library->physical_location);
         $this->assertSame(

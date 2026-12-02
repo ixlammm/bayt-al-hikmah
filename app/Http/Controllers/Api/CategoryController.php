@@ -21,6 +21,7 @@ class CategoryController extends Controller
         $category = Category::query()->where('slug', $slug)->firstOrFail();
 
         $books = Book::query()
+            ->where('status', Book::STATUS_PUBLISHED)
             ->where(function ($query) use ($category) {
                 $query
                     ->where('category_id', $category->id)

@@ -136,6 +136,7 @@ class LibraryController extends Controller
             'show_contact_details' => ['nullable', 'boolean'],
             'is_verified' => ['nullable', 'boolean'],
             'is_partner' => ['nullable', 'boolean'],
+            'is_trusted' => ['nullable', 'boolean'],
             'links' => ['nullable', 'array', 'max:10'],
             'links.*' => ['nullable', 'url', 'max:500'],
         ], [
@@ -161,6 +162,7 @@ class LibraryController extends Controller
             'show_contact_details' => (bool) ($data['show_contact_details'] ?? false),
             'is_verified' => (bool) ($data['is_verified'] ?? false),
             'is_partner' => (bool) ($data['is_partner'] ?? false),
+            'is_trusted' => (bool) ($data['is_trusted'] ?? false),
         ];
     }
 

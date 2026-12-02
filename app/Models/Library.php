@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'show_contact_details',
     'is_verified',
     'is_partner',
+    'is_trusted',
 ])]
 class Library extends Model
 {
@@ -36,6 +37,7 @@ class Library extends Model
             'show_contact_details' => 'boolean',
             'is_verified' => 'boolean',
             'is_partner' => 'boolean',
+            'is_trusted' => 'boolean',
         ];
     }
 

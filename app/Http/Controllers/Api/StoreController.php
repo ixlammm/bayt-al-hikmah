@@ -111,6 +111,7 @@ class StoreController extends Controller
             'city' => $library->physical_location,
             'description' => $library->description,
             'email' => $library->email,
+            'is_trusted' => $library->is_trusted,
             'created_at' => $library->created_at?->toIso8601String(),
         ];
     }

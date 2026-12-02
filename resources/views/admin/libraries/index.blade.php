@@ -54,7 +54,10 @@
 									@if ($library->is_partner)
 										<span class="badge badge-info">{{ __('admin.libraries.is_partner') }}</span>
 									@endif
-									@if (! $library->is_verified && ! $library->is_partner)
+									@if ($library->is_trusted)
+										<span class="badge badge-success">{{ __('admin.libraries.trusted_short') }}</span>
+									@endif
+									@if (! $library->is_verified && ! $library->is_partner && ! $library->is_trusted)
 										<span class="cell-sub">—</span>
 									@endif
 								</td>

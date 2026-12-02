@@ -145,9 +145,16 @@ class StoreBookController extends Controller
         }
 
         $data = $this->validated($request);
+        $status = $library->is_trusted
+            ? ($data['status'] ?? Book::STATUS_PUBLISHED)
+            : Book::STATUS_UNDER_REVIEW;
 
-        $book = DB::transaction(function () use ($request, $data, $library) {
-            $book = $library->books()->create($this->attributes($data));
+        $book = DB::transaction(function () use ($request, $data, $library, $status) {
+            $book = $library->books()->create(array_merge($this->attributes($data), [
+                'status' => $status,
+                'review_message' => null,
+                'reviewed_at' => null,
+            ]));
 
             $this->syncAuthors($book, $data['authors'] ?? []);
             $this->storeImages($book, $request);
@@ -170,14 +177,56 @@ class StoreBookController extends Controller
         abort_unless($book->library_id === $library->id, 404);
 
         $data = $this->validated($request);
+        $status = $library->is_trusted
+            ? ($data['status'] ?? $book->status)
+            : Book::STATUS_UNDER_REVIEW;
 
-        DB::transaction(function () use ($request, $data, $book) {
-            $book->update($this->attributes($data));
+        DB::transaction(function () use ($request, $data, $book, $status) {
+            $book->update(array_merge($this->attributes($data), [
+                'status' => $status,
+                'review_message' => null,
+                'reviewed_at' => null,
+            ]));
 
             $this->syncAuthors($book, $data['authors'] ?? []);
             $this->removeImages($book, $request);
             $this->storeImages($book, $request);
         });
+
+        $book->load(['category', 'authors', 'images']);
+
+        return response()->json(['book' => $this->payload($book)]);
+    }
+
+    /** Switches a book between a private draft and publishing (which may need review). */
+    public function status(Request $request, Book $book): JsonResponse
+    {
+        $library = $this->library($request);
+        if (! $library) {
+            return $this->noStore();
+        }
+
+        abort_unless($book->library_id === $library->id, 404);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in([Book::STATUS_DRAFT, Book::STATUS_PUBLISHED])],
+        ]);
+
+        if ($data['status'] === Book::STATUS_DRAFT) {
+            $book->update(['status' => Book::STATUS_DRAFT]);
+        } elseif ($library->is_trusted || $book->status === Book::STATUS_PUBLISHED) {
+            $book->update([
+                'status' => Book::STATUS_PUBLISHED,
+                'review_message' => null,
+                'reviewed_at' => null,
+            ]);
+        } else {
+            $book->update([
+                'status' => Book::STATUS_UNDER_REVIEW,
+                'review_message' => null,
+                'reviewed_at' => null,
+            ]);
+        }
 
         $book->load(['category', 'authors', 'images']);
 
@@ -230,6 +279,7 @@ class StoreBookController extends Controller
             'paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'verifier' => ['nullable', 'string', 'max:150'],
             'details' => ['nullable', 'string', 'max:20000'],
+            'status' => ['nullable', Rule::in([Book::STATUS_DRAFT, Book::STATUS_PUBLISHED])],
             'images' => ['nullable', 'array', 'max:5'],
             'images.*' => ['image', 'max:4096'],
             'remove_images' => ['nullable', 'array'],
@@ -332,6 +382,9 @@ class StoreBookController extends Controller
             'paper_quality' => $book->paper_quality,
             'verifier' => $book->verifier,
             'details' => $book->details,
+            'status' => $book->status,
+            'review_message' => $book->review_message,
+            'reviewed_at' => $book->reviewed_at?->toIso8601String(),
             'cover' => Media::url($book->images->first()?->path),
             'images' => $book->images
                 ->map(fn (BookImage $image) => [

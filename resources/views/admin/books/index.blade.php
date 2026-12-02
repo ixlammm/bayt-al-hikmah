@@ -24,6 +24,7 @@
 							<th>{{ __('admin.books.title_field') }}</th>
 							<th>{{ __('admin.books.category') }}</th>
 							<th>{{ __('admin.books.library') }}</th>
+							<th>{{ __('admin.books.status') }}</th>
 							<th>{{ __('admin.books.volumes') }}</th>
 							<th></th>
 						</tr>
@@ -42,6 +43,11 @@
 									<div class="cell-mono">/{{ $book->category?->slug }}</div>
 								</td>
 								<td class="cell-main" dir="auto">{{ $book->library?->name }}</td>
+								<td>
+									<span class="badge {{ $book->status === \App\Models\Book::STATUS_PUBLISHED ? 'badge-success' : ($book->status === \App\Models\Book::STATUS_UNDER_REVIEW ? 'badge-warning' : 'badge-muted') }}">
+										{{ __('admin.books.status_'.$book->status) }}
+									</span>
+								</td>
 								<td class="cell-main">{{ $book->volumes_count }}</td>
 								<td>
 									<div class="row-actions">
@@ -56,7 +62,7 @@
 							</tr>
 						@empty
 							<tr class="is-empty">
-								<td colspan="5">
+								<td colspan="6">
 									<div class="cell-main">{{ __('admin.books.empty_title') }}</div>
 									<div class="cell-sub">{{ __('admin.books.empty_help') }}</div>
 								</td>

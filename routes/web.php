@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LibraryController;
 use App\Http\Controllers\Admin\MenuItemController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\TopBarMessageController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::resource('libraries', LibraryController::class)->except(['show']);
         Route::resource('books', BookController::class)->except(['show']);
+
+        Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::post('reviews/{book}/accept', [ReviewController::class, 'accept'])->name('reviews.accept');
+        Route::post('reviews/{book}/reject', [ReviewController::class, 'reject'])->name('reviews.reject');
         Route::get('authors/search', [AuthorController::class, 'search'])->name('authors.search');
         Route::resource('authors', AuthorController::class)->except(['show']);
 
