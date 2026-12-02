@@ -52,4 +52,4 @@ EXPOSE 8000
 
 # One app instance runs migrations on boot; scale out later with a separate
 # release step instead.
-CMD ["sh", "-c", "php artisan migrate --force && (php artisan storage:link || true) && php artisan serve --host=0.0.0.0 --port=8000"]
+CMD ["sh", "-c", "php artisan migrate --force --seed && (php artisan storage:link || true) && php artisan serve --host=0.0.0.0 --port=8000"]
