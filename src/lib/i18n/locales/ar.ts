@@ -281,11 +281,6 @@ export const ui = {
 			searchingAuthors: 'جارٍ البحث عن المؤلفين...',
 			noAuthorResults: 'لا توجد نتائج. اضغط Enter لإضافة الاسم يدوياً.',
 			volumes: 'عدد المجلدات',
-			status: 'الحالة',
-			statusPublished: 'نشر',
-			statusDraft: 'مسودة',
-			statusReviewHint: 'سيُراجع الكتاب قبل نشره في المتجر.',
-			statusTrustedHint: 'متجرك موثوق، وسيُنشر الكتاب مباشرة.',
 			paperQuality: 'جودة الورق',
 			paperQualityPlaceholder: 'غير محدد',
 			verifier: 'المحقق',
@@ -301,10 +296,11 @@ export const ui = {
 			browseImages: 'PNG أو JPG حتى 4 ميجابايت للصورة',
 			imageCount: '{count} من {max} صور',
 			keepImage: 'الاحتفاظ بالصورة',
-			create: 'حفظ الكتاب',
-			save: 'حفظ التغييرات',
-			submitting: 'جارٍ الحفظ...',
-			cancel: 'إلغاء'
+			save: 'حفظ',
+			saveAndPublish: 'حفظ ونشر',
+			saveHintReview: '«حفظ» يبقي الكتاب مسودة، و«حفظ ونشر» يرسله للمراجعة قبل ظهوره في المتجر.',
+			saveHintTrusted: '«حفظ» يبقي الكتاب مسودة، و«حفظ ونشر» ينشره مباشرة لأن متجرك موثوق.',
+			submitting: 'جارٍ الحفظ...'
 		},
 		errors: {
 			loadFailed: 'تعذّر تحميل الكتب. تحقق من اتصال الخادم وحاول مرة أخرى.',

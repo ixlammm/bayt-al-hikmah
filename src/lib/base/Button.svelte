@@ -19,6 +19,8 @@
 		onclick?: (event: MouseEvent) => void;
 		'aria-label'?: string;
 		'aria-busy'?: boolean;
+		name?: string;
+		value?: string;
 		title?: string;
 		target?: string;
 		rel?: string;

@@ -39,7 +39,7 @@
 	let paperQuality = $state('');
 	let verifier = $state('');
 	let details = $state('');
-	let status = $state<'draft' | 'published'>('published');
+	let pending = $state<'save' | 'publish' | null>(null);
 	let initialized = $state(false);
 
 	const section = $derived(
@@ -75,7 +75,6 @@
 		paperQuality = book.paper_quality ?? '';
 		verifier = book.verifier ?? '';
 		details = book.details ?? '';
-		status = book.status === 'draft' ? 'draft' : 'published';
 
 		const category = book.category;
 		if (!category) return;
@@ -183,6 +182,10 @@
 
 	onDestroy(clearPreviews);
 
+	$effect(() => {
+		if (!submitting) pending = null;
+	});
+
 	function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 
@@ -199,14 +202,20 @@
 		errors = next;
 		if (Object.keys(next).length > 0) return;
 
+		const submitter = event.submitter as HTMLButtonElement | null;
+		const intent = submitter?.value === 'published' ? 'publish' : 'save';
+		const saveStatus = book?.status === 'draft' ? 'draft' : 'published';
+
+		pending = intent;
+
 		const form = new FormData();
+		form.set('status', intent === 'publish' ? 'published' : saveStatus);
 		form.set('title', title.trim());
 		form.set('category_id', categoryId);
 		form.set('volumes_count', String(volumeCount));
 		if (paperQuality) form.set('paper_quality', paperQuality);
 		if (verifier.trim()) form.set('verifier', verifier.trim());
 		if (details.trim()) form.set('details', details.trim());
-		form.set('status', status);
 
 		for (const name of authors) form.append('authors[]', name);
 		for (const file of selectedFiles) form.append('images[]', file);
@@ -292,24 +301,6 @@
 				required
 				disabled={submitting || availableCategories.length === 0}
 				invalid={!!errors.category}
-			/>
-		</Field>
-
-		<Field
-			label={t('sellerBooks.form.status')}
-			for="book-status"
-			hint={isTrusted
-				? t('sellerBooks.form.statusTrustedHint')
-				: t('sellerBooks.form.statusReviewHint')}
-		>
-			<Select
-				id="book-status"
-				bind:value={status}
-				options={[
-					{ label: t('sellerBooks.form.statusPublished'), value: 'published' },
-					{ label: t('sellerBooks.form.statusDraft'), value: 'draft' }
-				]}
-				disabled={submitting}
 			/>
 		</Field>
 
@@ -478,16 +469,30 @@
 		{/if}
 	</div>
 
-	<div class="flex flex-wrap gap-3 border-t border-line pt-5">
-		<Button type="submit" shape="rounded" disabled={submitting}>
-			{submitting
-				? t('sellerBooks.form.submitting')
-				: book
-					? t('sellerBooks.form.save')
-					: t('sellerBooks.form.create')}
-		</Button>
-		<Button href="/account/books" variant="outline" shape="rounded">
-			{t('sellerBooks.form.cancel')}
-		</Button>
+	<div class="border-t border-line pt-5">
+		<div class="flex flex-wrap gap-3">
+			<Button
+				type="submit"
+				name="intent"
+				value="draft"
+				variant="outline"
+				shape="rounded"
+				disabled={submitting}
+			>
+				{pending === 'save' && submitting
+					? t('sellerBooks.form.submitting')
+					: t('sellerBooks.form.save')}
+			</Button>
+			<Button type="submit" name="intent" value="published" shape="rounded" disabled={submitting}>
+				{pending === 'publish' && submitting
+					? t('sellerBooks.form.submitting')
+					: t('sellerBooks.form.saveAndPublish')}
+			</Button>
+		</div>
+		<p class="mt-3 text-xs leading-relaxed text-muted">
+			{isTrusted
+				? t('sellerBooks.form.saveHintTrusted')
+				: t('sellerBooks.form.saveHintReview')}
+		</p>
 	</div>
 </form>

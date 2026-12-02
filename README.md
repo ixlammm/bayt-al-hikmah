@@ -43,8 +43,8 @@ variables from `.env.example`.
 - `/account` — the signed-in owner's store details and sign-out.
 - `/account/books` — the owner's catalogue: add, edit and delete books, with covers, authors,
   category, volumes, paper quality, verifier and description. First image is the cover. Sellers can
-  switch a book between draft and published; untrusted stores send new and edited books to the admin
-  review queue, trusted stores publish directly. Rejected books show the reviewer's note.
+  switch a book between draft and published, or save/publish from the form; untrusted stores send a
+  published book to the admin review queue, while drafts stay private. Trusted stores publish directly. Rejected books show the reviewer's note.
 
 Firebase only handles identity. Store details live in the Laravel backend as `libraries` rows owned by
 the Firebase uid. The browser sends its ID token to the same-origin proxy at
