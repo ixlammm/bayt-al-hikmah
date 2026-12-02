@@ -147,9 +147,9 @@ Uploads go to the public disk under `books/`; deleting a book deletes its files.
 names; a name that matches an author's `display_name` is linked to that author, otherwise the line
 keeps just the typed text.
 
-Books are `draft`, `under_review` or `published`; only published books appear on the storefront. An
-untrusted store's new and edited books become `under_review`; a trusted store keeps the requested
-status. `POST /api/store/books/{book}/status` toggles `draft`/`published` (publishing goes to review
+Books are `draft`, `under_review` or `published`; only published books appear on the storefront.
+Saving a draft keeps it private; publishing a new book or an edit of a published book sends an
+untrusted store's book to `under_review`, while a trusted store keeps the requested status. `POST /api/store/books/{book}/status` toggles `draft`/`published` (publishing goes to review
 when the store is untrusted). The review message is returned on the book so the seller can read it.
 
 ## Layout

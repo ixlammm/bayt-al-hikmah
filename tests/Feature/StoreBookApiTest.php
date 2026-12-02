@@ -84,6 +84,29 @@ class StoreBookApiTest extends TestCase
         Storage::disk('public')->assertExists($book->images->first()->path);
     }
 
+    public function test_saving_a_draft_keeps_it_private(): void
+    {
+        $response = $this->postJson('/api/store/books', [
+            'title' => 'مسودة جديدة',
+            'category_id' => $this->category->id,
+            'volumes_count' => 1,
+            'status' => 'draft',
+        ], $this->firebaseHeaders($this->token()));
+
+        $response->assertCreated()->assertJsonPath('book.status', Book::STATUS_DRAFT);
+
+        $book = Book::query()->findOrFail($response->json('book.id'));
+
+        $this->putJson('/api/store/books/'.$book->id, [
+            'title' => 'مسودة معدلة',
+            'category_id' => $this->category->id,
+            'volumes_count' => 1,
+            'status' => 'draft',
+        ], $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonPath('book.status', Book::STATUS_DRAFT);
+    }
+
     public function test_an_untrusted_store_can_toggle_draft_and_publishing_goes_to_review(): void
     {
         $book = Book::factory()->create([

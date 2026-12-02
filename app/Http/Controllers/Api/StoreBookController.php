@@ -145,9 +145,10 @@ class StoreBookController extends Controller
         }
 
         $data = $this->validated($request);
-        $status = $library->is_trusted
-            ? ($data['status'] ?? Book::STATUS_PUBLISHED)
-            : Book::STATUS_UNDER_REVIEW;
+        $requested = $data['status'] ?? Book::STATUS_PUBLISHED;
+        $status = ! $library->is_trusted && $requested === Book::STATUS_PUBLISHED
+            ? Book::STATUS_UNDER_REVIEW
+            : $requested;
 
         $book = DB::transaction(function () use ($request, $data, $library, $status) {
             $book = $library->books()->create(array_merge($this->attributes($data), [
@@ -177,9 +178,10 @@ class StoreBookController extends Controller
         abort_unless($book->library_id === $library->id, 404);
 
         $data = $this->validated($request);
-        $status = $library->is_trusted
-            ? ($data['status'] ?? $book->status)
-            : Book::STATUS_UNDER_REVIEW;
+        $requested = $data['status'] ?? $book->status;
+        $status = ! $library->is_trusted && $requested === Book::STATUS_PUBLISHED
+            ? Book::STATUS_UNDER_REVIEW
+            : $requested;
 
         DB::transaction(function () use ($request, $data, $book, $status) {
             $book->update(array_merge($this->attributes($data), [
