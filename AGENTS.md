@@ -115,6 +115,19 @@ filtered by it (primary category or an additional category), and pagination meta
 }
 ```
 
+### Seller store
+
+`GET /api/store` and `POST /api/store` are for the signed-in seller. Both require
+`Authorization: Bearer <Firebase ID token>`; `App\Http\Middleware\VerifyFirebaseToken` verifies the
+token against the `FIREBASE_PROJECT_ID` project (RS256, Google's published certificates) and exposes
+the uid and email on the request.
+
+`GET` returns `{ "store": null }` or the store owned by that uid. `POST` creates the `libraries` row
+(name, owner name, phone, city → physical location, description, email from the token) and returns it
+with `201`; a second store for the same account is `409`, missing fields `422`, a bad token `401`.
+Browsers call these through the frontend's same-origin proxy (`app/src/routes/api/store`), so CORS
+stays read-only.
+
 ## Layout
 
 - `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage}.php` — ordered via a `position` column

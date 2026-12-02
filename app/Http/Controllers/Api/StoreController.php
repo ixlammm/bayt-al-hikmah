@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Library;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+/**
+ * The signed-in seller's store: the `libraries` row owned by their Firebase account.
+ */
+class StoreController extends Controller
+{
+    public function show(Request $request): JsonResponse
+    {
+        $library = $this->ownedLibrary($request);
+
+        return response()->json([
+            'store' => $library ? $this->payload($library) : null,
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $uid = (string) $request->attributes->get('firebase_uid');
+
+        if (Library::query()->where('firebase_uid', $uid)->exists()) {
+            return response()->json([
+                'message' => 'A store already exists for this account.',
+            ], 409);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'owner_name' => ['required', 'string', 'max:150'],
+            'phone' => ['required', 'string', 'max:50'],
+            'city' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $email = $request->attributes->get('firebase_email');
+
+        $library = Library::query()->create([
+            'firebase_uid' => $uid,
+            'name' => trim($data['name']),
+            'owner_name' => trim($data['owner_name']),
+            'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
+            'slug' => $this->uniqueSlug($data['name'], is_string($email) ? $email : null, $uid),
+            'has_physical_location' => true,
+            'physical_location' => trim($data['city']),
+            'email' => is_string($email) && $email !== '' ? $email : null,
+            'phone' => trim($data['phone']),
+            'show_contact_details' => true,
+            'is_verified' => false,
+            'is_partner' => false,
+        ]);
+
+        return response()->json([
+            'store' => $this->payload($library),
+        ], 201);
+    }
+
+    private function ownedLibrary(Request $request): ?Library
+    {
+        $uid = $request->attributes->get('firebase_uid');
+
+        if (! is_string($uid) || $uid === '') {
+            return null;
+        }
+
+        return Library::query()->where('firebase_uid', $uid)->first();
+    }
+
+    /**
+     * Arabic store names do not survive Str::slug(), so fall back to the email
+     * local part, then to the Firebase uid, and always keep it unique.
+     */
+    private function uniqueSlug(string $name, ?string $email, string $uid): string
+    {
+        $base = Str::slug($name);
+
+        if ($base === '') {
+            $base = Str::slug((string) strstr($email ?? '', '@', true));
+        }
+
+        if ($base === '') {
+            $base = 'store-'.substr($uid, 0, 8);
+        }
+
+        $slug = $base;
+        $suffix = 2;
+
+        while (Library::query()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
+    }
+
+    /** @return array<string, mixed> */
+    private function payload(Library $library): array
+    {
+        return [
+            'name' => $library->name,
+            'slug' => $library->slug,
+            'owner_name' => $library->owner_name,
+            'phone' => $library->phone,
+            'city' => $library->physical_location,
+            'description' => $library->description,
+            'email' => $library->email,
+            'created_at' => $library->created_at?->toIso8601String(),
+        ];
+    }
+}

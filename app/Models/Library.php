@@ -9,7 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
+    'firebase_uid',
     'name',
+    'owner_name',
+    'description',
     'slug',
     'picture',
     'banner',
