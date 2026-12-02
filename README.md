@@ -75,7 +75,7 @@ bun run dev            # http://localhost:5173
 ```
 
 The top bar and main navigation come from the Laravel admin panel (`GET /api/site`). Start the backend
-from `../api` with `./bin/serve`; the admin panel is at <http://localhost:8000/admin>. If the API is
+from `../api` with `./bin/serve`; the admin panel is at <http://harpoon:8000/admin>. If the API is
 unreachable the storefront falls back to the content in `src/lib/data/nav.ts` and
 `src/lib/data/site.ts`, so the frontend still renders on its own.
 
