@@ -43,26 +43,22 @@ async function authSdk() {
 async function loadStore(user: User): Promise<StoreProfile | null> {
 	try {
 		const { fetchStoreProfile } = await import('./store-profile');
-		const fetched = await fetchStoreProfile(user.uid);
+		const fetched = await fetchStoreProfile(user);
 		const store = fetched ?? (savedLocally?.uid === user.uid ? savedLocally.store : null);
 		if (currentUser?.uid === user.uid) currentStore = store;
 		return store;
 	} catch {
-		// A missing Firestore database or denied rule must not block signing in.
+		// The store API being down must not block signing in.
 		return null;
 	}
 }
 
-async function persistStore(
-	uid: string,
-	email: string,
-	input: StoreProfileInput,
-	isNew: boolean
-): Promise<StoreProfile> {
+async function persistStore(user: User, input: StoreProfileInput): Promise<StoreProfile> {
 	try {
 		const { saveStoreProfile } = await import('./store-profile');
-		return await saveStoreProfile(uid, email, input, isNew);
-	} catch {
+		return await saveStoreProfile(user, input);
+	} catch (error) {
+		if (typeof error === 'object' && error !== null && 'code' in error) throw error;
 		throw codedError('store/save-failed');
 	}
 }
@@ -133,7 +129,7 @@ export async function registerStore(
 	const credential = await sdk.createUserWithEmailAndPassword(auth, email.trim(), password);
 
 	await sdk.updateProfile(credential.user, { displayName: input.ownerName.trim() });
-	const store = await persistStore(credential.user.uid, email.trim(), input, true);
+	const store = await persistStore(credential.user, input);
 
 	savedLocally = { uid: credential.user.uid, store };
 	currentUser = credential.user;
@@ -153,14 +149,13 @@ export async function registerStoreWithGoogle(input: StoreProfileInput): Promise
 
 	const credential = await sdk.signInWithPopup(auth, provider);
 	const user = credential.user;
-	const email = user.email ?? '';
 
 	const { fetchStoreProfile } = await import('./store-profile');
-	const existing = await fetchStoreProfile(user.uid).catch(() => null);
+	const existing = await fetchStoreProfile(user).catch(() => null);
 	if (existing) throw codedError('store/exists');
 
 	await sdk.updateProfile(user, { displayName: input.ownerName.trim() });
-	const store = await persistStore(user.uid, email, input, true);
+	const store = await persistStore(user, input);
 
 	savedLocally = { uid: user.uid, store };
 	currentUser = user;
@@ -174,7 +169,7 @@ export async function completeStoreProfile(input: StoreProfileInput): Promise<St
 	const user = currentUser;
 	if (!user) throw codedError('auth/not-signed-in');
 
-	const store = await persistStore(user.uid, user.email ?? '', input, false);
+	const store = await persistStore(user, input);
 	savedLocally = { uid: user.uid, store };
 	currentStore = store;
 	return store;

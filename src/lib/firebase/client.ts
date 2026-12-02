@@ -1,7 +1,6 @@
 import { browser } from '$app/env';
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 import {
 	FIREBASE_API_KEY,
@@ -26,7 +25,6 @@ export const firebaseConfig = {
 
 let app: FirebaseApp | undefined;
 let auth: Auth | undefined;
-let db: Firestore | undefined;
 
 /** The shared Firebase app. Only available in the browser, like the rest of the SDK. */
 function firebaseApp(): FirebaseApp {
@@ -41,11 +39,6 @@ function firebaseApp(): FirebaseApp {
 export function firebaseAuth(): Auth {
 	auth ??= getAuth(firebaseApp());
 	return auth;
-}
-
-export function firebaseDb(): Firestore {
-	db ??= getFirestore(firebaseApp());
-	return db;
 }
 
 /** Enables Google Analytics when the browser supports it. Safe to call more than once. */

@@ -21,6 +21,7 @@ const messages: Record<string, MessageKey> = {
 	'permission-denied': 'auth.errors.permissionDenied',
 	'unavailable': 'auth.errors.network',
 	'auth/not-signed-in': 'auth.errors.notSignedIn',
+	'store/load-failed': 'auth.errors.network',
 	'store/exists': 'auth.errors.storeExists',
 	'store/save-failed': 'auth.errors.storeSaveFailed'
 };

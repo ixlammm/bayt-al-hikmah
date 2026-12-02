@@ -42,12 +42,14 @@ variables from `.env.example`.
   with email/password or Google. A signed-in account without a store completes its profile here.
 - `/account` — the signed-in owner's store details and sign-out.
 
-Each store is a `stores/{uid}` document in Firestore (uid = the Firebase auth user). Rules that let an
-owner read and write only their own document are in `firebase/firestore.rules`.
+Firebase only handles identity. Store details live in the Laravel backend as `libraries` rows owned by
+the Firebase uid. The browser sends its ID token to the same-origin proxy at
+`src/routes/api/store/+server.ts`, which forwards it to `GET`/`POST /api/store` on the backend; the API
+verifies the token against `FIREBASE_PROJECT_ID` and creates the store. Run the backend migration before
+using registration.
 
-In the Firebase console, enable the **Email/Password** and **Google** sign-in providers, create a
-Firestore database and deploy the rules (`firebase deploy --only firestore:rules`). Add the production
-domain to **Authentication → Settings → Authorized domains** so the Google popup works there.
+In the Firebase console, enable the **Email/Password** and **Google** sign-in providers. Add the
+production domain to **Authentication → Settings → Authorized domains** so the Google popup works there.
 
 The auth session lives in `src/lib/auth/session.svelte.ts` (`session`, `watchSession()`); the header,
 mobile menu and account page read from it. Firebase is imported lazily, after the first paint.

@@ -1,56 +1,83 @@
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { firebaseDb } from '#lib/firebase/client';
+import type { User } from 'firebase/auth';
+import { codedError } from './errors';
 import type { StoreProfile, StoreProfileInput } from './types';
 
-const STORES_COLLECTION = 'stores';
+type StorePayload = {
+	name?: string;
+	slug?: string;
+	owner_name?: string;
+	phone?: string;
+	city?: string;
+	description?: string;
+	email?: string;
+	created_at?: string | null;
+};
 
-/** Reads the store profile owned by a Firebase user, or `null` when none exists yet. */
-export async function fetchStoreProfile(uid: string): Promise<StoreProfile | null> {
-	const snapshot = await getDoc(doc(firebaseDb(), STORES_COLLECTION, uid));
-	if (!snapshot.exists()) return null;
+type StoreResponse = { store?: StorePayload | null };
 
-	const data = snapshot.data();
+/** Same-origin SvelteKit proxy in front of the Laravel store API. */
+const ENDPOINT = '/api/store';
+
+async function request(user: User, init: RequestInit): Promise<Response> {
+	const token = await user.getIdToken();
+
+	return fetch(ENDPOINT, {
+		...init,
+		headers: {
+			...init.headers,
+			accept: 'application/json',
+			authorization: `Bearer ${token}`
+		}
+	});
+}
+
+function normalize(store: StorePayload): StoreProfile {
 	return {
-		name: String(data.name ?? ''),
-		ownerName: String(data.ownerName ?? ''),
-		phone: String(data.phone ?? ''),
-		city: String(data.city ?? ''),
-		description: String(data.description ?? ''),
-		email: String(data.email ?? ''),
-		createdAt: data.createdAt ?? null,
-		updatedAt: data.updatedAt ?? null
+		name: store.name ?? '',
+		slug: store.slug,
+		ownerName: store.owner_name ?? '',
+		phone: store.phone ?? '',
+		city: store.city ?? '',
+		description: store.description ?? '',
+		email: store.email ?? '',
+		createdAt: store.created_at ?? null
 	};
 }
 
-/**
- * Writes the store profile to `stores/{uid}`. `isNew` records the creation time on the first
- * save; later saves merge the editable fields and keep the original timestamp.
- */
-export async function saveStoreProfile(
-	uid: string,
-	email: string,
-	input: StoreProfileInput,
-	isNew: boolean
-): Promise<StoreProfile> {
-	const reference = doc(firebaseDb(), STORES_COLLECTION, uid);
-	const data = {
-		name: input.name.trim(),
-		ownerName: input.ownerName.trim(),
-		phone: input.phone.trim(),
-		city: input.city.trim(),
-		description: input.description.trim(),
-		email,
-		...(isNew ? { createdAt: serverTimestamp() } : {}),
-		updatedAt: serverTimestamp()
-	};
+/** Reads the store owned by a Firebase user, or `null` when none exists yet. */
+export async function fetchStoreProfile(user: User): Promise<StoreProfile | null> {
+	const response = await request(user, { method: 'GET' });
 
-	await setDoc(reference, data, { merge: true });
-	return {
-		name: data.name,
-		ownerName: data.ownerName,
-		phone: data.phone,
-		city: data.city,
-		description: data.description,
-		email
-	};
+	if (response.status === 401) throw codedError('auth/not-signed-in');
+	if (!response.ok) throw codedError('store/load-failed');
+
+	const data = (await response.json()) as StoreResponse;
+	return data.store ? normalize(data.store) : null;
+}
+
+/** Creates the store for a Firebase user. The API rejects a second store with `409`. */
+export async function saveStoreProfile(
+	user: User,
+	input: StoreProfileInput
+): Promise<StoreProfile> {
+	const response = await request(user, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({
+			name: input.name.trim(),
+			owner_name: input.ownerName.trim(),
+			phone: input.phone.trim(),
+			city: input.city.trim(),
+			description: input.description.trim()
+		})
+	});
+
+	if (response.status === 409) throw codedError('store/exists');
+	if (response.status === 401) throw codedError('auth/not-signed-in');
+	if (!response.ok) throw codedError('store/save-failed');
+
+	const data = (await response.json()) as StoreResponse;
+	if (!data.store) throw codedError('store/save-failed');
+
+	return normalize(data.store);
 }

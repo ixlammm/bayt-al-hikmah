@@ -1,5 +1,3 @@
-import type { Timestamp } from 'firebase/firestore';
-
 /** The store details an owner fills in when they register. */
 export type StoreProfileInput = {
 	name: string;
@@ -9,9 +7,9 @@ export type StoreProfileInput = {
 	description: string;
 };
 
-/** A store document in the `stores` Firestore collection, keyed by the owner's auth uid. */
+/** A `libraries` row owned by the signed-in Firebase account, as returned by the API. */
 export type StoreProfile = StoreProfileInput & {
+	slug?: string;
 	email: string;
-	createdAt?: Timestamp | null;
-	updatedAt?: Timestamp | null;
+	createdAt?: string | null;
 };

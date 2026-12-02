@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import type { Timestamp } from 'firebase/firestore';
 	import Avatar from '#lib/base/Avatar.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
@@ -15,9 +14,10 @@
 
 	onMount(watchSession);
 
-	function formatDate(timestamp?: Timestamp | null): string | null {
-		const date = timestamp?.toDate?.();
-		if (!date) return null;
+	function formatDate(value?: string | null): string | null {
+		if (!value) return null;
+		const date = new Date(value);
+		if (Number.isNaN(date.getTime())) return null;
 		return new Intl.DateTimeFormat('ar', { dateStyle: 'long' }).format(date);
 	}
 
