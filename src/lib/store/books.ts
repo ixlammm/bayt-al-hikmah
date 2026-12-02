@@ -1,6 +1,8 @@
 import type { User } from 'firebase/auth';
 import { codedError } from '#lib/auth/errors';
 
+export type BookStatus = 'draft' | 'under_review' | 'published';
+
 export type SellerBookCategory = { id: number; name: string; slug: string };
 
 export type SellerBook = {
@@ -12,6 +14,9 @@ export type SellerBook = {
 	paper_quality: string | null;
 	verifier: string | null;
 	details: string | null;
+	status: BookStatus;
+	review_message: string | null;
+	reviewed_at: string | null;
 	cover: string | null;
 	images: { id: number; url: string | null }[];
 	created_at: string | null;
@@ -105,6 +110,27 @@ export function createBook(user: User, form: FormData): Promise<SellerBook> {
 
 export function updateBook(user: User, id: number, form: FormData): Promise<SellerBook> {
 	return saveBook(user, id, form);
+}
+
+/** Switches a book between a private draft and publishing (which may need review). */
+export async function updateBookStatus(
+	user: User,
+	id: number,
+	status: 'draft' | 'published'
+): Promise<SellerBook> {
+	const response = await authRequest(user, `/api/store/books/${id}/status`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ status })
+	});
+
+	if (response.status === 403) throw codedError('books/no-store');
+	if (!response.ok) throw codedError('books/save-failed');
+
+	const data = (await response.json()) as { book?: SellerBook };
+	if (!data.book) throw codedError('books/save-failed');
+
+	return data.book;
 }
 
 export async function deleteBook(user: User, id: number): Promise<void> {

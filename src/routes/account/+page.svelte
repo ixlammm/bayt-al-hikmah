@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import Avatar from '#lib/base/Avatar.svelte';
+	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
 	import Container from '#lib/base/Container.svelte';
@@ -65,6 +66,11 @@
 						<div class="min-w-0">
 							<h2 class="truncate font-serif text-2xl font-bold text-ink">{session.store.name}</h2>
 							<p class="text-sm text-muted">{session.store.email}</p>
+							{#if session.store.is_trusted}
+								<span class="mt-1 inline-flex">
+									<Badge tone="success">{t('sellerBooks.trusted')}</Badge>
+								</span>
+							{/if}
 						</div>
 					</div>
 					<div class="flex flex-wrap gap-2">

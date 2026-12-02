@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import type { User } from 'firebase/auth';
 	import Alert from '#lib/base/Alert.svelte';
+	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
 	import Container from '#lib/base/Container.svelte';
@@ -12,13 +13,32 @@
 	import { t } from '#lib/i18n';
 	import { session } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
-	import { deleteBook, fetchBooks, type SellerBook } from '#lib/store/books';
+	import {
+		deleteBook,
+		fetchBooks,
+		updateBookStatus,
+		type BookStatus,
+		type SellerBook
+	} from '#lib/store/books';
 
 	let books = $state<SellerBook[]>([]);
 	let loading = $state(true);
 	let error = $state('');
 	let deleting = $state<number | null>(null);
+	let updating = $state<number | null>(null);
 	let loadedFor = '';
+
+	const statusKeys = {
+		draft: 'sellerBooks.statuses.draft',
+		under_review: 'sellerBooks.statuses.under_review',
+		published: 'sellerBooks.statuses.published'
+	} as const;
+
+	const statusTones: Record<BookStatus, 'neutral' | 'warning' | 'success'> = {
+		draft: 'neutral',
+		under_review: 'warning',
+		published: 'success'
+	};
 
 	$effect(() => {
 		if (!session.ready) return;
@@ -47,6 +67,25 @@
 			error = t(authErrorMessage(cause));
 		} finally {
 			loading = false;
+		}
+	}
+
+	async function toggleStatus(book: SellerBook) {
+		if (!session.user) return;
+
+		updating = book.id;
+		error = '';
+		try {
+			const updated = await updateBookStatus(
+				session.user,
+				book.id,
+				book.status === 'draft' ? 'published' : 'draft'
+			);
+			books = books.map((item) => (item.id === book.id ? updated : item));
+		} catch (cause) {
+			error = t(authErrorMessage(cause));
+		} finally {
+			updating = null;
 		}
 	}
 
@@ -124,16 +163,37 @@
 										? book.authors.join(t('category.authorSeparator'))
 										: t('sellerBooks.unnamedAuthor')}
 								</p>
-								{#if book.category}
-									<p class="mt-2 text-xs font-bold text-primary-deep">{book.category.name}</p>
-								{/if}
+								<div class="mt-2 flex flex-wrap items-center gap-2">
+									<Badge tone={statusTones[book.status]}>{t(statusKeys[book.status])}</Badge>
+									{#if book.category}
+										<span class="text-xs font-bold text-primary-deep">{book.category.name}</span>
+									{/if}
+								</div>
 								<p class="mt-1 text-xs text-muted">
 									{t('sellerBooks.volumesValue', { count: book.volumes_count })}
 								</p>
+								{#if book.review_message}
+									<p class="mt-2 rounded bg-sale/5 px-2 py-1 text-xs leading-relaxed text-sale">
+										{book.review_message}
+									</p>
+								{/if}
 							</div>
 						</div>
 
-						<div class="flex items-center justify-end gap-2 border-t border-line p-3">
+						<div class="flex flex-wrap items-center justify-end gap-2 border-t border-line p-3">
+							<Button
+								variant="ghost"
+								size="sm"
+								shape="rounded"
+								disabled={updating === book.id || deleting === book.id}
+								onclick={() => toggleStatus(book)}
+							>
+								{updating === book.id
+									? t('sellerBooks.updating')
+									: book.status === 'draft'
+										? t('sellerBooks.publish')
+										: t('sellerBooks.toDraft')}
+							</Button>
 							<Button href={`/account/books/${book.id}`} variant="outline" size="sm" shape="rounded">
 								{t('sellerBooks.edit')}
 							</Button>

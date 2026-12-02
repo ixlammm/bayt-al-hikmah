@@ -15,6 +15,7 @@
 	let {
 		meta,
 		book = null,
+		isTrusted = false,
 		submitting = false,
 		error = '',
 		searchAuthors,
@@ -22,6 +23,7 @@
 	}: {
 		meta: SellerBookMeta;
 		book?: SellerBook | null;
+		isTrusted?: boolean;
 		submitting?: boolean;
 		error?: string;
 		searchAuthors: (query: string) => Promise<string[]>;
@@ -37,6 +39,7 @@
 	let paperQuality = $state('');
 	let verifier = $state('');
 	let details = $state('');
+	let status = $state<'draft' | 'published'>('published');
 	let initialized = $state(false);
 
 	const section = $derived(
@@ -72,6 +75,7 @@
 		paperQuality = book.paper_quality ?? '';
 		verifier = book.verifier ?? '';
 		details = book.details ?? '';
+		status = book.status === 'draft' ? 'draft' : 'published';
 
 		const category = book.category;
 		if (!category) return;
@@ -202,6 +206,7 @@
 		if (paperQuality) form.set('paper_quality', paperQuality);
 		if (verifier.trim()) form.set('verifier', verifier.trim());
 		if (details.trim()) form.set('details', details.trim());
+		form.set('status', status);
 
 		for (const name of authors) form.append('authors[]', name);
 		for (const file of selectedFiles) form.append('images[]', file);
@@ -212,6 +217,16 @@
 </script>
 
 <form class="flex flex-col gap-6" novalidate onsubmit={handleSubmit}>
+	{#if book?.status === 'under_review'}
+		<Alert tone="warning" title={t('sellerBooks.reviewPendingTitle')}>
+			{t('sellerBooks.reviewPendingBody')}
+		</Alert>
+	{:else if book?.status === 'draft' && book.review_message}
+		<Alert tone="error" title={t('sellerBooks.reviewRejectedTitle')}>
+			{book.review_message}
+		</Alert>
+	{/if}
+
 	{#if error}
 		<Alert tone="error" title={t('sellerBooks.errors.saveFailed')}>{error}</Alert>
 	{/if}
@@ -277,6 +292,24 @@
 				required
 				disabled={submitting || availableCategories.length === 0}
 				invalid={!!errors.category}
+			/>
+		</Field>
+
+		<Field
+			label={t('sellerBooks.form.status')}
+			for="book-status"
+			hint={isTrusted
+				? t('sellerBooks.form.statusTrustedHint')
+				: t('sellerBooks.form.statusReviewHint')}
+		>
+			<Select
+				id="book-status"
+				bind:value={status}
+				options={[
+					{ label: t('sellerBooks.form.statusPublished'), value: 'published' },
+					{ label: t('sellerBooks.form.statusDraft'), value: 'draft' }
+				]}
+				disabled={submitting}
 			/>
 		</Field>
 

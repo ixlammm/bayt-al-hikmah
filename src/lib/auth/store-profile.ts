@@ -10,6 +10,7 @@ type StorePayload = {
 	city?: string;
 	description?: string;
 	email?: string;
+	is_trusted?: boolean;
 	created_at?: string | null;
 };
 
@@ -40,6 +41,7 @@ function normalize(store: StorePayload): StoreProfile {
 		city: store.city ?? '',
 		description: store.description ?? '',
 		email: store.email ?? '',
+		is_trusted: store.is_trusted === true,
 		createdAt: store.created_at ?? null
 	};
 }

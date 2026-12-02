@@ -93,6 +93,7 @@
 			{:else if meta}
 				<BookForm
 					{meta}
+					isTrusted={session.store?.is_trusted ?? false}
 					submitting={submitting}
 					error={formError}
 					searchAuthors={(query) => findAuthors(session.user!, query)}

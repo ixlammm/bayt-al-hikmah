@@ -11,5 +11,6 @@ export type StoreProfileInput = {
 export type StoreProfile = StoreProfileInput & {
 	slug?: string;
 	email: string;
+	is_trusted: boolean;
 	createdAt?: string | null;
 };
