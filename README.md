@@ -56,6 +56,32 @@ production domain to **Authentication → Settings → Authorized domains** so t
 The auth session lives in `src/lib/auth/session.svelte.ts` (`session`, `watchSession()`); the header,
 mobile menu and account page read from it. Firebase is imported lazily, after the first paint.
 
+## Abuse protection
+
+`src/hooks.server.ts` runs two checks before any route: a token-bucket rate limit per client IP and,
+when `CROWDSEC_LAPI_URL` and `CROWDSEC_BOUNCER_KEY` are set, the ban list from a CrowdSec local API.
+The limits are 600 requests/minute overall, 180 for pages, 60 for `/login` and `/register` (page
+loads), 120 for API reads and 30 for API writes, with assets under `/_app/` and `/fonts/` excluded.
+Rejections answer `429` with `Retry-After`; banned clients answer `403`. Each rejection is logged as
+a `kitabok-security ip=... status=... reason=...` line for log shippers.
+
+- `SECURITY_ENABLED=false` turns the hooks off for a local run.
+- `TRUST_PROXY=true` makes the hooks read `X-Real-IP`, `CF-Connecting-IP` and `X-Forwarded-For`.
+  Only enable it behind your own nginx/Cloudflare; otherwise the headers are spoofable.
+- `CROWDSEC_LAPI_URL` / `CROWDSEC_BOUNCER_KEY` enable the app-level bouncer. Without them the rate
+  limits still run.
+- Sign-up and login go straight from the browser to Firebase, so no server hook can see them. Set
+  `FIREBASE_APP_CHECK_SITE_KEY` to a reCAPTCHA v3 site key to turn on App Check; then enable
+  enforcement for Authentication in the Firebase console. Local development uses the App Check debug
+  token, which must be registered in the console. Enabling enforcement also protects the Firebase
+  API from scripted account creation.
+
+The full VPS setup — nginx real IP from Cloudflare, the CrowdSec engine, the nginx bouncer, and the
+custom rate-limit scenario — is in [`deploy/README.md`](deploy/README.md).
+
+The hooks are covered by `bun run test` (`bun:test`): IP/CIDR parsing, bucket refill and expiry,
+the bouncer's decision cache, and the 429/JSON responses.
+
 ## Base component library
 
 `src/lib/base/` holds the shared Tailwind + Svelte 5 components ported from the reference store pages
@@ -91,6 +117,16 @@ Production:
 bun run build
 API_URL=https://api.example.com node build   # PORT=3000 by default
 ```
+
+The production image builds the same output:
+
+```bash
+docker build -t kitabok-app .
+docker run --rm -p 3000:3000 --env-file .env kitabok-app
+```
+
+Set `ORIGIN`, `PROTOCOL_HEADER=x-forwarded-proto` and `HOST_HEADER=x-forwarded-host` when the container
+sits behind a proxy, so SvelteKit sees the public origin.
 
 `bun run check` runs `svelte-check` with zero errors/warnings.
 

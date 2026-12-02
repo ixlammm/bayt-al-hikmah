@@ -1,0 +1,110 @@
+name: kitabok
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kitabok}
+      POSTGRES_USER: ${POSTGRES_USER:-kitabok}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  api:
+    build:
+      context: ../../api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_NAME: Kitabok
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: ${APP_KEY:?set APP_KEY in deploy/.env}
+      APP_URL: ${APP_ORIGIN:?set APP_ORIGIN in deploy/.env}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_DATABASE: ${POSTGRES_DB:-kitabok}
+      DB_USERNAME: ${POSTGRES_USER:-kitabok}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      FRONTEND_URL: ${APP_ORIGIN}
+      FRONTEND_URLS: ${APP_ORIGIN}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      ADMIN_NAME: ${ADMIN_NAME:-Site Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitabok.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deploy/.env}
+    volumes:
+      - api-storage:/app/storage/app/public
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8000:8000'
+    networks: [internal]
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ORIGIN: ${APP_ORIGIN}
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      API_URL: http://api:8000
+      # The app is only reachable through nginx on this host.
+      TRUST_PROXY: 'true'
+      SECURITY_ENABLED: 'true'
+      CROWDSEC_LAPI_URL: http://crowdsec:8080
+      CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY}
+      FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      FIREBASE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET}
+      FIREBASE_MESSAGING_SENDER_ID: ${FIREBASE_MESSAGING_SENDER_ID}
+      FIREBASE_APP_ID: ${FIREBASE_APP_ID}
+      FIREBASE_MEASUREMENT_ID: ${FIREBASE_MEASUREMENT_ID}
+      FIREBASE_APP_CHECK_SITE_KEY: ${FIREBASE_APP_CHECK_SITE_KEY}
+    depends_on:
+      - api
+      - crowdsec
+    ports:
+      - '127.0.0.1:3000:3000'
+    networks: [internal]
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.1
+    restart: unless-stopped
+    environment:
+      COLLECTIONS: 'crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/whitelist-good-actors'
+      # Must match the group that owns /var/log/nginx/*.log on the host.
+      GID: ${CROWDSEC_GID:-4}
+      TZ: ${TZ:-UTC}
+      # Creates the bouncer key used by the SvelteKit app on first start.
+      BOUNCER_KEY_app: ${CROWDSEC_APP_BOUNCER_KEY}
+    volumes:
+      - crowdsec-data:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+      - /var/log/nginx:/var/log/nginx:ro
+    ports:
+      # Host nginx bouncer and cscli connect here; never expose publicly.
+      - '127.0.0.1:8080:8080'
+    networks: [internal]
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  db-data:
+  api-storage:
+  crowdsec-data:
+  crowdsec-config:
