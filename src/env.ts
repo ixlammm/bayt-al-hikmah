@@ -2,10 +2,38 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 
 const fallback = (value: string | undefined, fallback: string) => value || fallback;
 
+const boolean = (value: string | undefined, fallback: boolean) => {
+	if (value === undefined || value === '') return fallback;
+	return value === 'true' || value === '1';
+};
+
 export const variables = defineEnvVars({
 	API_URL: {
 		description: 'Base URL of the Laravel backend that serves /api/site and the /admin panel.',
 		schema: (value) => (value ? value.replace(/\/$/, '') : 'http://harpoon:8000')
+	},
+	SECURITY_ENABLED: {
+		description: 'Enable per-IP rate limits and CrowdSec decisions in the server hooks.',
+		schema: (value) => boolean(value, true)
+	},
+	TRUST_PROXY: {
+		description:
+			'Read the client IP from X-Real-IP, CF-Connecting-IP and X-Forwarded-For. Only enable behind nginx/Cloudflare.',
+		schema: (value) => boolean(value, false)
+	},
+	CROWDSEC_LAPI_URL: {
+		description: 'CrowdSec local API base URL used by the app-level bouncer (empty disables it).',
+		schema: (value) => (value ? value.replace(/\/$/, '') : '')
+	},
+	CROWDSEC_BOUNCER_KEY: {
+		description: 'Bouncer API key for the app-level CrowdSec bouncer (empty disables it).',
+		schema: (value) => value ?? ''
+	},
+	FIREBASE_APP_CHECK_SITE_KEY: {
+		description:
+			'reCAPTCHA v3 site key for Firebase App Check. Empty leaves App Check off (public).',
+		public: true,
+		schema: (value) => value ?? ''
 	},
 	FIREBASE_API_KEY: {
 		description: 'Firebase web API key (public).',
