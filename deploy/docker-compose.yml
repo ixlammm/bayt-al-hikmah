@@ -59,6 +59,7 @@ services:
       ORIGIN: ${APP_ORIGIN}
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      BODY_SIZE_LIMIT: 50M
       API_URL: http://api:8000
       # The app is only reachable through nginx on this host.
       TRUST_PROXY: 'true'

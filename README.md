@@ -126,7 +126,8 @@ docker run --rm -p 3000:3000 --env-file .env kitabok-app
 ```
 
 Set `ORIGIN`, `PROTOCOL_HEADER=x-forwarded-proto` and `HOST_HEADER=x-forwarded-host` when the container
-sits behind a proxy, so SvelteKit sees the public origin.
+sits behind a proxy, so SvelteKit sees the public origin. Book uploads go through the app, so raise
+adapter-node's default body limit too (`BODY_SIZE_LIMIT=50M`).
 
 `bun run check` runs `svelte-check` with zero errors/warnings.
 
