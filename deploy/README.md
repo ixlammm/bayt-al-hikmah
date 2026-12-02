@@ -121,6 +121,9 @@ curl -s https://packagecloud.io/install/repositories/crowdsec/crowdsec/script.de
 sudo apt install crowdsec-nginx-bouncer
 ```
 
+Use Debian 12+ or Ubuntu 24.04+; older Ubuntu nginx packages ship without the Lua module
+(see the CrowdSec nginx bouncer FAQ).
+
 Create a key for this nginx and put it in the bouncer config:
 
 ```bash
