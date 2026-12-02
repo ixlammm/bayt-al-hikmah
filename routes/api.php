@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\SiteContentController;
+use App\Http\Controllers\Api\StoreBookController;
 use App\Http\Controllers\Api\StoreController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,4 +14,11 @@ Route::get('categories/{slug}', CategoryController::class)->name('api.categories
 Route::middleware('firebase')->group(function () {
     Route::get('store', [StoreController::class, 'show'])->name('api.store.show');
     Route::post('store', [StoreController::class, 'store'])->name('api.store.store');
+
+    Route::get('store/books', [StoreBookController::class, 'index'])->name('api.store.books.index');
+    Route::get('store/books/meta', [StoreBookController::class, 'meta'])->name('api.store.books.meta');
+    Route::post('store/books', [StoreBookController::class, 'store'])->name('api.store.books.store');
+    Route::get('store/books/{book}', [StoreBookController::class, 'show'])->name('api.store.books.show');
+    Route::put('store/books/{book}', [StoreBookController::class, 'update'])->name('api.store.books.update');
+    Route::delete('store/books/{book}', [StoreBookController::class, 'destroy'])->name('api.store.books.destroy');
 });

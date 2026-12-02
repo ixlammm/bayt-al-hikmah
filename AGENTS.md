@@ -128,6 +128,16 @@ with `201`; a second store for the same account is `409`, missing fields `422`, 
 Browsers call these through the frontend's same-origin proxy (`app/src/routes/api/store`), so CORS
 stays read-only.
 
+### Seller books
+
+`/api/store/books` (also behind `firebase`) manages the books inside the caller's library:
+`GET` lists them, `GET meta` returns categories and paper qualities for the form, `POST` creates,
+`GET|PUT|DELETE /api/store/books/{book}` reads, updates or deletes one. Every query is scoped to the
+owner's library, so another store's book is a `404`. Creation and updates accept multipart form data
+with `title`, `category_id`, `volumes_count`, optional `authors[]`, `paper_quality`, `verifier`,
+`details`, `images[]` (max 5, first is the cover) and `remove_images[]`. Uploads go to the public disk
+under `books/`; deleting a book deletes its files.
+
 ## Layout
 
 - `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage}.php` — ordered via a `position` column
