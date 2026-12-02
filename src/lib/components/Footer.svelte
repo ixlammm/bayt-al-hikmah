@@ -68,7 +68,7 @@
 						</h3>
 						<a
 							href="#"
-							class="w-full rounded bg-primary px-5 py-2.5 text-center font-sans text-[14px] font-bold text-espresso hover:opacity-90 focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-espresso focus:outline-none"
+							class="w-full rounded bg-primary-deep px-5 py-2.5 text-center font-sans text-[14px] font-bold text-white hover:opacity-90 focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-espresso focus:outline-none"
 						>
 							{t('footer.subscribe')}
 						</a>

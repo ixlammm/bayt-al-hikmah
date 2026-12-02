@@ -15,6 +15,7 @@
 	import {
 		fetchBook,
 		fetchBookMeta,
+		searchAuthors as findAuthors,
 		updateBook,
 		type SellerBook,
 		type SellerBookMeta
@@ -104,6 +105,7 @@
 					{book}
 					submitting={submitting}
 					error={formError}
+					searchAuthors={(query) => findAuthors(session.user!, query)}
 					onsubmit={handleSubmit}
 				/>
 			{/if}

@@ -38,7 +38,7 @@
 	}: Props = $props();
 
 	const variants: Record<Variant, string> = {
-		primary: 'bg-primary text-espresso hover:bg-primary-hover',
+		primary: 'bg-primary-deep text-white hover:bg-[#463627]',
 		sale: 'bg-sale text-white hover:opacity-90',
 		outline: 'border border-ink bg-white text-ink hover:bg-surface',
 		secondary: 'bg-surface text-ink hover:bg-surface-strong',

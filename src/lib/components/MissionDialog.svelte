@@ -51,7 +51,7 @@
 				/>
 				<a
 					href="#"
-					class="mt-1 mb-4 w-full cursor-pointer rounded-full border-2 border-transparent bg-[#ab8b64] px-8 py-4 text-center font-bold text-espresso transition-all duration-200 hover:scale-x-[1.025] hover:border-[#ab8b64] hover:bg-white hover:text-[#ab8b64]"
+					class="mt-1 mb-4 w-full cursor-pointer rounded-full border-2 border-transparent bg-primary-deep px-8 py-4 text-center font-bold text-white transition-all duration-200 hover:scale-x-[1.025] hover:border-[#ab8b64] hover:bg-white hover:text-[#ab8b64]"
 				>
 					{t('mission.learnMore')}
 				</a>

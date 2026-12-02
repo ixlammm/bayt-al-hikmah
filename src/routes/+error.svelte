@@ -19,7 +19,7 @@
 	>
 		<a
 			href="/"
-			class="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-sm font-bold text-espresso transition-opacity hover:opacity-80"
+			class="inline-flex items-center rounded-full bg-primary-deep px-6 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-80"
 		>
 			{t('errors.backHome')}
 		</a>

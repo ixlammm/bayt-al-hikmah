@@ -22,7 +22,7 @@
 		</div>
 		<a
 			href="/register"
-			class="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-espresso transition-opacity hover:opacity-90"
+			class="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary-deep px-6 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
 		>
 			{t('seller.cta')}
 			<ArrowLeft class="h-4 w-4" strokeWidth={2} />

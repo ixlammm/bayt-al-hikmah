@@ -31,7 +31,7 @@
 	const variants = {
 		outline: 'border border-line-strong bg-white text-ink hover:bg-surface',
 		ghost: 'text-ink hover:bg-surface',
-		solid: 'bg-primary text-espresso hover:bg-primary-hover'
+		solid: 'bg-primary-deep text-white hover:bg-[#463627]'
 	};
 </script>
 

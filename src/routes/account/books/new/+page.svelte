@@ -11,7 +11,12 @@
 	import { t } from '#lib/i18n';
 	import { session } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
-	import { createBook, fetchBookMeta, type SellerBookMeta } from '#lib/store/books';
+	import {
+		createBook,
+		fetchBookMeta,
+		searchAuthors as findAuthors,
+		type SellerBookMeta
+	} from '#lib/store/books';
 
 	let meta = $state<SellerBookMeta | null>(null);
 	let loading = $state(true);
@@ -86,7 +91,13 @@
 					<Spinner size="lg" label={t('sellerBooks.loading')} />
 				</div>
 			{:else if meta}
-				<BookForm {meta} submitting={submitting} error={formError} onsubmit={handleSubmit} />
+				<BookForm
+					{meta}
+					submitting={submitting}
+					error={formError}
+					searchAuthors={(query) => findAuthors(session.user!, query)}
+					onsubmit={handleSubmit}
+				/>
 			{/if}
 		</Card>
 	</Container>

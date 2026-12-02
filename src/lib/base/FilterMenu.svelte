@@ -57,7 +57,7 @@
 	>
 		{label}
 		{#if selected.length}
-			<span class="ms-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] text-espresso">
+			<span class="ms-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-deep px-1 text-[11px] text-white">
 				{selected.length}
 			</span>
 		{/if}
@@ -88,7 +88,7 @@
 								class={cn(
 									'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
 									selected.includes(option.value)
-										? 'border-primary bg-primary text-espresso'
+										? 'border-primary-deep bg-primary-deep text-white'
 										: 'border-line-strong bg-white'
 								)}
 							>
@@ -111,7 +111,7 @@
 				</button>
 				<button
 					type="button"
-					class="cursor-pointer rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-espresso hover:bg-primary-hover"
+					class="cursor-pointer rounded-full bg-primary-deep px-3 py-1.5 text-xs font-bold text-white hover:bg-[#463627]"
 					onclick={() => (open = false)}
 				>
 					{applyLabel}

@@ -114,7 +114,7 @@
 						</div>
 						<a
 							href="#"
-							class="shrink-0 rounded-full bg-[#ab8b64] px-4 py-2 font-bold text-espresso"
+							class="shrink-0 rounded-full bg-primary-deep px-4 py-2 font-bold text-white"
 						>
 							{t('header.browseStores')}
 						</a>

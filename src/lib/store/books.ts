@@ -17,8 +17,21 @@ export type SellerBook = {
 	created_at: string | null;
 };
 
-export type SellerBookMeta = {
+export type SellerCategoryGroup = {
+	id: number;
+	title: string;
 	categories: SellerBookCategory[];
+};
+
+export type SellerCategorySection = {
+	id: number;
+	label: string;
+	groups: SellerCategoryGroup[];
+	categories: SellerBookCategory[];
+};
+
+export type SellerBookMeta = {
+	category_sections: SellerCategorySection[];
 	paper_qualities: string[];
 };
 
@@ -48,6 +61,15 @@ export async function fetchBookMeta(user: User): Promise<SellerBookMeta> {
 	if (!response.ok) throw codedError('books/load-failed');
 
 	return (await response.json()) as SellerBookMeta;
+}
+
+/** Author names matching the query, for the book form's picker. */
+export async function searchAuthors(user: User, query: string): Promise<string[]> {
+	const response = await authRequest(user, `/api/store/authors?q=${encodeURIComponent(query)}`);
+	if (!response.ok) return [];
+
+	const data = (await response.json()) as { authors?: { id: number; name: string }[] };
+	return (data.authors ?? []).map((author) => author.name);
 }
 
 export async function fetchBook(user: User, id: string | number): Promise<SellerBook> {
