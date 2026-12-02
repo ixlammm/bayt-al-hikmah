@@ -72,9 +72,15 @@ export function watchSession() {
 	if (!browser || watching) return;
 	watching = true;
 
+	// Sandboxed previews and blocked storage can delay the persisted session indefinitely;
+	// show the signed-out state rather than a spinner that never ends.
+	const fallback = setTimeout(() => (ready = true), 4000);
+
 	void (async () => {
 		const { sdk, auth } = await authSdk();
 		sdk.onAuthStateChanged(auth, async (user) => {
+			clearTimeout(fallback);
+
 			if (savedLocally && savedLocally.uid !== user?.uid) savedLocally = null;
 
 			currentUser = user;
@@ -88,6 +94,7 @@ export function watchSession() {
 		});
 	})().catch(() => {
 		// Bad configuration or a blocked SDK must not leave the account page loading forever.
+		clearTimeout(fallback);
 		ready = true;
 	});
 }
@@ -95,6 +102,8 @@ export function watchSession() {
 export async function signInWithEmail(email: string, password: string) {
 	const { sdk, auth } = await authSdk();
 	const credential = await sdk.signInWithEmailAndPassword(auth, email.trim(), password);
+	currentUser = credential.user;
+	ready = true;
 	await loadStore(credential.user);
 }
 
@@ -104,6 +113,8 @@ export async function signInWithGoogle() {
 	provider.setCustomParameters({ prompt: 'select_account' });
 
 	const credential = await sdk.signInWithPopup(auth, provider);
+	currentUser = credential.user;
+	ready = true;
 	await loadStore(credential.user);
 }
 
