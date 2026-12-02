@@ -49,14 +49,18 @@ export function isStaticAsset(pathname: string): boolean {
 
 /** Decides which limit buckets a request is charged against. */
 export function classifyRequest(pathname: string, method: string): LimitName[] {
+	// Check the API first: a route like `/api/store/books/cover.png` is still an
+	// API call, not a static asset.
+	if (pathname === '/api' || pathname.startsWith('/api/')) {
+		const read = method === 'GET' || method === 'HEAD';
+		return ['global', read ? 'apiRead' : 'apiWrite'];
+	}
+
 	if (isStaticAsset(pathname)) return [];
 
-	const read = method === 'GET' || method === 'HEAD';
 	const rules: LimitName[] = ['global'];
 
-	if (pathname === '/api' || pathname.startsWith('/api/')) {
-		rules.push(read ? 'apiRead' : 'apiWrite');
-	} else if (pathname === '/login' || pathname === '/register') {
+	if (pathname === '/login' || pathname === '/register') {
 		rules.push('auth');
 	} else {
 		rules.push('page');

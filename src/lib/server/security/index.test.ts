@@ -32,6 +32,10 @@ describe('classifyRequest', () => {
 		expect(classifyRequest('/api/store/books', 'POST')).toEqual(['global', 'apiWrite']);
 	});
 
+	test('does not treat an API path as a static asset', () => {
+		expect(classifyRequest('/api/store/books/cover.png', 'POST')).toEqual(['global', 'apiWrite']);
+	});
+
 	test('charges the auth pages separately', () => {
 		expect(classifyRequest('/register', 'GET')).toEqual(['global', 'auth']);
 	});
