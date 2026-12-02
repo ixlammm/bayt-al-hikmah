@@ -407,6 +407,24 @@
 			</div>
 		{/if}
 
+		{#if selectedFiles.length}
+			<div class="flex flex-wrap gap-3">
+				{#each selectedFiles as file, index (file.name + file.size)}
+					<div class="relative aspect-[2/3] w-24 overflow-hidden rounded-lg border border-line bg-surface">
+						<img src={previewUrls[index]} alt="" class="h-full w-full object-cover" />
+						<button
+							type="button"
+							class="absolute end-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-espresso/80 text-white hover:bg-espresso"
+							aria-label={t('sellerBooks.form.removeImage')}
+							onclick={() => removeSelected(index)}
+						>
+							<X class="h-3.5 w-3.5" aria-hidden="true" />
+						</button>
+					</div>
+				{/each}
+			</div>
+		{/if}
+
 		<div
 			class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors"
 			class:border-primary={dragActive}
@@ -445,24 +463,6 @@
 				onchange={handleFileInput}
 			/>
 		</div>
-
-		{#if selectedFiles.length}
-			<div class="flex flex-wrap gap-3">
-				{#each selectedFiles as file, index (file.name + file.size)}
-					<div class="relative aspect-[2/3] w-24 overflow-hidden rounded-lg border border-line bg-surface">
-						<img src={previewUrls[index]} alt="" class="h-full w-full object-cover" />
-						<button
-							type="button"
-							class="absolute end-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-espresso/80 text-white hover:bg-espresso"
-							aria-label={t('sellerBooks.form.removeImage')}
-							onclick={() => removeSelected(index)}
-						>
-							<X class="h-3.5 w-3.5" aria-hidden="true" />
-						</button>
-					</div>
-				{/each}
-			</div>
-		{/if}
 
 		{#if errors.images}
 			<p class="text-xs text-sale">{errors.images}</p>
