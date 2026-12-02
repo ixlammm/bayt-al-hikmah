@@ -8,6 +8,7 @@ use App\Models\Book;
 use App\Models\BookImage;
 use App\Models\Category;
 use App\Models\Library;
+use App\Models\NavItem;
 use App\Support\Media;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,17 +40,86 @@ class StoreBookController extends Controller
 
     public function meta(): JsonResponse
     {
+        $sections = NavItem::query()
+            ->visible()
+            ->ordered()
+            ->with(['category', 'groups.links.category'])
+            ->get()
+            ->map(function (NavItem $item) {
+                $groups = $item->groups
+                    ->map(function ($group) {
+                        $categories = $group->links
+                            ->map(fn ($link) => $link->category)
+                            ->filter()
+                            ->unique('id')
+                            ->values();
+
+                        return [
+                            'id' => $group->id,
+                            'title' => $group->title,
+                            'categories' => $categories
+                                ->map(fn (Category $category) => [
+                                    'id' => $category->id,
+                                    'name' => $category->name,
+                                    'slug' => $category->slug,
+                                ])
+                                ->all(),
+                        ];
+                    })
+                    ->filter(fn (array $group) => $group['categories'] !== [])
+                    ->values();
+
+                $direct = $item->category ? [[
+                    'id' => $item->category->id,
+                    'name' => $item->category->name,
+                    'slug' => $item->category->slug,
+                ]] : [];
+
+                if ($groups->isEmpty() && $direct === []) {
+                    return null;
+                }
+
+                return [
+                    'id' => $item->id,
+                    'label' => $item->label,
+                    'groups' => $groups->all(),
+                    'categories' => $direct,
+                ];
+            })
+            ->filter()
+            ->values();
+
         return response()->json([
-            'categories' => Category::query()
-                ->ordered()
-                ->get(['id', 'name', 'slug'])
-                ->map(fn (Category $category) => [
-                    'id' => $category->id,
-                    'name' => $category->name,
-                    'slug' => $category->slug,
+            'category_sections' => $sections,
+            'paper_qualities' => config('catalogue.paper_qualities'),
+        ]);
+    }
+
+    public function authors(Request $request): JsonResponse
+    {
+        $library = $this->library($request);
+        if (! $library) {
+            return $this->noStore();
+        }
+
+        $query = trim((string) $request->query('q', ''));
+        if (mb_strlen($query) < 2) {
+            return response()->json(['authors' => []]);
+        }
+
+        $authors = Author::query()
+            ->where('display_name', 'like', '%'.addcslashes($query, '%_\\').'%')
+            ->orderBy('display_name')
+            ->limit(10)
+            ->get(['id', 'display_name']);
+
+        return response()->json([
+            'authors' => $authors
+                ->map(fn (Author $author) => [
+                    'id' => $author->id,
+                    'name' => $author->display_name,
                 ])
                 ->all(),
-            'paper_qualities' => config('catalogue.paper_qualities'),
         ]);
     }
 
@@ -191,7 +261,7 @@ class StoreBookController extends Controller
         $book->authors()->delete();
 
         $names = collect($names)
-            ->map(fn ($name) => trim((string) $name))
+            ->map(fn ($name) => trim((string) preg_replace('/\s+/u', ' ', (string) $name)))
             ->filter()
             ->unique()
             ->values();

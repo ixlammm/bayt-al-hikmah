@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Library;
+use App\Models\NavItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -142,6 +144,46 @@ class StoreBookApiTest extends TestCase
 
         $this->getJson('/api/store/books', $this->firebaseHeaders($this->token()))
             ->assertForbidden();
+    }
+
+    public function test_meta_groups_categories_by_menu_section(): void
+    {
+        $item = NavItem::factory()->create(['label' => 'القرآن وعلومه']);
+        $group = $item->groups()->create(['title' => 'التفسير', 'position' => 0]);
+        $group->links()->create([
+            'label' => 'التفسير الكامل',
+            'category_id' => $this->category->id,
+            'position' => 0,
+        ]);
+        NavItem::factory()->create(['label' => 'للبائعين']);
+
+        $this->getJson('/api/store/books/meta', $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonCount(1, 'category_sections')
+            ->assertJsonPath('category_sections.0.label', 'القرآن وعلومه')
+            ->assertJsonPath('category_sections.0.groups.0.title', 'التفسير')
+            ->assertJsonPath('category_sections.0.groups.0.categories.0.id', $this->category->id);
+    }
+
+    public function test_it_searches_authors_for_the_picker(): void
+    {
+        Author::factory()->create(['display_name' => 'ابن كثير']);
+        Author::factory()->create(['display_name' => 'ابن حجر']);
+        Author::factory()->create(['display_name' => 'السعدي']);
+
+        $this->getJson('/api/store/authors?q=ابن', $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonCount(2, 'authors')
+            ->assertJsonPath('authors.0.name', 'ابن حجر');
+
+        $this->getJson('/api/store/authors?q=كث', $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonCount(1, 'authors')
+            ->assertJsonPath('authors.0.name', 'ابن كثير');
+
+        $this->getJson('/api/store/authors?q=ا', $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonCount(0, 'authors');
     }
 
     public function test_it_validates_the_book_fields(): void

@@ -131,12 +131,15 @@ stays read-only.
 ### Seller books
 
 `/api/store/books` (also behind `firebase`) manages the books inside the caller's library:
-`GET` lists them, `GET meta` returns categories and paper qualities for the form, `POST` creates,
+`GET` lists them, `GET meta` returns the menu sections with their leaf categories (the form's
+section → group → category selector) plus paper qualities, `GET /api/store/authors?q=` searches the
+author index for the form's author picker, `POST` creates,
 `GET|PUT|DELETE /api/store/books/{book}` reads, updates or deletes one. Every query is scoped to the
 owner's library, so another store's book is a `404`. Creation and updates accept multipart form data
 with `title`, `category_id`, `volumes_count`, optional `authors[]`, `paper_quality`, `verifier`,
 `details`, `images[]` (max 5, first is the cover) and `remove_images[]`. Uploads go to the public disk
-under `books/`; deleting a book deletes its files.
+under `books/`; deleting a book deletes its files. Authors are sent as names; a name that matches an
+author's `display_name` is linked to that author, otherwise the line keeps just the typed text.
 
 ## Layout
 
