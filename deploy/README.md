@@ -144,6 +144,17 @@ docker compose exec crowdsec cscli bouncers list
 The package adds `/etc/nginx/conf.d/crowdsec_nginx.conf`, which applies the Lua
 check to every server block, including the Kitabok site.
 
+### Cloudflare settings
+
+In the Cloudflare dashboard:
+
+- **SSL/TLS** → Full (strict), Always Use HTTPS.
+- **Security** → Bot Fight Mode, and the managed WAF ruleset.
+- **WAF → Rate limiting** — add a rule for `http.request.uri.path contains "/api/store"` with a
+  generous threshold as a second edge layer (the app limit is 30 writes/minute per IP).
+- Keep the origin locked to Cloudflare's ranges; otherwise scanners can bypass nginx and present a
+  forged `CF-Connecting-IP`.
+
 ## 5. Turn on Firebase App Check
 
 Sign-up and login never touch this server: the browser calls Firebase directly.
