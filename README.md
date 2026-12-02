@@ -30,6 +30,28 @@ placeholder catalogue — lives in `src/lib/i18n/locales/ar.ts`. Components read
 Arabic (or any other language) in markup or data files. To add a language, create a sibling locale file
 with the same shape and select it in `src/lib/i18n/index.ts`.
 
+## Authentication and store registration
+
+Sign-in and store registration run on [Firebase](https://firebase.google.com) (project `ta3alam-dz`):
+email/password plus Google. The client SDK is initialised in `src/lib/firebase/client.ts`; the values in
+`src/env.ts` default to the project's public web config and can be overridden with the `FIREBASE_*`
+variables from `.env.example`.
+
+- `/login` — email/password sign-in, Google sign-in and password reset.
+- `/register` — opens a store: store name, owner, phone, city and description, then creates the account
+  with email/password or Google. A signed-in account without a store completes its profile here.
+- `/account` — the signed-in owner's store details and sign-out.
+
+Each store is a `stores/{uid}` document in Firestore (uid = the Firebase auth user). Rules that let an
+owner read and write only their own document are in `firebase/firestore.rules`.
+
+In the Firebase console, enable the **Email/Password** and **Google** sign-in providers, create a
+Firestore database and deploy the rules (`firebase deploy --only firestore:rules`). Add the production
+domain to **Authentication → Settings → Authorized domains** so the Google popup works there.
+
+The auth session lives in `src/lib/auth/session.svelte.ts` (`session`, `watchSession()`); the header,
+mobile menu and account page read from it. Firebase is imported lazily, after the first paint.
+
 ## Base component library
 
 `src/lib/base/` holds the shared Tailwind + Svelte 5 components ported from the reference store pages
@@ -70,6 +92,7 @@ API_URL=https://api.example.com node build   # PORT=3000 by default
 
 ## What is implemented
 
+- Store owner authentication (email/password + Google), store registration and an account page
 - Base component library (`src/lib/base`) with a browsable catalogue at `/base`
 - Category pages at `/<slug>`: the menu reads categories from the Laravel API and each book leaf
   navigates to its category, which filters the catalogue (with pagination and an empty state)

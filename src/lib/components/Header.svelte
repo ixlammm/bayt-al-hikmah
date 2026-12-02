@@ -9,6 +9,7 @@
 	import MobileMenu from './MobileMenu.svelte';
 	import MissionDialog from './MissionDialog.svelte';
 	import { t } from '#lib/i18n';
+	import { session } from '#lib/auth/session.svelte';
 	import type { NavItem } from '#lib/types/site';
 
 	let { navItems }: { navItems: NavItem[] } = $props();
@@ -38,12 +39,27 @@
 							<Store class="h-6 w-6" strokeWidth={1.7} />
 							{t('header.browseStores')}
 						</a>
-						<a href="#" class="flex shrink-0 items-center gap-1 self-center">
-							<User class="h-6 w-6 text-[#333]" strokeWidth={1.667} />
-							<span class="sr-only lg:not-sr-only lg:font-serif lg:text-sm lg:font-bold lg:whitespace-nowrap lg:text-[#333]">
-								{t('header.signIn')}
-							</span>
-						</a>
+						{#if session.signedIn}
+							<a
+								href="/account"
+								class="flex min-w-0 shrink items-center gap-1 self-center"
+								aria-label={t('header.account')}
+							>
+								<User class="h-6 w-6 shrink-0 text-[#333]" strokeWidth={1.667} />
+								<span
+									class="hidden max-w-32 truncate font-serif text-sm font-bold whitespace-nowrap text-[#333] lg:inline"
+								>
+									{session.displayName || t('header.account')}
+								</span>
+							</a>
+						{:else}
+							<a href="/login" class="flex shrink-0 items-center gap-1 self-center">
+								<User class="h-6 w-6 text-[#333]" strokeWidth={1.667} />
+								<span class="sr-only lg:not-sr-only lg:font-serif lg:text-sm lg:font-bold lg:whitespace-nowrap lg:text-[#333]">
+									{t('header.signIn')}
+								</span>
+							</a>
+						{/if}
 						<a href="#" class="hidden shrink-0 items-center text-[#333] xl:flex" aria-label={t('header.languageRegion')}>
 							<Globe class="h-5 w-5" strokeWidth={1.8} />
 						</a>

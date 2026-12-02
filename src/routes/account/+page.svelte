@@ -1,0 +1,112 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import type { Timestamp } from 'firebase/firestore';
+	import Avatar from '#lib/base/Avatar.svelte';
+	import Button from '#lib/base/Button.svelte';
+	import Card from '#lib/base/Card.svelte';
+	import Container from '#lib/base/Container.svelte';
+	import EmptyState from '#lib/base/EmptyState.svelte';
+	import Spinner from '#lib/base/Spinner.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import CookieBanner from '#lib/components/CookieBanner.svelte';
+	import { t } from '#lib/i18n';
+	import { session, signOut, watchSession } from '#lib/auth/session.svelte';
+
+	onMount(watchSession);
+
+	function formatDate(timestamp?: Timestamp | null): string | null {
+		const date = timestamp?.toDate?.();
+		if (!date) return null;
+		return new Intl.DateTimeFormat('ar', { dateStyle: 'long' }).format(date);
+	}
+
+	async function handleSignOut() {
+		await signOut();
+		await goto('/');
+	}
+</script>
+
+<svelte:head>
+	<title>{t('auth.accountTitle')} · {t('brand')}</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<main class="min-h-[60vh] bg-surface px-4 py-12">
+	<Container size="narrow">
+		<h1 class="mb-6 font-serif text-3xl font-bold text-ink">{t('auth.accountTitle')}</h1>
+
+		{#if !session.ready}
+			<div class="flex justify-center py-16 text-muted">
+				<Spinner size="lg" label={t('auth.loading')} />
+			</div>
+		{:else if !session.signedIn}
+			<Card padding="lg">
+				<EmptyState title={t('auth.signedOutTitle')} body={t('auth.signedOutBody')}>
+					<Button href="/login" shape="rounded">{t('auth.goToLogin')}</Button>
+				</EmptyState>
+			</Card>
+		{:else if !session.store}
+			<Card padding="lg">
+				<EmptyState title={t('auth.noStoreTitle')} body={t('auth.noStoreBody')}>
+					<Button href="/register" shape="rounded">{t('auth.completeCta')}</Button>
+				</EmptyState>
+			</Card>
+		{:else}
+			<Card padding="lg">
+				<div class="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
+					<div class="flex min-w-0 items-center gap-4">
+						<Avatar
+							src={session.user?.photoURL ?? undefined}
+							name={session.displayName}
+							size="lg"
+							alt={session.displayName}
+						/>
+						<div class="min-w-0">
+							<h2 class="truncate font-serif text-2xl font-bold text-ink">{session.store.name}</h2>
+							<p class="text-sm text-muted">{session.store.email}</p>
+						</div>
+					</div>
+					<Button variant="outline" shape="rounded" onclick={handleSignOut}>
+						{t('auth.signOut')}
+					</Button>
+				</div>
+
+				<h3 class="mt-6 mb-3 text-sm font-bold text-ink">{t('auth.storeDetails')}</h3>
+				<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+					<div>
+						<dt class="text-muted">{t('auth.fieldOwner')}</dt>
+						<dd class="font-bold text-ink">{session.store.ownerName}</dd>
+					</div>
+					<div>
+						<dt class="text-muted">{t('auth.fieldPhone')}</dt>
+						<dd class="font-bold text-ink" dir="auto">{session.store.phone}</dd>
+					</div>
+					<div>
+						<dt class="text-muted">{t('auth.fieldCity')}</dt>
+						<dd class="font-bold text-ink">{session.store.city}</dd>
+					</div>
+					<div>
+						<dt class="text-muted">{t('auth.fieldEmail')}</dt>
+						<dd class="font-bold text-ink" dir="ltr">{session.store.email}</dd>
+					</div>
+					{#if session.store.description}
+						<div class="sm:col-span-2">
+							<dt class="text-muted">{t('auth.fieldDescription')}</dt>
+							<dd class="leading-relaxed text-ink">{session.store.description}</dd>
+						</div>
+					{/if}
+					{#if formatDate(session.store.createdAt)}
+						<div>
+							<dt class="text-muted">{t('auth.registeredOn')}</dt>
+							<dd class="font-bold text-ink">{formatDate(session.store.createdAt)}</dd>
+						</div>
+					{/if}
+				</dl>
+			</Card>
+		{/if}
+	</Container>
+</main>
+
+<Footer />
+<CookieBanner />

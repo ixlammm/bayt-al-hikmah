@@ -1,0 +1,179 @@
+import { browser } from '$app/env';
+import type { User } from 'firebase/auth';
+import { codedError } from './errors';
+import type { StoreProfile, StoreProfileInput } from './types';
+
+let currentUser = $state<User | null>(null);
+let currentStore = $state<StoreProfile | null>(null);
+let ready = $state(false);
+let watching = false;
+
+/** The store just written by this tab, so an older profile read cannot clobber it. */
+let savedLocally: { uid: string; store: StoreProfile } | null = null;
+
+/** Reactive sign-in state shared by the header, the auth pages and the account page. */
+export const session = {
+	get user(): User | null {
+		return currentUser;
+	},
+	get store(): StoreProfile | null {
+		return currentStore;
+	},
+	/** True once Firebase has reported the persisted session (or the lack of one). */
+	get ready(): boolean {
+		return ready;
+	},
+	get signedIn(): boolean {
+		return currentUser !== null;
+	},
+	get displayName(): string {
+		return currentStore?.name || currentUser?.displayName || currentUser?.email || '';
+	}
+};
+
+// Firebase is imported lazily so the first paint does not wait for the auth SDK bundle.
+async function authSdk() {
+	const [sdk, client] = await Promise.all([
+		import('firebase/auth'),
+		import('#lib/firebase/client')
+	]);
+	return { sdk, auth: client.firebaseAuth() };
+}
+
+async function loadStore(user: User): Promise<StoreProfile | null> {
+	try {
+		const { fetchStoreProfile } = await import('./store-profile');
+		const fetched = await fetchStoreProfile(user.uid);
+		const store = fetched ?? (savedLocally?.uid === user.uid ? savedLocally.store : null);
+		if (currentUser?.uid === user.uid) currentStore = store;
+		return store;
+	} catch {
+		// A missing Firestore database or denied rule must not block signing in.
+		return null;
+	}
+}
+
+async function persistStore(
+	uid: string,
+	email: string,
+	input: StoreProfileInput,
+	isNew: boolean
+): Promise<StoreProfile> {
+	try {
+		const { saveStoreProfile } = await import('./store-profile');
+		return await saveStoreProfile(uid, email, input, isNew);
+	} catch {
+		throw codedError('store/save-failed');
+	}
+}
+
+/** Starts the Firebase session listener once, on the client. */
+export function watchSession() {
+	if (!browser || watching) return;
+	watching = true;
+
+	void (async () => {
+		const { sdk, auth } = await authSdk();
+		sdk.onAuthStateChanged(auth, async (user) => {
+			if (savedLocally && savedLocally.uid !== user?.uid) savedLocally = null;
+
+			currentUser = user;
+			currentStore = null;
+
+			if (user) {
+				await loadStore(user);
+			}
+
+			ready = true;
+		});
+	})().catch(() => {
+		// Bad configuration or a blocked SDK must not leave the account page loading forever.
+		ready = true;
+	});
+}
+
+export async function signInWithEmail(email: string, password: string) {
+	const { sdk, auth } = await authSdk();
+	const credential = await sdk.signInWithEmailAndPassword(auth, email.trim(), password);
+	await loadStore(credential.user);
+}
+
+export async function signInWithGoogle() {
+	const { sdk, auth } = await authSdk();
+	const provider = new sdk.GoogleAuthProvider();
+	provider.setCustomParameters({ prompt: 'select_account' });
+
+	const credential = await sdk.signInWithPopup(auth, provider);
+	await loadStore(credential.user);
+}
+
+export async function sendResetEmail(email: string) {
+	const { sdk, auth } = await authSdk();
+	await sdk.sendPasswordResetEmail(auth, email.trim());
+}
+
+/** Creates the account and its store profile in one step (email/password registration). */
+export async function registerStore(
+	email: string,
+	password: string,
+	input: StoreProfileInput
+): Promise<StoreProfile> {
+	const { sdk, auth } = await authSdk();
+	const credential = await sdk.createUserWithEmailAndPassword(auth, email.trim(), password);
+
+	await sdk.updateProfile(credential.user, { displayName: input.ownerName.trim() });
+	const store = await persistStore(credential.user.uid, email.trim(), input, true);
+
+	savedLocally = { uid: credential.user.uid, store };
+	currentUser = credential.user;
+	currentStore = store;
+	ready = true;
+	return store;
+}
+
+/**
+ * Registration with Google: the store details typed on the form are written once the popup
+ * returns. An account that already owns a store is sent back to the login page instead.
+ */
+export async function registerStoreWithGoogle(input: StoreProfileInput): Promise<StoreProfile> {
+	const { sdk, auth } = await authSdk();
+	const provider = new sdk.GoogleAuthProvider();
+	provider.setCustomParameters({ prompt: 'select_account' });
+
+	const credential = await sdk.signInWithPopup(auth, provider);
+	const user = credential.user;
+	const email = user.email ?? '';
+
+	const { fetchStoreProfile } = await import('./store-profile');
+	const existing = await fetchStoreProfile(user.uid).catch(() => null);
+	if (existing) throw codedError('store/exists');
+
+	await sdk.updateProfile(user, { displayName: input.ownerName.trim() });
+	const store = await persistStore(user.uid, email, input, true);
+
+	savedLocally = { uid: user.uid, store };
+	currentUser = user;
+	currentStore = store;
+	ready = true;
+	return store;
+}
+
+/** Adds the store profile to an account that signed in with Google but has none yet. */
+export async function completeStoreProfile(input: StoreProfileInput): Promise<StoreProfile> {
+	const user = currentUser;
+	if (!user) throw codedError('auth/not-signed-in');
+
+	const store = await persistStore(user.uid, user.email ?? '', input, false);
+	savedLocally = { uid: user.uid, store };
+	currentStore = store;
+	return store;
+}
+
+export async function signOut() {
+	const { sdk, auth } = await authSdk();
+	await sdk.signOut(auth);
+	savedLocally = null;
+	currentUser = null;
+	currentStore = null;
+	ready = true;
+}

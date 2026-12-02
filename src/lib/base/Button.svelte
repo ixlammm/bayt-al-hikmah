@@ -18,6 +18,7 @@
 		children: Snippet;
 		onclick?: (event: MouseEvent) => void;
 		'aria-label'?: string;
+		'aria-busy'?: boolean;
 		title?: string;
 		target?: string;
 		rel?: string;

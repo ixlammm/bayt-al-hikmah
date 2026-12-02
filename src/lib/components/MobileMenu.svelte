@@ -10,6 +10,7 @@
 	import type { NavItem } from '#lib/types/site';
 	import SearchBar from './SearchBar.svelte';
 	import { t } from '#lib/i18n';
+	import { session } from '#lib/auth/session.svelte';
 
 	let { items }: { items: NavItem[] } = $props();
 
@@ -120,7 +121,13 @@
 					</div>
 					<div class="flex items-start justify-between gap-4 text-xs leading-relaxed text-[#636363]">
 						<p>
-							<a href="#" class="underline">{t('header.signIn')}</a> {t('mobileMenu.or')} <a href="#" class="underline">{t('mobileMenu.createAccount')}</a>
+							{#if session.signedIn}
+								<a href="/account" class="underline">{session.displayName || t('header.account')}</a>
+							{:else}
+								<a href="/login" class="underline">{t('header.signIn')}</a>
+								{t('mobileMenu.or')}
+								<a href="/register" class="underline">{t('mobileMenu.createAccount')}</a>
+							{/if}
 						</p>
 						<a href="#" class="underline">{t('mobileMenu.support')}</a>
 					</div>

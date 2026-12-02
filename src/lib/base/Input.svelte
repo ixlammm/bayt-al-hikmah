@@ -21,7 +21,18 @@
 		name?: string;
 		id?: string;
 		placeholder?: string;
-		autocomplete?: 'email' | 'current-password' | 'new-password' | 'off' | 'on';
+		autocomplete?:
+			| 'email'
+			| 'current-password'
+			| 'new-password'
+			| 'name'
+			| 'organization'
+			| 'tel'
+			| 'address-level2'
+			| 'street-address'
+			| 'postal-code'
+			| 'off'
+			| 'on';
 		required?: boolean;
 		disabled?: boolean;
 		invalid?: boolean;
