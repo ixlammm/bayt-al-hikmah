@@ -67,9 +67,12 @@
 							<p class="text-sm text-muted">{session.store.email}</p>
 						</div>
 					</div>
-					<Button variant="outline" shape="rounded" onclick={handleSignOut}>
-						{t('auth.signOut')}
-					</Button>
+					<div class="flex flex-wrap gap-2">
+						<Button href="/account/books" shape="rounded">{t('sellerBooks.manage')}</Button>
+						<Button variant="outline" shape="rounded" onclick={handleSignOut}>
+							{t('auth.signOut')}
+						</Button>
+					</div>
 				</div>
 
 				<h3 class="mt-6 mb-3 text-sm font-bold text-ink">{t('auth.storeDetails')}</h3>

@@ -41,6 +41,8 @@ variables from `.env.example`.
 - `/register` — opens a store: store name, owner, phone, city and description, then creates the account
   with email/password or Google. A signed-in account without a store completes its profile here.
 - `/account` — the signed-in owner's store details and sign-out.
+- `/account/books` — the owner's catalogue: add, edit and delete books, with covers, authors,
+  category, volumes, paper quality, verifier and description. First image is the cover.
 
 Firebase only handles identity. Store details live in the Laravel backend as `libraries` rows owned by
 the Firebase uid. The browser sends its ID token to the same-origin proxy at

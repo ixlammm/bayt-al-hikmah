@@ -1,0 +1,158 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import type { User } from 'firebase/auth';
+	import Alert from '#lib/base/Alert.svelte';
+	import Button from '#lib/base/Button.svelte';
+	import Card from '#lib/base/Card.svelte';
+	import Container from '#lib/base/Container.svelte';
+	import EmptyState from '#lib/base/EmptyState.svelte';
+	import Spinner from '#lib/base/Spinner.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import CookieBanner from '#lib/components/CookieBanner.svelte';
+	import { t } from '#lib/i18n';
+	import { session } from '#lib/auth/session.svelte';
+	import { authErrorMessage } from '#lib/auth/errors';
+	import { deleteBook, fetchBooks, type SellerBook } from '#lib/store/books';
+
+	let books = $state<SellerBook[]>([]);
+	let loading = $state(true);
+	let error = $state('');
+	let deleting = $state<number | null>(null);
+	let loadedFor = '';
+
+	$effect(() => {
+		if (!session.ready) return;
+		if (!session.signedIn) {
+			void goto('/login');
+			return;
+		}
+		if (!session.store) {
+			void goto('/register');
+			return;
+		}
+
+		const user = session.user;
+		if (!user || loadedFor === user.uid) return;
+
+		loadedFor = user.uid;
+		void load(user);
+	});
+
+	async function load(user: User) {
+		loading = true;
+		error = '';
+		try {
+			books = await fetchBooks(user);
+		} catch (cause) {
+			error = t(authErrorMessage(cause));
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function remove(book: SellerBook) {
+		if (!session.user) return;
+		if (!confirm(t('sellerBooks.deleteConfirm', { title: book.title }))) return;
+
+		deleting = book.id;
+		error = '';
+		try {
+			await deleteBook(session.user, book.id);
+			books = books.filter((item) => item.id !== book.id);
+		} catch (cause) {
+			error = t(authErrorMessage(cause));
+		} finally {
+			deleting = null;
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>{t('sellerBooks.title')} · {t('brand')}</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<main class="min-h-[60vh] bg-surface px-4 py-10">
+	<Container size="content">
+		<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+			<div>
+				<h1 class="font-serif text-3xl font-bold text-ink">{t('sellerBooks.title')}</h1>
+				<p class="mt-1 text-sm text-muted">{t('sellerBooks.description')}</p>
+			</div>
+			<Button href="/account/books/new" shape="rounded">{t('sellerBooks.add')}</Button>
+		</div>
+
+		{#if error}
+			<Alert tone="error" class="mb-5">{error}</Alert>
+		{/if}
+
+		{#if loading}
+			<div class="flex justify-center py-16 text-muted">
+				<Spinner size="lg" label={t('sellerBooks.loading')} />
+			</div>
+		{:else if books.length === 0}
+			<Card padding="lg">
+				<EmptyState title={t('sellerBooks.emptyTitle')} body={t('sellerBooks.emptyBody')}>
+					<Button href="/account/books/new" shape="rounded">{t('sellerBooks.add')}</Button>
+				</EmptyState>
+			</Card>
+		{:else}
+			<p class="mb-3 text-xs font-bold text-muted">
+				{t('sellerBooks.count', { count: books.length })}
+			</p>
+
+			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				{#each books as book (book.id)}
+					<Card padding="none" class="flex flex-col overflow-hidden">
+						<div class="flex min-w-0 flex-1 gap-4 p-4">
+							<a href={`/account/books/${book.id}`} class="shrink-0">
+								<img
+									src={book.cover || 'https://placehold.co/200x300/f7f3eb/736b61?text=Book'}
+									alt={book.title}
+									class="h-[132px] w-[88px] rounded border border-line object-cover"
+								/>
+							</a>
+							<div class="min-w-0 flex-1">
+								<a
+									href={`/account/books/${book.id}`}
+									class="line-clamp-2 font-serif text-lg leading-snug font-bold text-ink hover:text-primary-deep"
+								>
+									{book.title}
+								</a>
+								<p class="mt-1 truncate text-xs text-muted">
+									{book.authors.length
+										? book.authors.join(t('category.authorSeparator'))
+										: t('sellerBooks.unnamedAuthor')}
+								</p>
+								{#if book.category}
+									<p class="mt-2 text-xs font-bold text-primary-deep">{book.category.name}</p>
+								{/if}
+								<p class="mt-1 text-xs text-muted">
+									{t('sellerBooks.volumesValue', { count: book.volumes_count })}
+								</p>
+							</div>
+						</div>
+
+						<div class="flex items-center justify-end gap-2 border-t border-line p-3">
+							<Button href={`/account/books/${book.id}`} variant="outline" size="sm" shape="rounded">
+								{t('sellerBooks.edit')}
+							</Button>
+							<Button
+								variant="ghost"
+								size="sm"
+								shape="rounded"
+								disabled={deleting === book.id}
+								onclick={() => remove(book)}
+							>
+								{deleting === book.id ? t('sellerBooks.form.submitting') : t('sellerBooks.delete')}
+							</Button>
+						</div>
+					</Card>
+				{/each}
+			</div>
+		{/if}
+	</Container>
+</main>
+
+<Footer />
+<CookieBanner />

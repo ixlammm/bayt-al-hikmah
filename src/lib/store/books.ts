@@ -1,0 +1,92 @@
+import type { User } from 'firebase/auth';
+import { codedError } from '#lib/auth/errors';
+
+export type SellerBookCategory = { id: number; name: string; slug: string };
+
+export type SellerBook = {
+	id: number;
+	title: string;
+	category: SellerBookCategory | null;
+	authors: string[];
+	volumes_count: number;
+	paper_quality: string | null;
+	verifier: string | null;
+	details: string | null;
+	cover: string | null;
+	images: { id: number; url: string | null }[];
+	created_at: string | null;
+};
+
+export type SellerBookMeta = {
+	categories: SellerBookCategory[];
+	paper_qualities: string[];
+};
+
+async function authRequest(user: User, path: string, init: RequestInit = {}): Promise<Response> {
+	const token = await user.getIdToken();
+
+	return fetch(path, {
+		...init,
+		headers: {
+			...init.headers,
+			accept: 'application/json',
+			authorization: `Bearer ${token}`
+		}
+	});
+}
+
+export async function fetchBooks(user: User): Promise<SellerBook[]> {
+	const response = await authRequest(user, '/api/store/books');
+	if (!response.ok) throw codedError('books/load-failed');
+
+	const data = (await response.json()) as { books?: SellerBook[] };
+	return data.books ?? [];
+}
+
+export async function fetchBookMeta(user: User): Promise<SellerBookMeta> {
+	const response = await authRequest(user, '/api/store/books/meta');
+	if (!response.ok) throw codedError('books/load-failed');
+
+	return (await response.json()) as SellerBookMeta;
+}
+
+export async function fetchBook(user: User, id: string | number): Promise<SellerBook> {
+	const response = await authRequest(user, `/api/store/books/${id}`);
+	if (!response.ok) throw codedError('books/load-failed');
+
+	const data = (await response.json()) as { book?: SellerBook };
+	if (!data.book) throw codedError('books/load-failed');
+
+	return data.book;
+}
+
+async function saveBook(user: User, id: number | null, form: FormData): Promise<SellerBook> {
+	if (id !== null) form.set('_method', 'PUT');
+
+	const response = await authRequest(user, id === null ? '/api/store/books' : `/api/store/books/${id}`, {
+		method: 'POST',
+		body: form
+	});
+
+	if (response.status === 403) throw codedError('books/no-store');
+	if (!response.ok) throw codedError('books/save-failed');
+
+	const data = (await response.json()) as { book?: SellerBook };
+	if (!data.book) throw codedError('books/save-failed');
+
+	return data.book;
+}
+
+export function createBook(user: User, form: FormData): Promise<SellerBook> {
+	return saveBook(user, null, form);
+}
+
+export function updateBook(user: User, id: number, form: FormData): Promise<SellerBook> {
+	return saveBook(user, id, form);
+}
+
+export async function deleteBook(user: User, id: number): Promise<void> {
+	const response = await authRequest(user, `/api/store/books/${id}`, { method: 'DELETE' });
+
+	if (!response.ok) throw codedError('books/delete-failed');
+}

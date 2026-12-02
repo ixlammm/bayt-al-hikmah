@@ -23,7 +23,11 @@ const messages: Record<string, MessageKey> = {
 	'auth/not-signed-in': 'auth.errors.notSignedIn',
 	'store/load-failed': 'auth.errors.network',
 	'store/exists': 'auth.errors.storeExists',
-	'store/save-failed': 'auth.errors.storeSaveFailed'
+	'store/save-failed': 'auth.errors.storeSaveFailed',
+	'books/load-failed': 'sellerBooks.errors.loadFailed',
+	'books/save-failed': 'sellerBooks.errors.saveFailed',
+	'books/delete-failed': 'sellerBooks.errors.deleteFailed',
+	'books/no-store': 'sellerBooks.errors.noStore'
 };
 
 function errorCode(error: unknown): string {
