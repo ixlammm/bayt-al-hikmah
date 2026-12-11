@@ -52,7 +52,8 @@ services:
       context: ../../api
       dockerfile: Dockerfile
     restart: unless-stopped
-    environment: <<: *api-environment
+    environment:
+      <<: *api-environment
     volumes:
       - api-storage:/app/storage/app/public
     depends_on:
@@ -68,7 +69,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     command: ['php', 'artisan', 'queue:work', '--tries=2', '--timeout=300', '--sleep=1']
-    environment: <<: *api-environment
+    environment:
+      <<: *api-environment
     volumes:
       - api-storage:/app/storage/app/public
     depends_on:
