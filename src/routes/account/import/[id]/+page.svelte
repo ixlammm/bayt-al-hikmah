@@ -235,7 +235,7 @@
 
 	async function confirm(user: User) {
 		if (!canConfirm) {
-			error = t('imports.confirm');
+			error = t('imports.categoryRequired');
 			return;
 		}
 
@@ -527,6 +527,10 @@
 							</div>
 						</Card>
 					{/each}
+
+					{#if selected.length > 0 && selected.some((candidate) => candidate.categoryId === '')}
+						<Alert tone="warning">{t('imports.categoryRequired')}</Alert>
+					{/if}
 
 					<div class="sticky bottom-4 z-10">
 						<Card padding="md">

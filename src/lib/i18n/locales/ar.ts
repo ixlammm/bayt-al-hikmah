@@ -376,6 +376,7 @@ export const ui = {
 		unlinkAuthor: 'إلغاء الربط',
 		category: 'التصنيف',
 		chooseCategory: 'اختر تصنيفاً',
+		categoryRequired: 'اختر تصنيفاً لكل كتاب مختار قبل التأكيد.',
 		volumes: 'المجلدات',
 		paper: 'جودة الورق',
 		verifier: 'المحقق',

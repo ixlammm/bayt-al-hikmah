@@ -63,9 +63,13 @@
 
 <div class="rounded-lg border border-line bg-white p-3">
 	<div class="flex flex-wrap items-center gap-2">
-		<span class="min-w-0 flex-1 truncate text-sm font-bold text-ink">
-			{author.linked_name ?? author.name}
-		</span>
+		{#if author.author_id}
+			<span class="min-w-0 flex-1 truncate text-sm font-bold text-ink">
+				{author.linked_name ?? author.name}
+			</span>
+		{:else}
+			<Input bind:value={author.name} class="min-w-0 flex-1" />
+		{/if}
 
 		{#if author.status === 'matched' && author.author_id}
 			<Badge tone="success">{t('imports.matched', { name: author.linked_name ?? author.name })}</Badge>
