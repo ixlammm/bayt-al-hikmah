@@ -112,6 +112,21 @@
 						</div>
 					{/if}
 				</dl>
+
+				<div
+					class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4"
+				>
+					<div>
+						<p class="text-xs font-bold text-muted">{t('imports.pointsLabel')}</p>
+						<p class="font-serif text-2xl font-bold text-ink">
+							{t('imports.points', { count: session.store.points_balance })}
+						</p>
+						<p class="text-xs text-muted">
+							{t('imports.cost', { count: session.store.telegram_book_cost })}
+						</p>
+					</div>
+					<Button href="/account/import" shape="rounded">{t('imports.title')}</Button>
+				</div>
 			</Card>
 		{/if}
 	</Container>

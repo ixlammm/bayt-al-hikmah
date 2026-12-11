@@ -27,7 +27,17 @@ const messages: Record<string, MessageKey> = {
 	'books/load-failed': 'sellerBooks.errors.loadFailed',
 	'books/save-failed': 'sellerBooks.errors.saveFailed',
 	'books/delete-failed': 'sellerBooks.errors.deleteFailed',
-	'books/no-store': 'sellerBooks.errors.noStore'
+	'books/no-store': 'sellerBooks.errors.noStore',
+	'imports/load-failed': 'imports.errors.loadFailed',
+	'imports/create-failed': 'imports.errors.createFailed',
+	'imports/confirm-failed': 'imports.errors.confirmFailed',
+	'imports/cancel-failed': 'imports.errors.cancelFailed',
+	'imports/invalid-channel': 'imports.errors.invalidChannel',
+	'imports/no-points': 'imports.errors.noPoints',
+	'imports/running': 'imports.errors.running',
+	'imports/already-read': 'imports.errors.alreadyRead',
+	'imports/too-many': 'imports.errors.tooMany',
+	'imports/no-store': 'imports.errors.noStore'
 };
 
 function errorCode(error: unknown): string {

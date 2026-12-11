@@ -12,5 +12,9 @@ export type StoreProfile = StoreProfileInput & {
 	slug?: string;
 	email: string;
 	is_trusted: boolean;
+	points_balance: number;
+	telegram_book_cost: number;
+	telegram_posts_per_import: number;
+	telegram_max_posts_per_import: number;
 	createdAt?: string | null;
 };

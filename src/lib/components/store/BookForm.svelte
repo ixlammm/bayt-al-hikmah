@@ -38,6 +38,7 @@
 	let volumes = $state('1');
 	let paperQuality = $state('');
 	let verifier = $state('');
+	let publisher = $state('');
 	let details = $state('');
 	let pending = $state<'save' | 'publish' | null>(null);
 	let initialized = $state(false);
@@ -74,6 +75,7 @@
 		volumes = String(book.volumes_count);
 		paperQuality = book.paper_quality ?? '';
 		verifier = book.verifier ?? '';
+		publisher = book.publisher ?? '';
 		details = book.details ?? '';
 
 		const category = book.category;
@@ -215,6 +217,7 @@
 		form.set('volumes_count', String(volumeCount));
 		if (paperQuality) form.set('paper_quality', paperQuality);
 		if (verifier.trim()) form.set('verifier', verifier.trim());
+		if (publisher.trim()) form.set('publisher', publisher.trim());
 		if (details.trim()) form.set('details', details.trim());
 
 		for (const name of authors) form.append('authors[]', name);
@@ -345,6 +348,15 @@
 				id="book-verifier"
 				bind:value={verifier}
 				placeholder={t('sellerBooks.form.verifierPlaceholder')}
+				disabled={submitting}
+			/>
+		</Field>
+
+		<Field label={t('sellerBooks.form.publisher')} for="book-publisher">
+			<Input
+				id="book-publisher"
+				bind:value={publisher}
+				placeholder={t('sellerBooks.form.publisherPlaceholder')}
 				disabled={submitting}
 			/>
 		</Field>

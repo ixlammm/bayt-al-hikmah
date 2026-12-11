@@ -1,0 +1,560 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onDestroy } from 'svelte';
+	import type { User } from 'firebase/auth';
+	import Alert from '#lib/base/Alert.svelte';
+	import Badge from '#lib/base/Badge.svelte';
+	import Button from '#lib/base/Button.svelte';
+	import Card from '#lib/base/Card.svelte';
+	import Checkbox from '#lib/base/Checkbox.svelte';
+	import Container from '#lib/base/Container.svelte';
+	import Field from '#lib/base/Field.svelte';
+	import Input from '#lib/base/Input.svelte';
+	import Select from '#lib/base/Select.svelte';
+	import Spinner from '#lib/base/Spinner.svelte';
+	import Textarea from '#lib/base/Textarea.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import CookieBanner from '#lib/components/CookieBanner.svelte';
+	import ImportAuthorRow from '#lib/components/store/ImportAuthorRow.svelte';
+	import { t, type MessageKey } from '#lib/i18n';
+	import { session, refreshStore } from '#lib/auth/session.svelte';
+	import { authErrorMessage } from '#lib/auth/errors';
+	import { fetchBookMeta, type SellerBookMeta } from '#lib/store/books';
+	import {
+		cancelImport,
+		confirmImport,
+		fetchImport,
+		searchAuthorOptions,
+		type ConfirmBook,
+		type EditableAuthor,
+		type ImportCandidate,
+		type ImportStatus,
+		type TelegramImport
+	} from '#lib/store/imports';
+
+	type EditableCandidate = {
+		id: number;
+		message_id: number;
+		message_url: string | null;
+		source_text: string;
+		cover: string | null;
+		title: string;
+		authors: EditableAuthor[];
+		verifier: string;
+		volumes: string;
+		paperQuality: string;
+		publisher: string;
+		details: string;
+		categoryId: string;
+		included: boolean;
+		status: ImportCandidate['status'];
+		bookId: number | null;
+	};
+
+	const importId = $derived(page.params.id ?? '');
+
+	let importData = $state<TelegramImport | null>(null);
+	let meta = $state<SellerBookMeta | null>(null);
+	let candidates = $state<EditableCandidate[]>([]);
+	let pointsBalance = $state(0);
+	let cost = $state(25);
+	let loading = $state(true);
+	let error = $state('');
+	let confirming = $state(false);
+	let cancelling = $state(false);
+	let createdBooks = $state<{ id: number; title: string }[]>([]);
+	let loadedId = '';
+	let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const statusLabels = {
+		queued: 'imports.status.queued',
+		scraping: 'imports.status.scraping',
+		extracting: 'imports.status.extracting',
+		review: 'imports.status.review',
+		completed: 'imports.status.completed',
+		failed: 'imports.status.failed',
+		cancelled: 'imports.status.cancelled'
+	} satisfies Record<ImportStatus, MessageKey>;
+
+	const statusTones: Record<ImportStatus, 'neutral' | 'warning' | 'success' | 'sale'> = {
+		queued: 'neutral',
+		scraping: 'warning',
+		extracting: 'warning',
+		review: 'success',
+		completed: 'success',
+		failed: 'sale',
+		cancelled: 'neutral'
+	};
+
+	const running = $derived(
+		!!importData && ['queued', 'scraping', 'extracting'].includes(importData.status)
+	);
+	const selected = $derived(candidates.filter((candidate) => candidate.included));
+	const canConfirm = $derived(
+		!confirming &&
+			selected.length > 0 &&
+			selected.every((candidate) => candidate.categoryId !== '' && candidate.title.trim() !== '')
+	);
+	const categoryOptions = $derived.by(() => {
+		const map = new Map<number, string>();
+
+		for (const section of meta?.category_sections ?? []) {
+			for (const category of section.categories) {
+				if (!map.has(category.id)) map.set(category.id, `${section.label} · ${category.name}`);
+			}
+
+			for (const group of section.groups) {
+				for (const category of group.categories) {
+					if (!map.has(category.id)) {
+						map.set(category.id, `${section.label} · ${group.title} · ${category.name}`);
+					}
+				}
+			}
+		}
+
+		return [...map.entries()].map(([id, label]) => ({ label, value: String(id) }));
+	});
+
+	onDestroy(() => clearTimeout(pollTimer));
+
+	$effect(() => {
+		if (!session.ready) return;
+		if (!session.signedIn) {
+			void goto('/login');
+			return;
+		}
+		if (!session.store) {
+			void goto('/register');
+			return;
+		}
+
+		const user = session.user;
+		const id = importId;
+		if (!user || !id || loadedId === id) return;
+
+		loadedId = id;
+		void load(user, id);
+	});
+
+	async function load(user: User, id: string) {
+		loading = true;
+		error = '';
+
+		try {
+			const [data, bookMeta] = await Promise.all([fetchImport(user, id), fetchBookMeta(user)]);
+			meta = bookMeta;
+			apply(data);
+		} catch (cause) {
+			error = t(authErrorMessage(cause));
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function poll(user: User) {
+		try {
+			const data = await fetchImport(user, importId);
+			apply(data);
+		} catch {
+			// Keep the last good state; the next poll can recover.
+		}
+	}
+
+	function apply(data: {
+		import: TelegramImport;
+		points_balance: number;
+		telegram_book_cost: number;
+	}) {
+		importData = data.import;
+		pointsBalance = data.points_balance;
+		cost = data.telegram_book_cost;
+
+		if (data.import.status === 'review' && candidates.length === 0) {
+			candidates = (data.import.candidates ?? []).map((candidate) => editable(candidate));
+		}
+
+		if (data.import.status === 'completed') {
+			createdBooks = (data.import.candidates ?? [])
+				.filter((candidate) => candidate.book_id !== null)
+				.map((candidate) => ({ id: candidate.book_id as number, title: candidate.title ?? '' }));
+		}
+
+		if (['queued', 'scraping', 'extracting'].includes(data.import.status)) {
+			clearTimeout(pollTimer);
+			pollTimer = setTimeout(() => {
+				if (session.user) void poll(session.user);
+			}, 2000);
+		}
+	}
+
+	function editable(candidate: ImportCandidate): EditableCandidate {
+		return {
+			id: candidate.id,
+			message_id: candidate.message_id,
+			message_url: candidate.message_url,
+			source_text: candidate.source_text,
+			cover: candidate.cover,
+			title: candidate.title ?? '',
+			authors: (candidate.authors ?? []).map((author) => ({
+				name: author.name,
+				author_id: author.matched?.id ?? null,
+				linked_name: author.matched?.display_name ?? null,
+				status: author.status
+			})),
+			verifier: candidate.verifier ?? '',
+			volumes: String(candidate.volumes_count ?? 1),
+			paperQuality: candidate.paper_quality ?? '',
+			publisher: candidate.publisher ?? '',
+			details: candidate.details ?? '',
+			categoryId: candidate.category ? String(candidate.category.id) : '',
+			included: candidate.status === 'extracted',
+			status: candidate.status,
+			bookId: candidate.book_id
+		};
+	}
+
+	function payload(): ConfirmBook[] {
+		return selected.map((candidate) => ({
+			id: candidate.id,
+			title: candidate.title.trim(),
+			category_id: Number(candidate.categoryId),
+			authors: candidate.authors
+				.map((author) => ({
+					name: (author.linked_name ?? author.name).trim(),
+					author_id: author.author_id
+				}))
+				.filter((author) => author.name !== '' || author.author_id !== null),
+			volumes_count: Math.max(1, Number(candidate.volumes) || 1),
+			paper_quality: candidate.paperQuality || null,
+			verifier: candidate.verifier.trim() || null,
+			publisher: candidate.publisher.trim() || null,
+			details: candidate.details.trim() || null
+		}));
+	}
+
+	async function confirm(user: User) {
+		if (!canConfirm) {
+			error = t('imports.confirm');
+			return;
+		}
+
+		confirming = true;
+		error = '';
+
+		try {
+			const result = await confirmImport(user, importId, payload());
+			createdBooks = result.books;
+			pointsBalance = result.points_balance;
+			importData = result.import;
+			await refreshStore();
+		} catch (cause) {
+			error = t(authErrorMessage(cause));
+		} finally {
+			confirming = false;
+		}
+	}
+
+	async function cancel(user: User) {
+		cancelling = true;
+		error = '';
+
+		try {
+			await cancelImport(user, importId);
+			await goto('/account/import');
+		} catch (cause) {
+			error = t(authErrorMessage(cause));
+		} finally {
+			cancelling = false;
+		}
+	}
+
+	function formatDate(value: string | null): string | null {
+		if (!value) return null;
+		const date = new Date(value);
+		if (Number.isNaN(date.getTime())) return null;
+		return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+	}
+</script>
+
+<svelte:head>
+	<title>{t('imports.title')} · {t('brand')}</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<main class="min-h-[60vh] bg-surface px-4 py-10">
+	<Container size="content">
+		<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+			<div>
+				<div class="flex flex-wrap items-center gap-2">
+					<h1 class="font-serif text-3xl font-bold text-ink">@{importData?.channel ?? '…'}</h1>
+					{#if importData}
+						<Badge tone={statusTones[importData.status]}>
+							{t(statusLabels[importData.status])}
+						</Badge>
+					{/if}
+				</div>
+				{#if importData}
+					<p class="mt-1 text-sm text-muted">
+						{t('imports.postsScanned', { count: importData.posts_scanned })}
+						· {t('imports.booksFound', { count: importData.books_found })}
+						· {t('imports.pointsSpent', { count: importData.points_spent })}
+					</p>
+				{/if}
+			</div>
+			<div class="flex flex-wrap gap-2">
+				<Button href="/account/import" variant="outline" shape="rounded">
+					{t('imports.back')}
+				</Button>
+				<Button href="/account/books" variant="outline" shape="rounded">
+					{t('sellerBooks.manage')}
+				</Button>
+			</div>
+		</div>
+
+		{#if error}
+			<Alert tone="error" class="mb-5">{error}</Alert>
+		{/if}
+
+		{#if loading}
+			<div class="flex justify-center py-16 text-muted">
+				<Spinner size="lg" label={t('imports.loading')} />
+			</div>
+		{:else if importData}
+			{#if importData.error && importData.status !== 'review'}
+				<Alert tone="warning" class="mb-5">{importData.error}</Alert>
+			{/if}
+
+			{#if importData.limit_reached}
+				<Alert tone="warning" class="mb-5">{t('imports.limitReached')}</Alert>
+			{/if}
+
+			{#if importData.failed_posts > 0 && importData.status === 'review'}
+				<Alert tone="warning" class="mb-5">
+					{t('imports.partial', { count: importData.failed_posts })}
+				</Alert>
+			{/if}
+
+			{#if running}
+				<Card padding="lg">
+					<div class="flex flex-col items-center gap-4 py-8 text-center">
+						<Spinner size="lg" label={t('imports.loading')} />
+						<div>
+							<p class="font-serif text-xl font-bold text-ink">
+								{t(statusLabels[importData.status])}
+							</p>
+							<p class="mt-1 max-w-md text-sm text-muted">
+								{importData.status === 'scraping'
+									? t('imports.progress.scraping')
+									: t('imports.progress.extracting')}
+							</p>
+							<p class="mt-2 text-xs text-muted">{t('imports.progress.hint')}</p>
+						</div>
+						{#if importData.status === 'queued' && session.user}
+							<Button
+								variant="outline"
+								shape="rounded"
+								disabled={cancelling}
+								onclick={() => cancel(session.user!)}
+							>
+								{cancelling ? t('imports.cancelling') : t('imports.cancel')}
+							</Button>
+						{/if}
+					</div>
+				</Card>
+			{:else if importData.status === 'failed' || importData.status === 'cancelled'}
+				<Card padding="lg">
+					<div class="flex flex-col items-center gap-3 py-8 text-center">
+						<p class="font-serif text-xl font-bold text-ink">
+							{t(statusLabels[importData.status])}
+						</p>
+						{#if importData.error}
+							<p class="max-w-md text-sm text-muted">{importData.error}</p>
+						{/if}
+						<Button href="/account/import" shape="rounded">{t('imports.another')}</Button>
+					</div>
+				</Card>
+			{:else if createdBooks.length > 0 || importData.status === 'completed'}
+				<Card padding="lg">
+					<div class="flex flex-col items-center gap-4 py-6 text-center">
+						<Badge tone="success">{t('imports.successTitle')}</Badge>
+						<p class="max-w-lg text-sm leading-relaxed text-muted">{t('imports.successBody')}</p>
+						<div class="flex flex-wrap justify-center gap-2">
+							<Button href="/account/books" shape="rounded">{t('imports.viewBooks')}</Button>
+							<Button href="/account/import" variant="outline" shape="rounded">
+								{t('imports.another')}
+							</Button>
+						</div>
+					</div>
+
+					{#if createdBooks.length > 0}
+						<ul class="mt-4 divide-y divide-line border-t border-line">
+							{#each createdBooks as book (book.id)}
+								<li class="flex items-center justify-between gap-3 py-2">
+									<a
+										href={`/account/books/${book.id}`}
+										class="min-w-0 truncate text-sm font-bold text-ink hover:text-primary-deep"
+									>
+										{book.title}
+									</a>
+									<a
+										href={`/account/books/${book.id}`}
+										class="shrink-0 text-xs font-bold text-primary-deep underline underline-offset-4"
+									>
+										{t('sellerBooks.edit')}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</Card>
+			{:else if candidates.length === 0}
+				<Card padding="lg">
+					<div class="flex flex-col items-center gap-3 py-10 text-center">
+						<p class="font-serif text-xl font-bold text-ink">{t('imports.empty')}</p>
+						<Button href="/account/import" shape="rounded">{t('imports.another')}</Button>
+					</div>
+				</Card>
+			{:else}
+				<div class="flex flex-col gap-4">
+					<div>
+						<h2 class="font-serif text-2xl font-bold text-ink">{t('imports.reviewTitle')}</h2>
+						<p class="mt-1 max-w-2xl text-sm text-muted">{t('imports.reviewDescription')}</p>
+					</div>
+
+					{#each candidates as candidate (candidate.id)}
+						<Card padding="lg" class={candidate.included ? '' : 'opacity-60'}>
+							<div class="flex items-start gap-3">
+								<Checkbox bind:checked={candidate.included} label={t('imports.include')} />
+
+								{#if candidate.cover}
+									<img
+										src={candidate.cover}
+										alt={candidate.title}
+										class="h-24 w-16 shrink-0 rounded border border-line object-cover"
+									/>
+								{/if}
+
+								<div class="min-w-0 flex-1">
+									<div class="flex flex-wrap items-center gap-2">
+										<span class="text-xs font-bold text-muted">
+											#{candidate.message_id}
+											{#if candidate.message_url}
+												<a
+													href={candidate.message_url}
+													target="_blank"
+													rel="noreferrer"
+													class="text-primary-deep underline underline-offset-4"
+												>
+													{t('imports.source')}
+												</a>
+											{/if}
+										</span>
+									</div>
+
+									<Field label={t('imports.titleField')} for={`title-${candidate.id}`} class="mt-3">
+										<Input id={`title-${candidate.id}`} bind:value={candidate.title} />
+									</Field>
+
+									<Field label={t('imports.category')} for={`category-${candidate.id}`} class="mt-3">
+										<Select
+											id={`category-${candidate.id}`}
+											bind:value={candidate.categoryId}
+											options={categoryOptions}
+											placeholder={t('imports.chooseCategory')}
+										/>
+									</Field>
+
+									<div class="mt-3 grid gap-3 sm:grid-cols-2">
+										<Field label={t('imports.volumes')} for={`volumes-${candidate.id}`}>
+											<Input
+												id={`volumes-${candidate.id}`}
+												type="number"
+												bind:value={candidate.volumes}
+											/>
+										</Field>
+
+										<Field label={t('imports.paper')} for={`paper-${candidate.id}`}>
+											<Select
+												id={`paper-${candidate.id}`}
+												bind:value={candidate.paperQuality}
+												options={(meta?.paper_qualities ?? []).map((quality) => ({
+													label: quality,
+													value: quality
+												}))}
+												placeholder={t('sellerBooks.form.paperQualityPlaceholder')}
+											/>
+										</Field>
+
+										<Field label={t('imports.verifier')} for={`verifier-${candidate.id}`}>
+											<Input id={`verifier-${candidate.id}`} bind:value={candidate.verifier} />
+										</Field>
+
+										<Field label={t('imports.publisher')} for={`publisher-${candidate.id}`}>
+											<Input id={`publisher-${candidate.id}`} bind:value={candidate.publisher} />
+										</Field>
+									</div>
+
+									<Field label={t('imports.details')} for={`details-${candidate.id}`} class="mt-3">
+										<Textarea id={`details-${candidate.id}`} bind:value={candidate.details} rows={3} />
+									</Field>
+
+									<div class="mt-4">
+										<p class="mb-2 text-sm font-bold text-ink">{t('imports.authors')}</p>
+										{#if candidate.authors.length === 0}
+											<p class="text-xs text-muted">{t('imports.unmatched')}</p>
+										{:else}
+											<div class="grid gap-2 sm:grid-cols-2">
+												{#each candidate.authors as author, authorIndex}
+													<ImportAuthorRow
+														bind:author={candidate.authors[authorIndex]}
+														search={(query) => (session.user ? searchAuthorOptions(session.user, query) : Promise.resolve([]))}
+													/>
+												{/each}
+											</div>
+										{/if}
+									</div>
+
+									{#if candidate.source_text}
+										<details class="mt-4 text-xs text-muted">
+											<summary class="cursor-pointer font-bold text-muted">
+												{t('imports.source')}
+											</summary>
+											<p class="mt-2 whitespace-pre-line leading-relaxed">{candidate.source_text}</p>
+										</details>
+									{/if}
+								</div>
+							</div>
+						</Card>
+					{/each}
+
+					<div class="sticky bottom-4 z-10">
+						<Card padding="md">
+							<div class="flex flex-wrap items-center justify-between gap-3">
+								<div>
+									<p class="text-sm font-bold text-ink">
+										{t('imports.selected', { count: selected.length, total: candidates.length })}
+									</p>
+									<p class="text-xs text-muted">
+										{t('imports.cost', { count: cost })} · {t('imports.points', { count: pointsBalance })}
+									</p>
+									<p class="text-xs text-muted">{t('imports.confirmHint')}</p>
+								</div>
+								<Button
+									shape="rounded"
+									disabled={!canConfirm}
+									onclick={() => (session.user ? confirm(session.user) : undefined)}
+								>
+									{confirming ? t('imports.confirming') : t('imports.confirm')}
+								</Button>
+							</div>
+						</Card>
+					</div>
+				</div>
+			{/if}
+		{/if}
+	</Container>
+</main>
+
+<Footer />
+<CookieBanner />

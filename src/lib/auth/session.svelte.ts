@@ -175,6 +175,16 @@ export async function completeStoreProfile(input: StoreProfileInput): Promise<St
 	return store;
 }
 
+/** Re-reads the store profile after points or books change in another screen. */
+export async function refreshStore(): Promise<StoreProfile | null> {
+	const user = currentUser;
+	if (!user) return null;
+
+	const store = await loadStore(user);
+	currentStore = store;
+	return store;
+}
+
 export async function signOut() {
 	const { sdk, auth } = await authSdk();
 	await sdk.signOut(auth);

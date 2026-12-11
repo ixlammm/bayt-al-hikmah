@@ -118,7 +118,12 @@
 				<h1 class="font-serif text-3xl font-bold text-ink">{t('sellerBooks.title')}</h1>
 				<p class="mt-1 text-sm text-muted">{t('sellerBooks.description')}</p>
 			</div>
-			<Button href="/account/books/new" shape="rounded">{t('sellerBooks.add')}</Button>
+			<div class="flex flex-wrap gap-2">
+				<Button href="/account/import" variant="outline" shape="rounded">
+					{t('imports.title')}
+				</Button>
+				<Button href="/account/books/new" shape="rounded">{t('sellerBooks.add')}</Button>
+			</div>
 		</div>
 
 		{#if error}
@@ -132,7 +137,12 @@
 		{:else if books.length === 0}
 			<Card padding="lg">
 				<EmptyState title={t('sellerBooks.emptyTitle')} body={t('sellerBooks.emptyBody')}>
-					<Button href="/account/books/new" shape="rounded">{t('sellerBooks.add')}</Button>
+					<div class="flex flex-wrap gap-2">
+						<Button href="/account/import" variant="outline" shape="rounded">
+							{t('imports.title')}
+						</Button>
+						<Button href="/account/books/new" shape="rounded">{t('sellerBooks.add')}</Button>
+					</div>
 				</EmptyState>
 			</Card>
 		{:else}

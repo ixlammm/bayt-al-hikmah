@@ -13,6 +13,7 @@ export type SellerBook = {
 	volumes_count: number;
 	paper_quality: string | null;
 	verifier: string | null;
+	publisher: string | null;
 	details: string | null;
 	status: BookStatus;
 	review_message: string | null;
