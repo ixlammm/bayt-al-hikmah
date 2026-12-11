@@ -12,7 +12,7 @@ return [
         'key' => env('GEMINI_API_KEY'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         'chat_model' => env('GEMINI_CHAT_MODEL', 'gemini-3.5-flash'),
-        'embedding_model' => env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-001'),
+        'embedding_model' => env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-2'),
     ],
 
     'embedding_dimensions' => (int) env('AI_EMBEDDING_DIMENSIONS', 1536),
