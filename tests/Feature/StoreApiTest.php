@@ -66,7 +66,8 @@ class StoreApiTest extends TestCase
             ->assertJsonPath('store.owner_name', 'أحمد بن سالم')
             ->assertJsonPath('store.city', 'الجزائر')
             ->assertJsonPath('store.email', 'seller@example.com')
-            ->assertJsonPath('store.slug', 'mktb-alafk');
+            ->assertJsonPath('store.slug', 'mktb-alafk')
+            ->assertJsonPath('store.points_balance', 500);
 
         $this->assertDatabaseHas('libraries', [
             'firebase_uid' => 'firebase-uid-1',

@@ -27,6 +27,7 @@ class LibraryFactory extends Factory
             'show_contact_details' => false,
             'is_verified' => false,
             'is_partner' => false,
+            'points_balance' => 0,
         ];
     }
 }

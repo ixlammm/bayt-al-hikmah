@@ -38,6 +38,7 @@ class Library extends Model
             'is_verified' => 'boolean',
             'is_partner' => 'boolean',
             'is_trusted' => 'boolean',
+            'points_balance' => 'integer',
         ];
     }
 
@@ -54,5 +55,15 @@ class Library extends Model
     public function links(): HasMany
     {
         return $this->hasMany(LibraryLink::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function pointTransactions(): HasMany
+    {
+        return $this->hasMany(PointTransaction::class)->orderByDesc('id');
+    }
+
+    public function telegramImports(): HasMany
+    {
+        return $this->hasMany(TelegramImport::class)->orderByDesc('id');
     }
 }

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Library;
+use App\Services\PointLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -42,20 +44,28 @@ class StoreController extends Controller
 
         $email = $request->attributes->get('firebase_email');
 
-        $library = Library::query()->create([
-            'firebase_uid' => $uid,
-            'name' => trim($data['name']),
-            'owner_name' => trim($data['owner_name']),
-            'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
-            'slug' => $this->uniqueSlug($data['name'], is_string($email) ? $email : null, $uid),
-            'has_physical_location' => true,
-            'physical_location' => trim($data['city']),
-            'email' => is_string($email) && $email !== '' ? $email : null,
-            'phone' => trim($data['phone']),
-            'show_contact_details' => true,
-            'is_verified' => false,
-            'is_partner' => false,
-        ]);
+        $library = DB::transaction(function () use ($data, $email, $uid) {
+            $library = Library::query()->create([
+                'firebase_uid' => $uid,
+                'name' => trim($data['name']),
+                'owner_name' => trim($data['owner_name']),
+                'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
+                'slug' => $this->uniqueSlug($data['name'], is_string($email) ? $email : null, $uid),
+                'has_physical_location' => true,
+                'physical_location' => trim($data['city']),
+                'email' => is_string($email) && $email !== '' ? $email : null,
+                'phone' => trim($data['phone']),
+                'show_contact_details' => true,
+                'is_verified' => false,
+                'is_partner' => false,
+            ]);
+
+            app(PointLedger::class)->welcome($library);
+
+            return $library;
+        });
+
+        $library->refresh();
 
         return response()->json([
             'store' => $this->payload($library),
@@ -112,6 +122,7 @@ class StoreController extends Controller
             'description' => $library->description,
             'email' => $library->email,
             'is_trusted' => $library->is_trusted,
+            'points_balance' => $library->points_balance,
             'created_at' => $library->created_at?->toIso8601String(),
         ];
     }
