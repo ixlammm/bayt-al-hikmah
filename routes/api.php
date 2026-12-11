@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\SiteContentController;
 use App\Http\Controllers\Api\StoreBookController;
 use App\Http\Controllers\Api\StoreController;
+use App\Http\Controllers\Api\StoreImportController;
+use App\Http\Controllers\Api\StorePointsController;
 use Illuminate\Support\Facades\Route;
 
 // Public read-only content for the storefront.
@@ -18,6 +20,12 @@ Route::middleware('firebase')->group(function () {
     Route::get('store/books', [StoreBookController::class, 'index'])->name('api.store.books.index');
     Route::get('store/books/meta', [StoreBookController::class, 'meta'])->name('api.store.books.meta');
     Route::get('store/authors', [StoreBookController::class, 'authors'])->name('api.store.authors');
+    Route::get('store/points', StorePointsController::class)->name('api.store.points');
+    Route::get('store/imports', [StoreImportController::class, 'index'])->name('api.store.imports.index');
+    Route::post('store/imports', [StoreImportController::class, 'store'])->name('api.store.imports.store');
+    Route::get('store/imports/{import}', [StoreImportController::class, 'show'])->name('api.store.imports.show');
+    Route::post('store/imports/{import}/confirm', [StoreImportController::class, 'confirm'])->name('api.store.imports.confirm');
+    Route::delete('store/imports/{import}', [StoreImportController::class, 'cancel'])->name('api.store.imports.cancel');
     Route::post('store/books', [StoreBookController::class, 'store'])->name('api.store.books.store');
     Route::post('store/books/{book}/status', [StoreBookController::class, 'status'])->name('api.store.books.status');
     Route::get('store/books/{book}', [StoreBookController::class, 'show'])->name('api.store.books.show');

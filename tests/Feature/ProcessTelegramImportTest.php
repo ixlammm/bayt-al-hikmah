@@ -1,0 +1,288 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\ProcessTelegramImport;
+use App\Models\Author;
+use App\Models\Category;
+use App\Models\Library;
+use App\Models\NavItem;
+use App\Models\PointTransaction;
+use App\Models\TelegramImport;
+use App\Models\TelegramImportBook;
+use App\Services\Ai\AiClient;
+use App\Services\PointLedger;
+use App\Services\Telegram\AuthorMatcher;
+use App\Services\Telegram\BookExtractor;
+use App\Services\Telegram\CoverDownloader;
+use App\Services\Telegram\TelegramScraper;
+use App\Support\Telegram\PostSanitizer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Mockery;
+use Tests\Support\FakeAiClient;
+use Tests\TestCase;
+
+class ProcessTelegramImportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Category $category;
+
+    private Library $library;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+        config([
+            'points.telegram_book' => 25,
+            'ai.extraction_batch' => 5,
+            'ai.author_batch' => 8,
+        ]);
+
+        $this->category = Category::factory()->create(['name' => 'الوقف والابتداء']);
+        $item = NavItem::factory()->create(['label' => 'القرآن وعلومه']);
+        $group = $item->groups()->create(['title' => 'علوم القرآن', 'position' => 0]);
+        $group->links()->create([
+            'label' => 'الوقف والابتداء',
+            'category_id' => $this->category->id,
+            'position' => 0,
+        ]);
+
+        $this->library = Library::factory()->create([
+            'firebase_uid' => 'firebase-uid-1',
+            'points_balance' => 500,
+        ]);
+    }
+
+    public function test_it_scrapes_extracts_verifies_and_charges_per_book(): void
+    {
+        $ibnAlJawzi = Author::factory()->create(['display_name' => 'ابن الجوزي']);
+        Author::factory()->create(['display_name' => 'خالد المشيقح']);
+
+        $fake = $this->fakeAi($ibnAlJawzi->id);
+        $import = $this->queuedImport();
+        $this->runJob($import, $this->fakeScraper($this->posts()), $fake);
+
+        $import->refresh();
+        $this->assertSame(TelegramImport::STATUS_REVIEW, $import->status);
+        $this->assertSame(2, $import->books_found);
+        $this->assertSame(50, $import->points_spent);
+        $this->assertSame(2, $import->posts_scanned);
+        $this->assertSame(450, $this->library->fresh()->points_balance);
+        $this->assertSame(2, PointTransaction::query()->count());
+
+        $candidates = TelegramImportBook::query()->orderBy('id')->get();
+        $this->assertCount(2, $candidates);
+        $this->assertSame('الاقتداء في معرفة الوقف والابتداء', $candidates[0]->title);
+        $this->assertSame('دار اللؤلؤة', $candidates[0]->publisher);
+        $this->assertSame('ورق أصفر', $candidates[0]->paper_quality);
+        $this->assertSame(4, $candidates[0]->volumes_count);
+        $this->assertSame($this->category->id, $candidates[0]->category_id);
+        $this->assertStringNotContainsString('0665966923', $candidates[0]->source_text);
+        $this->assertStringNotContainsString('مكتبة العلم الصافي', $candidates[0]->source_text);
+        $this->assertSame('matched', $candidates[0]->author_matches[0]['status']);
+        $this->assertSame($ibnAlJawzi->id, $candidates[0]->author_matches[0]['matched']['id']);
+        $this->assertSame('unmatched', $candidates[1]->author_matches[0]['status']);
+    }
+
+    public function test_a_second_import_of_the_same_channel_does_not_charge_again(): void
+    {
+        $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
+
+        $first = $this->queuedImport();
+        $this->runJob($first, $this->fakeScraper($this->posts()), $this->lastFake);
+
+        $second = $this->queuedImport();
+        $this->runJob($second, $this->fakeScraper($this->posts()), $this->lastFake);
+
+        $this->assertSame(450, $this->library->fresh()->points_balance);
+        $this->assertSame(2, TelegramImportBook::query()->count());
+        $this->assertSame(TelegramImport::STATUS_COMPLETED, $second->fresh()->status);
+        $this->assertSame(0, $second->fresh()->books_found);
+    }
+
+    public function test_capacity_stops_the_import_at_the_remaining_points(): void
+    {
+        $this->library->forceFill(['points_balance' => 30])->save();
+        $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
+
+        $import = $this->queuedImport();
+        $this->runJob($import, $this->fakeScraper($this->posts()), $this->lastFake);
+
+        $import->refresh();
+        $this->assertSame(1, $import->books_found);
+        $this->assertTrue($import->limit_reached);
+        $this->assertSame(5, $this->library->fresh()->points_balance);
+        $this->assertSame(1, TelegramImportBook::query()->count());
+    }
+
+    public function test_no_points_fails_without_reading_anything(): void
+    {
+        $this->library->forceFill(['points_balance' => 0])->save();
+        $fake = new FakeAiClient;
+
+        $import = $this->queuedImport();
+        $this->runJob($import, $this->fakeScraper($this->posts()), $fake);
+
+        $import->refresh();
+        $this->assertSame(TelegramImport::STATUS_FAILED, $import->status);
+        $this->assertStringContainsString('enough points', $import->error);
+        $this->assertSame(0, TelegramImportBook::query()->count());
+        $this->assertSame([], $fake->calls);
+    }
+
+    public function test_a_failed_extraction_costs_nothing(): void
+    {
+        $fake = new FakeAiClient;
+        $fake->fail = true;
+
+        $import = $this->queuedImport();
+        $this->runJob($import, $this->fakeScraper($this->posts()), $fake);
+
+        $import->refresh();
+        $this->assertSame(TelegramImport::STATUS_FAILED, $import->status);
+        $this->assertSame(500, $this->library->fresh()->points_balance);
+        $this->assertSame(0, TelegramImportBook::query()->count());
+    }
+
+    public function test_multiple_books_in_one_post_get_separate_indexes(): void
+    {
+        $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
+
+        $fake = new FakeAiClient;
+        $fake->queueJson([
+            'results' => [[
+                'message_id' => 101,
+                'books' => [
+                    ['title' => 'الكتاب الأول', 'authors' => [], 'verifier' => null, 'volumes_count' => 1, 'paper_quality' => null, 'publisher' => null, 'details' => null, 'category_id' => null],
+                    ['title' => 'الكتاب الثاني', 'authors' => [], 'verifier' => null, 'volumes_count' => 1, 'paper_quality' => null, 'publisher' => null, 'details' => null, 'category_id' => null],
+                ],
+            ]],
+        ]);
+
+        $import = $this->queuedImport();
+        $this->runJob($import, $this->fakeScraper([$this->posts()[0]]), $fake);
+
+        $this->assertSame([0, 1], TelegramImportBook::query()->orderBy('id')->pluck('book_index')->all());
+    }
+
+    /** @var list<FakeAiClient> */
+    private array $fakes = [];
+
+    private function fakeAi(int $authorId): FakeAiClient
+    {
+        $fake = new FakeAiClient;
+        $fake->queueJson([
+            'results' => [
+                [
+                    'message_id' => 101,
+                    'books' => [[
+                        'title' => 'الاقتداء في معرفة الوقف والابتداء',
+                        'authors' => ['أبو الفرج ابن الجوزي'],
+                        'verifier' => 'خالد أبو الجود',
+                        'volumes_count' => 4,
+                        'paper_quality' => 'ورق أصفر',
+                        'publisher' => 'دار اللؤلؤة',
+                        'details' => null,
+                        'category_id' => $this->category->id,
+                    ]],
+                ],
+                [
+                    'message_id' => 102,
+                    'books' => [[
+                        'title' => 'أحاديث الإيمان',
+                        'authors' => ['أحمد المشيقح'],
+                        'verifier' => null,
+                        'volumes_count' => 1,
+                        'paper_quality' => 'شاموا',
+                        'publisher' => 'العالمية مصر',
+                        'details' => null,
+                        'category_id' => null,
+                    ]],
+                ],
+            ],
+        ]);
+        $fake->queueJson([
+            'decisions' => [
+                ['index' => 0, 'choice_id' => $authorId, 'confidence' => 0.9, 'reason' => 'lineage'],
+                ['index' => 1, 'choice_id' => null, 'confidence' => 0.0, 'reason' => 'different person'],
+            ],
+        ]);
+
+        $this->lastFake = $fake;
+
+        return $fake;
+    }
+
+    private ?FakeAiClient $lastFake = null;
+
+    private function queuedImport(): TelegramImport
+    {
+        return TelegramImport::factory()->create([
+            'library_id' => $this->library->id,
+            'channel' => 'ilmsafi',
+            'status' => TelegramImport::STATUS_QUEUED,
+            'requested_limit' => 10,
+            'posts_scanned' => 0,
+            'books_found' => 0,
+            'points_spent' => 0,
+            'started_at' => null,
+            'finished_at' => null,
+        ]);
+    }
+
+    /** @param list<array<string, mixed>> $posts */
+    private function fakeScraper(array $posts): TelegramScraper
+    {
+        $mock = Mockery::mock(TelegramScraper::class);
+        $mock->shouldReceive('fetch')->andReturn($posts);
+
+        return $mock;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function posts(): array
+    {
+        return [
+            [
+                'id' => 101,
+                'channel' => 'ilmsafi',
+                'url' => 'https://t.me/ilmsafi/101',
+                'date' => '2026-12-11T10:00:00+00:00',
+                'text' => "الاقتداء في معرفة الوقف والابتداء تأليف أبي محمد عبدالله بن عمر النكزاوي (4 مجلدات ورق أصفر) دار اللؤلؤة 11500دج\n\n(مكتبة العلم الصافي) الصنوبر البحري\n\nللطلب أو الاستفسار 0665966923",
+                'media' => [],
+            ],
+            [
+                'id' => 102,
+                'channel' => 'ilmsafi',
+                'url' => 'https://t.me/ilmsafi/102',
+                'date' => '2026-12-11T09:00:00+00:00',
+                'text' => "أحاديث الإيمان تأليف الشيخ عبدالرزاق البدر (مجلد واحد ورق أصفر) العالمية مصر 1200دج\n\nللطلب 0665966923",
+                'media' => [],
+            ],
+        ];
+    }
+
+    private function runJob(TelegramImport $import, TelegramScraper $scraper, FakeAiClient $fake): void
+    {
+        $this->app->instance(TelegramScraper::class, $scraper);
+        $this->app->instance(AiClient::class, $fake);
+
+        $covers = Mockery::mock(CoverDownloader::class);
+        $covers->shouldReceive('download')->andReturn(null);
+        $this->app->instance(CoverDownloader::class, $covers);
+
+        $job = new ProcessTelegramImport($import->id);
+        $job->handle(
+            app(TelegramScraper::class),
+            app(PostSanitizer::class),
+            app(BookExtractor::class),
+            app(AuthorMatcher::class),
+            app(PointLedger::class),
+            app(CoverDownloader::class),
+        );
+    }
+}

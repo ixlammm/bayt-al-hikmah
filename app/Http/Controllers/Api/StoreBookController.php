@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\BookImage;
-use App\Models\Category;
 use App\Models\Library;
-use App\Models\NavItem;
+use App\Support\BookPresenter;
 use App\Support\Media;
+use App\Support\StoreCategoryTree;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,59 +38,10 @@ class StoreBookController extends Controller
         ]);
     }
 
-    public function meta(): JsonResponse
+    public function meta(StoreCategoryTree $tree): JsonResponse
     {
-        $sections = NavItem::query()
-            ->visible()
-            ->ordered()
-            ->with(['category', 'groups.links.category'])
-            ->get()
-            ->map(function (NavItem $item) {
-                $groups = $item->groups
-                    ->map(function ($group) {
-                        $categories = $group->links
-                            ->map(fn ($link) => $link->category)
-                            ->filter()
-                            ->unique('id')
-                            ->values();
-
-                        return [
-                            'id' => $group->id,
-                            'title' => $group->title,
-                            'categories' => $categories
-                                ->map(fn (Category $category) => [
-                                    'id' => $category->id,
-                                    'name' => $category->name,
-                                    'slug' => $category->slug,
-                                ])
-                                ->all(),
-                        ];
-                    })
-                    ->filter(fn (array $group) => $group['categories'] !== [])
-                    ->values();
-
-                $direct = $item->category ? [[
-                    'id' => $item->category->id,
-                    'name' => $item->category->name,
-                    'slug' => $item->category->slug,
-                ]] : [];
-
-                if ($groups->isEmpty() && $direct === []) {
-                    return null;
-                }
-
-                return [
-                    'id' => $item->id,
-                    'label' => $item->label,
-                    'groups' => $groups->all(),
-                    'categories' => $direct,
-                ];
-            })
-            ->filter()
-            ->values();
-
         return response()->json([
-            'category_sections' => $sections,
+            'category_sections' => $tree->sections(),
             'paper_qualities' => config('catalogue.paper_qualities'),
         ]);
     }
@@ -280,6 +231,7 @@ class StoreBookController extends Controller
             'volumes_count' => ['required', 'integer', 'min:1', 'max:100'],
             'paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'verifier' => ['nullable', 'string', 'max:150'],
+            'publisher' => ['nullable', 'string', 'max:150'],
             'details' => ['nullable', 'string', 'max:20000'],
             'status' => ['nullable', Rule::in([Book::STATUS_DRAFT, Book::STATUS_PUBLISHED])],
             'images' => ['nullable', 'array', 'max:5'],
@@ -301,6 +253,7 @@ class StoreBookController extends Controller
             'volumes_count' => (int) $data['volumes_count'],
             'paper_quality' => $data['paper_quality'] ?? null,
             'verifier' => $data['verifier'] ?? null,
+            'publisher' => $data['publisher'] ?? null,
             'details' => $data['details'] ?? null,
         ];
     }
@@ -371,30 +324,6 @@ class StoreBookController extends Controller
     /** @return array<string, mixed> */
     private function payload(Book $book): array
     {
-        return [
-            'id' => $book->id,
-            'title' => $book->title,
-            'category' => $book->category ? [
-                'id' => $book->category->id,
-                'name' => $book->category->name,
-                'slug' => $book->category->slug,
-            ] : null,
-            'authors' => $book->authors->pluck('name')->all(),
-            'volumes_count' => $book->volumes_count,
-            'paper_quality' => $book->paper_quality,
-            'verifier' => $book->verifier,
-            'details' => $book->details,
-            'status' => $book->status,
-            'review_message' => $book->review_message,
-            'reviewed_at' => $book->reviewed_at?->toIso8601String(),
-            'cover' => Media::url($book->images->first()?->path),
-            'images' => $book->images
-                ->map(fn (BookImage $image) => [
-                    'id' => $image->id,
-                    'url' => Media::url($image->path),
-                ])
-                ->all(),
-            'created_at' => $book->created_at?->toIso8601String(),
-        ];
+        return app(BookPresenter::class)->payload($book);
     }
 }

@@ -19,10 +19,14 @@ use Illuminate\Support\Collection;
     'volumes_count',
     'paper_quality',
     'verifier',
+    'publisher',
     'details',
     'status',
     'review_message',
     'reviewed_at',
+    'source',
+    'source_id',
+    'source_url',
 ])]
 class Book extends Model
 {
