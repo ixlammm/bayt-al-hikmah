@@ -126,7 +126,9 @@ class AuthorMatcher
             return array_fill(0, count($names), null);
         }
 
-        if (! Author::query()->whereNotNull('embedding')->exists()) {
+        $model = (string) config('ai.gemini.embedding_model');
+
+        if (! Author::query()->whereNotNull('embedding')->where('embedding_model', $model)->exists()) {
             return array_fill(0, count($names), null);
         }
 
@@ -187,9 +189,10 @@ class AuthorMatcher
         if ($vector !== null && DB::getDriverName() === 'pgsql') {
             try {
                 $literal = '['.implode(',', array_map(fn (float $value) => sprintf('%.8F', $value), $vector)).']';
+                $model = (string) config('ai.gemini.embedding_model');
                 $rows = DB::select(
-                    'select id, display_name, 1 - (embedding <=> cast(? as vector)) as score from authors where embedding is not null order by embedding <=> cast(? as vector) limit 5',
-                    [$literal, $literal],
+                    'select id, display_name, 1 - (embedding <=> cast(? as vector)) as score from authors where embedding is not null and embedding_model = ? order by embedding <=> cast(? as vector) limit 5',
+                    [$literal, $model, $literal],
                 );
 
                 $vectorIds = [];
