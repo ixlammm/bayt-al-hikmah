@@ -192,7 +192,7 @@ class GeminiClient implements AiClient
 
                 if ($status === 429) {
                     $retryAfter = (int) $response->header('Retry-After');
-                    sleep(min(90, max(5, $retryAfter > 0 ? $retryAfter : 60)));
+                    sleep(min(120, max(30, $retryAfter > 0 ? $retryAfter : 90)));
                 } else {
                     $this->backoff($attempt);
                 }
