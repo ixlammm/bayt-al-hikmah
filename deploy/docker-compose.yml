@@ -1,8 +1,38 @@
 name: kitabok
 
+x-api-environment: &api-environment
+  APP_NAME: Kitabok
+  APP_ENV: production
+  APP_DEBUG: 'false'
+  APP_KEY: ${APP_KEY:?set APP_KEY in deploy/.env}
+  APP_URL: ${APP_ORIGIN:?set APP_ORIGIN in deploy/.env}
+  LOG_CHANNEL: stderr
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_PORT: '5432'
+  DB_DATABASE: ${POSTGRES_DB:-kitabok}
+  DB_USERNAME: ${POSTGRES_USER:-kitabok}
+  DB_PASSWORD: ${POSTGRES_PASSWORD}
+  DB_QUEUE_RETRY_AFTER: '360'
+  FRONTEND_URL: ${APP_ORIGIN}
+  FRONTEND_URLS: ${APP_ORIGIN}
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+  ADMIN_NAME: ${ADMIN_NAME:-Site Admin}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitabok.test}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deploy/.env}
+  TGSCRAPER_URL: http://scraper:8090
+  TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:?set TGSCRAPER_TOKEN in deploy/.env}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY in deploy/.env}
+  GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3.5-flash}
+  GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+  AI_EMBEDDING_DIMENSIONS: ${AI_EMBEDDING_DIMENSIONS:-1536}
+  AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-12}
+  AI_EMBEDDING_REQUESTS_PER_MINUTE: ${AI_EMBEDDING_REQUESTS_PER_MINUTE:-1}
+
 services:
   db:
-    image: postgres:17-alpine
+    # pgvector is required by the author embedding search.
+    image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-kitabok}
@@ -22,25 +52,7 @@ services:
       context: ../../api
       dockerfile: Dockerfile
     restart: unless-stopped
-    environment:
-      APP_NAME: Kitabok
-      APP_ENV: production
-      APP_DEBUG: 'false'
-      APP_KEY: ${APP_KEY:?set APP_KEY in deploy/.env}
-      APP_URL: ${APP_ORIGIN:?set APP_ORIGIN in deploy/.env}
-      LOG_CHANNEL: stderr
-      DB_CONNECTION: pgsql
-      DB_HOST: db
-      DB_PORT: '5432'
-      DB_DATABASE: ${POSTGRES_DB:-kitabok}
-      DB_USERNAME: ${POSTGRES_USER:-kitabok}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
-      FRONTEND_URL: ${APP_ORIGIN}
-      FRONTEND_URLS: ${APP_ORIGIN}
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
-      ADMIN_NAME: ${ADMIN_NAME:-Site Admin}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitabok.test}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deploy/.env}
+    environment: <<: *api-environment
     volumes:
       - api-storage:/app/storage/app/public
     depends_on:
@@ -48,6 +60,28 @@ services:
         condition: service_healthy
     ports:
       - '127.0.0.1:8000:8000'
+    networks: [internal]
+
+  worker:
+    build:
+      context: ../../api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ['php', 'artisan', 'queue:work', '--tries=2', '--timeout=300', '--sleep=1']
+    environment: <<: *api-environment
+    volumes:
+      - api-storage:/app/storage/app/public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+  scraper:
+    build:
+      context: ../../scraping
+    restart: unless-stopped
+    environment:
+      TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:?set TGSCRAPER_TOKEN in deploy/.env}
     networks: [internal]
 
   app:

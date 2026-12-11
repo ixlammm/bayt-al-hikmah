@@ -26,6 +26,7 @@ export type CategoryBook = {
 	volumes_count: number;
 	paper_quality: string | null;
 	verifier: string | null;
+	publisher: string | null;
 	details: string | null;
 	details_html: string;
 	index: BookIndexNode[];

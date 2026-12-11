@@ -41,6 +41,9 @@
 			{#if book.verifier}
 				<span>{t('category.verifier', { value: book.verifier })}</span>
 			{/if}
+			{#if book.publisher}
+				<span>{t('category.publisher', { value: book.publisher })}</span>
+			{/if}
 		</div>
 
 		{#if book.library}

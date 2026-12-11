@@ -445,6 +445,7 @@ export const ui = {
 		volumes: 'عدد المجلدات: {count}',
 		paperQuality: 'جودة الورق: {value}',
 		verifier: 'المحقق: {value}',
+		publisher: 'الناشر: {value}',
 		libraryLabel: 'من {name}',
 		verifiedLibrary: 'مكتبة موثوقة',
 		partnerLibrary: 'مكتبة شريكة',
