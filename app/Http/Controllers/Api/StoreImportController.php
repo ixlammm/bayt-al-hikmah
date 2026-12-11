@@ -224,6 +224,9 @@ class StoreImportController extends Controller
             $book->load(['category', 'authors', 'images']);
         });
 
+        // Covers of candidates the owner skipped are no longer needed.
+        Storage::disk('public')->deleteDirectory('imports/'.$import->id);
+
         return response()->json([
             'books' => $created->map(fn (Book $book) => $presenter->payload($book))->values()->all(),
             'import' => $this->payload($import->refresh()->load(['candidates.category', 'candidates.book'])),
