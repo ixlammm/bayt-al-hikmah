@@ -330,7 +330,10 @@ class StoreImportController extends Controller
         }
 
         $extension = pathinfo($source, PATHINFO_EXTENSION) ?: 'jpg';
-        $target = "books/{$book->id}/cover.{$extension}";
+        $directory = "books/{$book->id}";
+        $target = "{$directory}/cover.{$extension}";
+
+        Storage::disk('public')->makeDirectory($directory);
 
         if (! Storage::disk('public')->move($source, $target)) {
             return;
