@@ -98,6 +98,11 @@
 					<span class="field-label">{{ __('admin.books.verifier') }}</span>
 					<input class="input" type="text" name="verifier" value="{{ old('verifier', $book->verifier) }}" placeholder="{{ __('admin.books.verifier_placeholder') }}" dir="auto" maxlength="150">
 				</label>
+
+				<label class="field">
+					<span class="field-label">{{ __('admin.books.publisher') }}</span>
+					<input class="input" type="text" name="publisher" value="{{ old('publisher', $book->publisher) }}" placeholder="{{ __('admin.books.publisher_placeholder') }}" dir="auto" maxlength="150">
+				</label>
 			</div>
 
 			<div class="field">

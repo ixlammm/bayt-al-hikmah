@@ -59,6 +59,27 @@ class AuthorMatcherTest extends TestCase
         $this->assertStringContainsString('خالد المشيقح', $fake->calls[0]['prompt']);
     }
 
+    public function test_it_finds_a_family_name_when_the_post_adds_a_nisba(): void
+    {
+        $author = Author::factory()->create(['display_name' => 'ابن أبي زمنين']);
+
+        $fake = new FakeAiClient;
+        $fake->queueJson([
+            'decisions' => [
+                ['index' => 0, 'choice_id' => $author->id, 'confidence' => 0.9, 'reason' => 'lineage'],
+            ],
+        ]);
+        $this->app->instance(AiClient::class, $fake);
+
+        $result = app(AuthorMatcher::class)->matchMany([
+            ['name' => 'أبو عبدالله محمد بن أبي زمنين الأندلسي', 'title' => 'أصول السنة'],
+        ]);
+
+        $this->assertSame('matched', $result[0]['status']);
+        $this->assertSame($author->id, $result[0]['matched']['id']);
+        $this->assertStringContainsString('ابن أبي زمنين', $fake->calls[0]['prompt']);
+    }
+
     public function test_an_author_with_no_candidates_is_unmatched_without_calling_the_model(): void
     {
         Author::factory()->create(['display_name' => 'ابن الجوزي']);

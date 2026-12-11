@@ -144,36 +144,39 @@ class AuthorMatcher
      */
     private function candidates(string $normalized, ?array $vector): array
     {
-        $tokens = AuthorNameNormalizer::tokens($normalized);
-        $longest = '';
-
-        foreach ($tokens as $token) {
-            if (mb_strlen($token) > mb_strlen($longest)) {
-                $longest = $token;
-            }
-        }
+        $tokens = array_values(array_filter(
+            AuthorNameNormalizer::tokens($normalized),
+            fn (string $token) => mb_strlen($token) >= 3,
+        ));
 
         $scores = [];
         $authors = collect();
 
         if (DB::getDriverName() === 'pgsql') {
             $authors = Author::query()
-                ->where(function ($query) use ($normalized, $longest) {
-                    $query->whereRaw('similarity(coalesce(normalized_name, display_name), ?) > 0.2', [$normalized]);
-
-                    if ($longest !== '') {
-                        $query->orWhere('normalized_name', 'like', '%'.$longest.'%')
-                            ->orWhere('display_name', 'like', '%'.$longest.'%');
-                    }
-                })
-                ->limit(30)
-                ->get();
-        } elseif ($longest !== '') {
-            $authors = Author::query()
-                ->where('display_name', 'like', '%'.$longest.'%')
-                ->limit(30)
+                ->whereRaw('similarity(coalesce(normalized_name, display_name), ?) > 0.2', [$normalized])
+                ->limit(20)
                 ->get();
         }
+
+        // Every name component is a candidate key. Querying each token
+        // separately keeps a rare family name ("زمنين") from being pushed out
+        // by a common one ("محمد") before the limit. The last token is often
+        // an added nisba that the index does not have, so searching only the
+        // longest token misses the family name.
+        foreach ($tokens as $token) {
+            $authors = $authors->merge(
+                Author::query()
+                    ->where(function ($query) use ($token) {
+                        $query->where('normalized_name', 'like', '%'.$token.'%')
+                            ->orWhere('display_name', 'like', '%'.$token.'%');
+                    })
+                    ->limit(12)
+                    ->get(),
+            );
+        }
+
+        $authors = $authors->unique('id')->values();
 
         foreach ($authors as $author) {
             $candidateNormalized = $author->normalized_name
@@ -250,12 +253,15 @@ class AuthorMatcher
         $union = array_unique(array_merge($extractedTokens, $candidateTokens));
         $jaccard = $union === [] ? 0.0 : count($intersection) / count($union);
 
+        // A lineage match is stronger evidence than an embedding similarity:
+        // name embeddings put many unrelated names around 0.9, while a real
+        // ancestor-chain subset is the right person with high probability.
         $containment = (
             AuthorNameNormalizer::isSubset($extractedTokens, $candidateTokens)
             || AuthorNameNormalizer::isSubset($candidateTokens, $extractedTokens)
-        ) ? 0.85 : 0.0;
+        ) ? 0.95 + 0.05 * $jaccard : 0.0;
 
-        return max($containment + 0.1 * $jaccard, $jaccard);
+        return max($containment, $jaccard);
     }
 
     /**

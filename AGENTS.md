@@ -152,6 +152,41 @@ Saving a draft keeps it private; publishing a new book or an edit of a published
 untrusted store's book to `under_review`, while a trusted store keeps the requested status. `POST /api/store/books/{book}/status` toggles `draft`/`published` (publishing goes to review
 when the store is untrusted). The review message is returned on the book so the seller can read it.
 
+## Points and Telegram imports
+
+Stores have a points balance (`libraries.points_balance`) backed by the
+`point_transactions` ledger; every change goes through `App\Services\PointLedger`.
+New stores receive `POINTS_INITIAL` (500) once. The Telegram import spends
+`POINTS_TELEGRAM_BOOK` (25) for each extracted book, charged when the candidate is
+created, not when it is confirmed. Failed or non-book posts are not charged.
+`php artisan points:grant {library} {points}` is the support adjustment.
+
+A store owner starts an import at `/account/import`; `POST /api/store/imports`
+queues `App\Jobs\ProcessTelegramImport`, which calls the internal Go scraper
+(`scraping/cmd/tgscraperd`, `TGSCRAPER_URL`), sanitizes phones and the bookstore
+footer, extracts books with Gemini, verifies authors, and stores redacted
+candidates in `telegram_import_books`. The owner reviews them at
+`/account/import/{id}` and confirms; the books are created as private drafts with
+`source=telegram`, `source_id` and `source_url`.
+
+Privacy rule: raw post text must never be stored or logged. `PostSanitizer` runs
+before the AI prompt and storage, and again on model details. Phones include
+local/international forms, Arabic-Indic and Persian digits, and WhatsApp links.
+
+Author matching uses `App\Support\Telegram\AuthorNameNormalizer`, trigram and
+lineage candidates, and the Gemini embedding top five; the model chooses one
+candidate or null. Build the index with:
+
+```bash
+./bin/php artisan authors:prepare --embed
+```
+
+The command is idempotent; it skips embedded authors. Gemini's free tier allows
+100 embedding texts per minute, so the first full backfill is slow. The queue
+needs a worker (`php artisan queue:work --tries=2 --timeout=300`); the deploy
+compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
+`TGSCRAPER_TOKEN` to `.env`.
+
 ## Layout
 
 - `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage}.php` — ordered via a `position` column

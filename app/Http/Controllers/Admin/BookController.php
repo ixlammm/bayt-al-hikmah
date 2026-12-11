@@ -124,6 +124,7 @@ class BookController extends Controller
             'volumes_count' => ['required', 'integer', 'min:1', 'max:100'],
             'paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'verifier' => ['nullable', 'string', 'max:150'],
+            'publisher' => ['nullable', 'string', 'max:150'],
             'details' => ['nullable', 'string', 'max:20000'],
             'status' => ['nullable', Rule::in(Book::STATUSES)],
             'index' => ['nullable', 'string', 'max:100000'],
@@ -147,6 +148,7 @@ class BookController extends Controller
             'volumes_count' => (int) $data['volumes_count'],
             'paper_quality' => $data['paper_quality'] ?? null,
             'verifier' => $data['verifier'] ?? null,
+            'publisher' => $data['publisher'] ?? null,
             'details' => $data['details'] ?? null,
             'status' => $data['status'] ?? Book::STATUS_PUBLISHED,
         ];

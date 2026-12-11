@@ -238,6 +238,8 @@ return [
         'paper_quality_help' => 'Pick one of the paper qualities in config/catalogue.php.',
         'verifier' => 'Verifier',
         'verifier_placeholder' => 'Name of the editor, or leave empty',
+        'publisher' => 'Publisher',
+        'publisher_placeholder' => 'Publishing house, or leave empty',
         'details' => 'Additional details',
         'details_placeholder' => 'Write the book description…',
         'details_help' => 'Rich text: use the toolbar for headings, lists, bold, links and quotes.',

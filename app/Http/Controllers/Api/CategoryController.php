@@ -46,6 +46,7 @@ class CategoryController extends Controller
                     'volumes_count' => $book->volumes_count,
                     'paper_quality' => $book->paper_quality,
                     'verifier' => $book->verifier,
+                    'publisher' => $book->publisher,
                     'details' => $book->details,
                     'details_html' => RichText::toHtml($book->details),
                     'index' => $book->indexTree(),
