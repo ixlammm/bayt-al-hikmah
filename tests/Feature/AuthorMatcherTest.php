@@ -4,14 +4,23 @@ namespace Tests\Feature;
 
 use App\Models\Author;
 use App\Services\Ai\AiClient;
+use App\Services\Embeddings\EmbeddingClient;
 use App\Services\Telegram\AuthorMatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeAiClient;
+use Tests\Support\FakeEmbeddingClient;
 use Tests\TestCase;
 
 class AuthorMatcherTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->instance(EmbeddingClient::class, new FakeEmbeddingClient);
+    }
 
     public function test_an_exact_normalized_name_matches_without_calling_the_model(): void
     {

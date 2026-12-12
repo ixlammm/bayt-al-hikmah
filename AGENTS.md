@@ -174,16 +174,19 @@ before the AI prompt and storage, and again on model details. Phones include
 local/international forms, Arabic-Indic and Persian digits, and WhatsApp links.
 
 Author matching uses `App\Support\Telegram\AuthorNameNormalizer`, trigram and
-lineage candidates, and the Gemini embedding top five; the model chooses one
+lineage candidates, and the Model2Vec embedding top five; the model chooses one
 candidate or null. Build the index with:
 
 ```bash
 ./bin/php artisan authors:prepare --embed
 ```
 
-The command is idempotent; it skips authors embedded with the current model
-(`gemini-embedding-2`). Gemini's free tier allows 100 embedding texts per
-minute, so it sends 20 per call with headroom and the first full backfill is slow. The queue
+Embeddings come from the local `embeddings/` service
+(`minishlab/potion-multilingual-128M`, 256 dimensions, CPU-only, no external
+quota) through `App\Services\Embeddings\EmbeddingClient`. The command is
+idempotent and re-embeds authors from another model. Run
+`docker compose -f embeddings/compose.dev.yml up` in development; the API uses
+`MODEL2VEC_URL`, `MODEL2VEC_TOKEN` and `MODEL2VEC_MODEL`. The queue
 needs a worker (`php artisan queue:work --tries=2 --timeout=300`); the deploy
 compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
 `TGSCRAPER_TOKEN` to `.env`.

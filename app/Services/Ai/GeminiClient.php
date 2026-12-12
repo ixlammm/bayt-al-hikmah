@@ -81,68 +81,6 @@ class GeminiClient implements AiClient
         return $decoded;
     }
 
-    public function embed(array $texts): array
-    {
-        $texts = array_values(array_filter($texts, fn (string $text) => trim($text) !== ''));
-
-        if ($texts === []) {
-            return [];
-        }
-
-        $key = (string) config('ai.gemini.key');
-        if ($key === '') {
-            throw AiException::invalidKey();
-        }
-
-        $model = (string) config('ai.gemini.embedding_model');
-        $dimensions = (int) config('ai.embedding_dimensions', 1536);
-        $url = rtrim((string) config('ai.gemini.base_url'), '/').'/models/'.$model.':batchEmbedContents';
-
-        $vectors = [];
-
-        foreach (array_chunk($texts, 100) as $chunk) {
-            $requests = [];
-
-            foreach ($chunk as $text) {
-                $request = [
-                    'model' => 'models/'.$model,
-                    'content' => ['parts' => [['text' => $text]]],
-                    'taskType' => 'SEMANTIC_SIMILARITY',
-                ];
-
-                if ($dimensions > 0) {
-                    $request['outputDimensionality'] = $dimensions;
-                }
-
-                $requests[] = $request;
-            }
-
-            $payload = $this->request(
-                $key,
-                $url,
-                ['requests' => $requests],
-                (int) config('ai.embedding_requests_per_minute', 1),
-            );
-            $embeddings = $payload['embeddings'] ?? null;
-
-            if (! is_array($embeddings) || count($embeddings) !== count($chunk)) {
-                throw AiException::invalidResponse();
-            }
-
-            foreach ($embeddings as $embedding) {
-                $values = $embedding['values'] ?? null;
-
-                if (! is_array($values) || ($dimensions > 0 && count($values) !== $dimensions)) {
-                    throw AiException::invalidResponse();
-                }
-
-                $vectors[] = array_map(fn ($value) => (float) $value, array_values($values));
-            }
-        }
-
-        return $vectors;
-    }
-
     /**
      * @param  array<string, mixed>  $body
      * @return array<string, mixed>

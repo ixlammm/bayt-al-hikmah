@@ -26,7 +26,7 @@ return new class extends Migration
         });
 
         if ($pgsql) {
-            $dimensions = (int) config('ai.embedding_dimensions', 1536);
+            $dimensions = (int) config('embeddings.dimensions', 256);
 
             DB::statement("ALTER TABLE authors ADD COLUMN embedding vector({$dimensions}) NULL");
             DB::statement('CREATE INDEX authors_embedding_idx ON authors USING hnsw (embedding vector_cosine_ops)');

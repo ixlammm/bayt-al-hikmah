@@ -5,6 +5,7 @@ namespace App\Services\Telegram;
 use App\Exceptions\AiException;
 use App\Models\Author;
 use App\Services\Ai\AiClient;
+use App\Services\Embeddings\EmbeddingClient;
 use App\Support\Telegram\AuthorNameNormalizer;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -21,7 +22,10 @@ use Throwable;
  */
 class AuthorMatcher
 {
-    public function __construct(private readonly AiClient $ai) {}
+    public function __construct(
+        private readonly AiClient $ai,
+        private readonly EmbeddingClient $embeddings,
+    ) {}
 
     /**
      * @param  list<array{name: string, title: ?string}>  $questions
@@ -126,14 +130,14 @@ class AuthorMatcher
             return array_fill(0, count($names), null);
         }
 
-        $model = (string) config('ai.gemini.embedding_model');
+        $model = (string) config('embeddings.model');
 
         if (! Author::query()->whereNotNull('embedding')->where('embedding_model', $model)->exists()) {
             return array_fill(0, count($names), null);
         }
 
         try {
-            return $this->ai->embed($names);
+            return $this->embeddings->embed($names);
         } catch (Throwable) {
             // Trigram and lineage candidates still work without embeddings.
             return array_fill(0, count($names), null);
@@ -189,7 +193,7 @@ class AuthorMatcher
         if ($vector !== null && DB::getDriverName() === 'pgsql') {
             try {
                 $literal = '['.implode(',', array_map(fn (float $value) => sprintf('%.8F', $value), $vector)).']';
-                $model = (string) config('ai.gemini.embedding_model');
+                $model = (string) config('embeddings.model');
                 $rows = DB::select(
                     'select id, display_name, 1 - (embedding <=> cast(? as vector)) as score from authors where embedding is not null and embedding_model = ? order by embedding <=> cast(? as vector) limit 5',
                     [$literal, $model, $literal],

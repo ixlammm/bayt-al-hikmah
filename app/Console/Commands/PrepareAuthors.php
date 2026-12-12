@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Author;
-use App\Services\Ai\AiClient;
+use App\Services\Embeddings\EmbeddingClient;
 use App\Support\Telegram\AuthorNameNormalizer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ class PrepareAuthors extends Command
 
     protected $description = 'Normalize author names and (optionally) build their embeddings';
 
-    public function handle(AiClient $ai): int
+    public function handle(EmbeddingClient $embeddings): int
     {
         $normalized = 0;
 
@@ -49,7 +49,7 @@ class PrepareAuthors extends Command
             return self::FAILURE;
         }
 
-        $model = (string) config('ai.gemini.embedding_model');
+        $model = (string) config('embeddings.model');
         $query = Author::query()->select(['id', 'display_name', 'normalized_name', 'embedded_at', 'embedding_model']);
 
         if (! $this->option('fresh')) {
@@ -74,17 +74,17 @@ class PrepareAuthors extends Command
         $done = 0;
         $failed = 0;
 
-        // Twenty texts per call keeps room under Gemini's 100-texts/minute
-        // free-tier quota; a rejected batch still counts against it.
-        $query->orderBy('id')->chunkById(20, function ($authors) use ($ai, $model, &$done, &$failed) {
+        // The local Model2Vec service has no external quota; a larger batch
+        // keeps the one-time backfill quick.
+        $query->orderBy('id')->chunkById(256, function ($authors) use ($embeddings, $model, &$done, &$failed) {
             $names = $authors->map(fn (Author $author) => $author->normalized_name ?: AuthorNameNormalizer::normalize($author->display_name))->all();
 
             try {
-                $vectors = $ai->embed($names);
+                $vectors = $embeddings->embed($names);
             } catch (Throwable $exception) {
                 $failed += $authors->count();
                 $this->warn('Embedding batch failed: '.$exception->getMessage());
-                $this->warn('Stopping so the command does not hammer an exhausted quota; rerun it later.');
+                $this->warn('Stopping. Is the embeddings service running?');
 
                 return false;
             }

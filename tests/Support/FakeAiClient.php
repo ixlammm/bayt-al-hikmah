@@ -14,9 +14,6 @@ class FakeAiClient implements AiClient
     /** @var list<array<string, mixed>> */
     public array $jsonResponses = [];
 
-    /** @var list<list<float>> */
-    public array $embeddings = [];
-
     /** @var list<array{system: string, prompt: string, schema: array<string, mixed>}> */
     public array $calls = [];
 
@@ -30,14 +27,6 @@ class FakeAiClient implements AiClient
         return $this;
     }
 
-    /** @param list<list<float>> $vectors */
-    public function withEmbeddings(array $vectors): self
-    {
-        $this->embeddings = $vectors;
-
-        return $this;
-    }
-
     public function generateJson(string $system, string $prompt, array $schema): array
     {
         $this->calls[] = compact('system', 'prompt', 'schema');
@@ -47,14 +36,5 @@ class FakeAiClient implements AiClient
         }
 
         return array_shift($this->jsonResponses) ?? [];
-    }
-
-    public function embed(array $texts): array
-    {
-        if ($this->embeddings !== []) {
-            return $this->embeddings;
-        }
-
-        return array_map(fn () => [0.0, 0.0, 0.0], $texts);
     }
 }

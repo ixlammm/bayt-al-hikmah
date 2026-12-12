@@ -17,8 +17,6 @@ class GeminiClientTest extends TestCase
             'ai.gemini.key' => 'test-key',
             'ai.gemini.base_url' => 'https://gemini.test/v1beta',
             'ai.gemini.chat_model' => 'gemini-test',
-            'ai.gemini.embedding_model' => 'embed-test',
-            'ai.embedding_dimensions' => 3,
             'ai.timeout' => 5,
             'ai.requests_per_minute' => 0,
         ]);
@@ -48,27 +46,6 @@ class GeminiClientTest extends TestCase
                 && $request['generationConfig']['responseMimeType'] === 'application/json'
                 && $request['generationConfig']['responseSchema']['type'] === 'OBJECT'
                 && $request['contents'][0]['parts'][0]['text'] === 'The post text.';
-        });
-    }
-
-    public function test_it_embeds_with_the_configured_dimensions(): void
-    {
-        Http::fake([
-            '*' => Http::response([
-                'embeddings' => [
-                    ['values' => [0.1, 0.2, 0.3]],
-                ],
-            ]),
-        ]);
-
-        $vectors = app(AiClient::class)->embed(['ابن الجوزي']);
-
-        $this->assertSame([[0.1, 0.2, 0.3]], $vectors);
-
-        Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/models/embed-test:batchEmbedContents')
-                && $request['requests'][0]['outputDimensionality'] === 3
-                && $request['requests'][0]['taskType'] === 'SEMANTIC_SIMILARITY';
         });
     }
 

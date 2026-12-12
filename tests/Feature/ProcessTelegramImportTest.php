@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\Support\FakeAiClient;
+use Tests\Support\FakeEmbeddingClient;
 use Tests\TestCase;
 
 class ProcessTelegramImportTest extends TestCase
@@ -36,6 +37,7 @@ class ProcessTelegramImportTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
+        $this->app->instance(EmbeddingClient::class, new FakeEmbeddingClient);
         config([
             'points.telegram_book' => 25,
             'ai.extraction_batch' => 5,
