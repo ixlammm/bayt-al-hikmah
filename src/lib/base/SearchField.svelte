@@ -34,7 +34,7 @@
 	{action}
 	method="GET"
 	role="search"
-	class={cn('flex w-full min-w-0 items-center gap-2 rounded-full bg-surface px-3', sizes[size], className)}
+	class={cn('flex w-full min-w-0 items-center gap-2 rounded-full bg-[#f8f8f8] px-3', sizes[size], className)}
 	onsubmit={(event) => event.preventDefault()}
 >
 	<button type="submit" class="flex shrink-0 cursor-pointer items-center" aria-label={submitLabel}>
