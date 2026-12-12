@@ -2,13 +2,13 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy } from 'svelte';
+	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { User } from 'firebase/auth';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
-	import Checkbox from '#lib/base/Checkbox.svelte';
 	import Container from '#lib/base/Container.svelte';
 	import Field from '#lib/base/Field.svelte';
 	import Input from '#lib/base/Input.svelte';
@@ -206,6 +206,14 @@
 
 	function toggleDetails(id: number) {
 		expandedId = expandedId === id ? null : id;
+	}
+
+	function toggleInclude(candidate: EditableCandidate, event: MouseEvent) {
+		const target = event.target as HTMLElement | null;
+
+		if (target?.closest('[data-no-toggle], a, button, input, select, textarea, label, summary, details')) return;
+
+		candidate.included = !candidate.included;
 	}
 
 	function authorsLabel(candidate: EditableCandidate): string {
@@ -474,20 +482,45 @@
 					</div>
 
 					{#each candidates as candidate (candidate.id)}
-						<Card padding="md" class={candidate.included ? '' : 'opacity-60'}>
-							<div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-								<Checkbox bind:checked={candidate.included} label={t('imports.include')} />
-								{#if candidate.message_url}
-									<a
-										href={candidate.message_url}
-										target="_blank"
-										rel="noreferrer"
-										class="text-xs font-bold text-primary-deep underline underline-offset-4"
+						<div
+							class="cursor-pointer"
+							role="checkbox"
+							aria-checked={candidate.included}
+							tabindex="0"
+							aria-label={candidate.title || t('imports.include')}
+							onclick={(event) => toggleInclude(candidate, event)}
+							onkeydown={(event) => {
+								if (event.target !== event.currentTarget) return;
+								if (event.key === 'Enter' || event.key === ' ') {
+									event.preventDefault();
+									candidate.included = !candidate.included;
+								}
+							}}
+						>
+							<Card
+								padding="md"
+								class={candidate.included ? 'ring-2 ring-primary/20' : 'opacity-60'}
+							>
+								<div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+									<span
+										class={candidate.included
+											? 'flex h-6 w-6 items-center justify-center rounded-full bg-primary-deep text-white'
+											: 'flex h-6 w-6 items-center justify-center rounded-full border border-line text-transparent'}
+										aria-hidden="true"
 									>
-										{t('imports.source')}
-									</a>
-								{/if}
-							</div>
+										<Check class="h-4 w-4" />
+									</span>
+									{#if candidate.message_url}
+										<a
+											href={candidate.message_url}
+											target="_blank"
+											rel="noreferrer"
+											class="text-xs font-bold text-primary-deep underline underline-offset-4"
+										>
+											{t('imports.source')}
+										</a>
+									{/if}
+								</div>
 
 							<div class="flex items-start gap-3">
 								{#if candidate.cover}
@@ -564,7 +597,7 @@
 								</Button>
 							</div>
 							{#if expandedId === candidate.id}
-								<div class="mt-4 border-t border-line pt-4">
+								<div class="mt-4 border-t border-line pt-4" data-no-toggle>
 									<div class="grid gap-5 sm:grid-cols-2">
 										<Field
 											label={t('sellerBooks.form.title')}
@@ -686,6 +719,7 @@
 							{/if}
 
 						</Card>
+						</div>
 					{/each}
 
 					{#if selected.length > 0 && selected.some((candidate) => candidate.categoryId === '')}
