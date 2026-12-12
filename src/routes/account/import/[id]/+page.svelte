@@ -70,6 +70,7 @@
 	let loadedId = $state('');
 	let destroyed = false;
 	let pollTimer: ReturnType<typeof setTimeout> | undefined;
+	let expandedId = $state<number | null>(null);
 
 	const statusLabels = {
 		queued: 'imports.status.queued',
@@ -95,6 +96,28 @@
 		!!importData && ['queued', 'scraping', 'extracting'].includes(importData.status)
 	);
 	const selected = $derived(candidates.filter((candidate) => candidate.included));
+	const categoryNames = $derived.by(() => {
+		const names = new Map<string, string>();
+
+		for (const section of meta?.category_sections ?? []) {
+			for (const category of section.categories) {
+				names.set(String(category.id), `${section.label} · ${category.name}`);
+			}
+
+			for (const group of section.groups) {
+				const groupTitle = (group.title ?? '').trim();
+				for (const category of group.categories) {
+					names.set(
+						String(category.id),
+						`${section.label}${groupTitle ? ` · ${groupTitle}` : ''} · ${category.name}`
+					);
+				}
+			}
+		}
+
+		return names;
+	});
+
 	const canConfirm = $derived(
 		!confirming &&
 			selected.length > 0 &&
@@ -178,6 +201,17 @@
 				if (!destroyed && session.user) void poll(session.user);
 			}, 2000);
 		}
+	}
+
+	function toggleDetails(id: number) {
+		expandedId = expandedId === id ? null : id;
+	}
+
+	function authorsLabel(candidate: EditableCandidate): string {
+		return candidate.authors
+			.map((author) => author.linked_name ?? author.name)
+			.filter(Boolean)
+			.join('، ');
 	}
 
 	function categoryPath(categoryId: number | null): { sectionId: string; groupId: string } {
@@ -439,36 +473,90 @@
 					</div>
 
 					{#each candidates as candidate (candidate.id)}
-						<Card padding="lg" class={candidate.included ? '' : 'opacity-60'}>
+						<Card padding="md" class={candidate.included ? '' : 'opacity-60'}>
 							<div class="flex items-start gap-3">
-								<Checkbox bind:checked={candidate.included} label={t('imports.include')} />
-
 								{#if candidate.cover}
 									<img
 										src={candidate.cover}
 										alt={candidate.title}
-										class="h-24 w-16 shrink-0 rounded border border-line object-cover"
+										class="h-28 w-20 shrink-0 rounded border border-line object-cover"
 									/>
+								{:else}
+									<div
+										class="flex h-28 w-20 shrink-0 items-center justify-center rounded border border-line bg-surface text-center text-[10px] text-muted"
+									>
+										{t('imports.cover')}
+									</div>
 								{/if}
 
 								<div class="min-w-0 flex-1">
-									<div class="flex flex-wrap items-center gap-2">
-										<span class="text-xs font-bold text-muted">
-											#{candidate.message_id}
-											{#if candidate.message_url}
-												<a
-													href={candidate.message_url}
-													target="_blank"
-													rel="noreferrer"
-													class="text-primary-deep underline underline-offset-4"
-												>
-													{t('imports.source')}
-												</a>
-											{/if}
-										</span>
+									<div class="flex items-start justify-between gap-2">
+										<h3
+											class="line-clamp-2 font-serif text-lg leading-snug font-bold text-ink"
+											dir="auto"
+										>
+											{candidate.title || t('imports.titleField')}
+										</h3>
+										<Button
+											variant="ghost"
+											size="sm"
+											shape="rounded"
+											onclick={() => toggleDetails(candidate.id)}
+										>
+											{expandedId === candidate.id ? t('imports.hideDetails') : t('imports.editDetails')}
+										</Button>
 									</div>
 
-									<div class="mt-4 grid gap-5 sm:grid-cols-2">
+									{#if authorsLabel(candidate)}
+										<p class="mt-1 line-clamp-2 text-sm text-ink/80" dir="auto">
+											{authorsLabel(candidate)}
+										</p>
+									{/if}
+
+									<p class="mt-1 text-xs text-muted" dir="auto">
+										{categoryNames.get(candidate.categoryId) ?? t('imports.chooseCategory')}
+									</p>
+
+									<div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+										{#if candidate.volumes}
+											<span>{t('imports.volumes')}: {candidate.volumes}</span>
+										{/if}
+										{#if candidate.paperQuality}
+											<span>{candidate.paperQuality}</span>
+										{/if}
+										{#if candidate.verifier}
+											<span>{t('imports.verifier')}: {candidate.verifier}</span>
+										{/if}
+										{#if candidate.publisher}
+											<span>{candidate.publisher}</span>
+										{/if}
+									</div>
+
+									{#if candidate.included && !candidate.categoryId}
+										<div class="mt-2">
+											<Badge tone="warning">{t('imports.categoryMissing')}</Badge>
+										</div>
+									{/if}
+								</div>
+							</div>
+
+							<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+								<Checkbox bind:checked={candidate.included} label={t('imports.include')} />
+								{#if candidate.message_url}
+									<a
+										href={candidate.message_url}
+										target="_blank"
+										rel="noreferrer"
+										class="text-xs font-bold text-primary-deep underline underline-offset-4"
+									>
+										{t('imports.source')}
+									</a>
+								{/if}
+							</div>
+
+							{#if expandedId === candidate.id}
+								<div class="mt-4 border-t border-line pt-4">
+									<div class="grid gap-5 sm:grid-cols-2">
 										<Field
 											label={t('sellerBooks.form.title')}
 											for={`title-${candidate.id}`}
@@ -586,7 +674,7 @@
 										</details>
 									{/if}
 								</div>
-							</div>
+							{/if}
 						</Card>
 					{/each}
 
