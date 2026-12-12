@@ -33,7 +33,7 @@
 	let channel = $state('');
 	let limit = $state('30');
 	let starting = $state(false);
-	let loadedFor = '';
+	let loadedFor = $state('');
 
 	const statusTones: Record<ImportStatus, 'neutral' | 'warning' | 'success' | 'sale'> = {
 		queued: 'neutral',

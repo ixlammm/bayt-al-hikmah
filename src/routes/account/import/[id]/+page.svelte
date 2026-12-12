@@ -16,6 +16,7 @@
 	import Textarea from '#lib/base/Textarea.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
+	import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 	import ImportAuthorRow from '#lib/components/store/ImportAuthorRow.svelte';
 	import { t, type MessageKey } from '#lib/i18n';
 	import { session, refreshStore } from '#lib/auth/session.svelte';
@@ -46,6 +47,8 @@
 		paperQuality: string;
 		publisher: string;
 		details: string;
+		sectionId: string;
+		groupId: string;
 		categoryId: string;
 		included: boolean;
 		status: ImportCandidate['status'];
@@ -64,7 +67,8 @@
 	let confirming = $state(false);
 	let cancelling = $state(false);
 	let createdBooks = $state<{ id: number; title: string }[]>([]);
-	let loadedId = '';
+	let loadedId = $state('');
+	let destroyed = false;
 	let pollTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const statusLabels = {
@@ -96,27 +100,11 @@
 			selected.length > 0 &&
 			selected.every((candidate) => candidate.categoryId !== '' && candidate.title.trim() !== '')
 	);
-	const categoryOptions = $derived.by(() => {
-		const map = new Map<number, string>();
 
-		for (const section of meta?.category_sections ?? []) {
-			for (const category of section.categories) {
-				if (!map.has(category.id)) map.set(category.id, `${section.label} · ${category.name}`);
-			}
-
-			for (const group of section.groups) {
-				for (const category of group.categories) {
-					if (!map.has(category.id)) {
-						map.set(category.id, `${section.label} · ${group.title} · ${category.name}`);
-					}
-				}
-			}
-		}
-
-		return [...map.entries()].map(([id, label]) => ({ label, value: String(id) }));
+	onDestroy(() => {
+		destroyed = true;
+		clearTimeout(pollTimer);
 	});
-
-	onDestroy(() => clearTimeout(pollTimer));
 
 	$effect(() => {
 		if (!session.ready) return;
@@ -153,6 +141,8 @@
 	}
 
 	async function poll(user: User) {
+		if (destroyed) return;
+
 		try {
 			const data = await fetchImport(user, importId);
 			apply(data);
@@ -180,12 +170,37 @@
 				.map((candidate) => ({ id: candidate.book_id as number, title: candidate.title ?? '' }));
 		}
 
-		if (['queued', 'scraping', 'extracting'].includes(data.import.status)) {
-			clearTimeout(pollTimer);
+		clearTimeout(pollTimer);
+		pollTimer = undefined;
+
+		if (!destroyed && ['queued', 'scraping', 'extracting'].includes(data.import.status)) {
 			pollTimer = setTimeout(() => {
-				if (session.user) void poll(session.user);
+				if (!destroyed && session.user) void poll(session.user);
 			}, 2000);
 		}
+	}
+
+	function categoryPath(categoryId: number | null): { sectionId: string; groupId: string } {
+		if (!meta || categoryId === null) return { sectionId: '', groupId: '' };
+
+		for (const section of meta.category_sections) {
+			const group = section.groups.find((item) =>
+				item.categories.some((category) => category.id === categoryId)
+			);
+
+			if (group) {
+				return {
+					sectionId: String(section.id),
+					groupId: (group.title ?? '').trim() !== '' ? String(group.id) : ''
+				};
+			}
+
+			if (section.categories.some((category) => category.id === categoryId)) {
+				return { sectionId: String(section.id), groupId: '' };
+			}
+		}
+
+		return { sectionId: '', groupId: '' };
 	}
 
 	function editable(candidate: ImportCandidate): EditableCandidate {
@@ -207,6 +222,7 @@
 			paperQuality: candidate.paper_quality ?? '',
 			publisher: candidate.publisher ?? '',
 			details: candidate.details ?? '',
+			...categoryPath(candidate.category?.id ?? null),
 			categoryId: candidate.category ? String(candidate.category.id) : '',
 			included: candidate.status === 'extracted',
 			status: candidate.status,
@@ -452,29 +468,67 @@
 										</span>
 									</div>
 
-									<Field label={t('imports.titleField')} for={`title-${candidate.id}`} class="mt-3">
-										<Input id={`title-${candidate.id}`} bind:value={candidate.title} />
-									</Field>
+									<div class="mt-4 grid gap-5 sm:grid-cols-2">
+										<Field
+											label={t('sellerBooks.form.title')}
+											for={`title-${candidate.id}`}
+											required
+											class="sm:col-span-2"
+										>
+											<Input
+												id={`title-${candidate.id}`}
+												bind:value={candidate.title}
+												placeholder={t('sellerBooks.form.titlePlaceholder')}
+												required
+											/>
+										</Field>
 
-									<Field label={t('imports.category')} for={`category-${candidate.id}`} class="mt-3">
-										<Select
-											id={`category-${candidate.id}`}
-											bind:value={candidate.categoryId}
-											options={categoryOptions}
-											placeholder={t('imports.chooseCategory')}
+										<CategoryPicker
+											meta={meta!}
+											bind:sectionId={candidate.sectionId}
+											bind:groupId={candidate.groupId}
+											bind:categoryId={candidate.categoryId}
+											invalid={candidate.included && candidate.categoryId === ''}
+											idPrefix={`import-${candidate.id}`}
 										/>
-									</Field>
 
-									<div class="mt-3 grid gap-3 sm:grid-cols-2">
-										<Field label={t('imports.volumes')} for={`volumes-${candidate.id}`}>
+										<Field
+											label={t('sellerBooks.form.volumes')}
+											for={`volumes-${candidate.id}`}
+											required
+										>
 											<Input
 												id={`volumes-${candidate.id}`}
 												type="number"
 												bind:value={candidate.volumes}
+												required
 											/>
 										</Field>
 
-										<Field label={t('imports.paper')} for={`paper-${candidate.id}`}>
+										<Field
+											label={t('sellerBooks.form.authors')}
+											for={`authors-${candidate.id}`}
+											hint={t('sellerBooks.form.authorsHint')}
+											class="sm:col-span-2"
+										>
+											{#if candidate.authors.length === 0}
+												<p class="text-xs text-muted">{t('imports.unmatched')}</p>
+											{:else}
+												<div class="grid gap-2 sm:grid-cols-2">
+													{#each candidate.authors as author, authorIndex}
+														<ImportAuthorRow
+															bind:author={candidate.authors[authorIndex]}
+															search={(query) => (session.user ? searchAuthorOptions(session.user, query) : Promise.resolve([]))}
+														/>
+													{/each}
+												</div>
+											{/if}
+										</Field>
+
+										<Field
+											label={t('sellerBooks.form.paperQuality')}
+											for={`paper-${candidate.id}`}
+										>
 											<Select
 												id={`paper-${candidate.id}`}
 												bind:value={candidate.paperQuality}
@@ -486,33 +540,41 @@
 											/>
 										</Field>
 
-										<Field label={t('imports.verifier')} for={`verifier-${candidate.id}`}>
-											<Input id={`verifier-${candidate.id}`} bind:value={candidate.verifier} />
+										<Field
+											label={t('sellerBooks.form.verifier')}
+											for={`verifier-${candidate.id}`}
+										>
+											<Input
+												id={`verifier-${candidate.id}`}
+												bind:value={candidate.verifier}
+												placeholder={t('sellerBooks.form.verifierPlaceholder')}
+											/>
 										</Field>
 
-										<Field label={t('imports.publisher')} for={`publisher-${candidate.id}`}>
-											<Input id={`publisher-${candidate.id}`} bind:value={candidate.publisher} />
+										<Field
+											label={t('sellerBooks.form.publisher')}
+											for={`publisher-${candidate.id}`}
+										>
+											<Input
+												id={`publisher-${candidate.id}`}
+												bind:value={candidate.publisher}
+												placeholder={t('sellerBooks.form.publisherPlaceholder')}
+											/>
 										</Field>
-									</div>
 
-									<Field label={t('imports.details')} for={`details-${candidate.id}`} class="mt-3">
-										<Textarea id={`details-${candidate.id}`} bind:value={candidate.details} rows={3} />
-									</Field>
-
-									<div class="mt-4">
-										<p class="mb-2 text-sm font-bold text-ink">{t('imports.authors')}</p>
-										{#if candidate.authors.length === 0}
-											<p class="text-xs text-muted">{t('imports.unmatched')}</p>
-										{:else}
-											<div class="grid gap-2 sm:grid-cols-2">
-												{#each candidate.authors as author, authorIndex}
-													<ImportAuthorRow
-														bind:author={candidate.authors[authorIndex]}
-														search={(query) => (session.user ? searchAuthorOptions(session.user, query) : Promise.resolve([]))}
-													/>
-												{/each}
-											</div>
-										{/if}
+										<Field
+											label={t('sellerBooks.form.details')}
+											for={`details-${candidate.id}`}
+											hint={t('sellerBooks.form.detailsHint')}
+											class="sm:col-span-2"
+										>
+											<Textarea
+												id={`details-${candidate.id}`}
+												bind:value={candidate.details}
+												placeholder={t('sellerBooks.form.detailsPlaceholder')}
+												rows={7}
+											/>
+										</Field>
 									</div>
 
 									{#if candidate.source_text}

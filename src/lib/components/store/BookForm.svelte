@@ -9,6 +9,7 @@
 	import Select from '#lib/base/Select.svelte';
 	import Textarea from '#lib/base/Textarea.svelte';
 	import AuthorPicker from '#lib/components/store/AuthorPicker.svelte';
+import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 	import { t } from '#lib/i18n';
 	import type { SellerBook, SellerBookMeta } from '#lib/store/books';
 
@@ -43,27 +44,6 @@
 	let pending = $state<'save' | 'publish' | null>(null);
 	let initialized = $state(false);
 
-	const section = $derived(
-		meta.category_sections.find((item) => String(item.id) === sectionId) ?? null
-	);
-	const titledGroups = $derived(
-		section?.groups.filter((group) => group.title.trim() !== '') ?? []
-	);
-	const needsGroup = $derived(titledGroups.length > 0);
-	const availableCategories = $derived.by(() => {
-		if (!section) return [];
-
-		if (needsGroup) {
-			return titledGroups.find((group) => String(group.id) === groupId)?.categories ?? [];
-		}
-
-		const untitled = section.groups
-			.filter((group) => group.title.trim() === '')
-			.flatMap((group) => group.categories);
-
-		return [...section.categories, ...untitled];
-	});
-
 	// The edit page mounts this form after loading the book, so seed the fields once.
 	$effect(() => {
 		if (initialized) return;
@@ -88,28 +68,11 @@
 
 			if (group || candidate.categories.some((itemCategory) => itemCategory.id === category.id)) {
 				sectionId = String(candidate.id);
-				groupId = group && group.title.trim() !== '' ? String(group.id) : '';
+				groupId = group && (group.title ?? '').trim() !== '' ? String(group.id) : '';
 				categoryId = String(category.id);
 				break;
 			}
 		}
-	});
-
-	// Keep the dependent selects valid when a parent changes.
-	$effect(() => {
-		if (needsGroup) {
-			if (!titledGroups.some((group) => String(group.id) === groupId)) {
-				groupId = '';
-				categoryId = '';
-			}
-		} else if (groupId !== '') {
-			groupId = '';
-		}
-	});
-
-	$effect(() => {
-		const ids = availableCategories.map((category) => String(category.id));
-		if (categoryId !== '' && !ids.includes(categoryId)) categoryId = '';
 	});
 
 	let selectedFiles = $state<File[]>([]);
@@ -255,57 +218,15 @@
 			/>
 		</Field>
 
-		<Field label={t('sellerBooks.form.section')} for="book-section" required>
-			<Select
-				id="book-section"
-				bind:value={sectionId}
-				options={meta.category_sections.map((item) => ({
-					label: item.label,
-					value: String(item.id)
-				}))}
-				placeholder={t('sellerBooks.form.sectionPlaceholder')}
-				required
-				disabled={submitting}
-				invalid={!!errors.category && !categoryId}
-			/>
-		</Field>
-
-		{#if needsGroup}
-			<Field label={t('sellerBooks.form.group')} for="book-group" required>
-				<Select
-					id="book-group"
-					bind:value={groupId}
-					options={titledGroups.map((group) => ({
-						label: group.title,
-						value: String(group.id)
-					}))}
-					placeholder={t('sellerBooks.form.groupPlaceholder')}
-					required
-					disabled={submitting}
-					invalid={!!errors.category && !categoryId}
-				/>
-			</Field>
-		{/if}
-
-		<Field
-			label={t('sellerBooks.form.category')}
-			for="book-category"
-			required
-			error={errors.category}
-		>
-			<Select
-				id="book-category"
-				bind:value={categoryId}
-				options={availableCategories.map((category) => ({
-					label: category.name,
-					value: String(category.id)
-				}))}
-				placeholder={t('sellerBooks.form.categoryPlaceholder')}
-				required
-				disabled={submitting || availableCategories.length === 0}
-				invalid={!!errors.category}
-			/>
-		</Field>
+		<CategoryPicker
+			meta={meta}
+			bind:sectionId
+			bind:groupId
+			bind:categoryId
+			disabled={submitting}
+			invalid={!!errors.category}
+			idPrefix="book"
+		/>
 
 		<Field label={t('sellerBooks.form.volumes')} for="book-volumes" required error={errors.volumes}>
 			<Input
