@@ -84,8 +84,9 @@ class PrepareAuthors extends Command
             } catch (Throwable $exception) {
                 $failed += $authors->count();
                 $this->warn('Embedding batch failed: '.$exception->getMessage());
+                $this->warn('Stopping so the command does not hammer an exhausted quota; rerun it later.');
 
-                return;
+                return false;
             }
 
             foreach ($authors as $position => $author) {
