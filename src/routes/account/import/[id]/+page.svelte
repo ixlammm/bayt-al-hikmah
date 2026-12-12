@@ -518,7 +518,7 @@
 									</p>
 
 									<div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-										{#if candidate.volumes}
+										{#if Number(candidate.volumes) > 1}
 											<span>{t('imports.volumes')}: {candidate.volumes}</span>
 										{/if}
 										{#if candidate.paperQuality}
