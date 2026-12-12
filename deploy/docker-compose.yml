@@ -24,10 +24,10 @@ x-api-environment: &api-environment
   TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:?set TGSCRAPER_TOKEN in deploy/.env}
   GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY in deploy/.env}
   GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3.5-flash}
-  GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
-  AI_EMBEDDING_DIMENSIONS: ${AI_EMBEDDING_DIMENSIONS:-1536}
   AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-12}
-  AI_EMBEDDING_REQUESTS_PER_MINUTE: ${AI_EMBEDDING_REQUESTS_PER_MINUTE:-2}
+  MODEL2VEC_URL: http://embeddings:8091
+  MODEL2VEC_TOKEN: ${MODEL2VEC_TOKEN:?set MODEL2VEC_TOKEN in deploy/.env}
+  MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}
 
 services:
   db:
@@ -84,6 +84,15 @@ services:
     restart: unless-stopped
     environment:
       TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:?set TGSCRAPER_TOKEN in deploy/.env}
+    networks: [internal]
+
+  embeddings:
+    build:
+      context: ../../embeddings
+    restart: unless-stopped
+    environment:
+      MODEL2VEC_TOKEN: ${MODEL2VEC_TOKEN:?set MODEL2VEC_TOKEN in deploy/.env}
+      MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}
     networks: [internal]
 
   app:

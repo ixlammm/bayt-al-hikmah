@@ -1,14 +1,16 @@
 # Deploying Kitabok with nginx + CrowdSec
 
 This is the VPS topology: Cloudflare in front, host nginx at the edge, and the
-storefront, API, database, queue worker, Telegram scraper and CrowdSec engine in
-Docker Compose. It assumes the `api/` and `scraping/` checkouts sit next to
-`app/` (the kitabok repo layout), because the Compose file builds them from
-`../../api` and `../../scraping`.
+storefront, API, database, queue worker, Telegram scraper, Model2Vec embedding
+service and CrowdSec engine in Docker Compose. It assumes the `api/`,
+`scraping/` and `embeddings/` checkouts sit next to `app/` (the kitabok repo
+layout), because the Compose file builds them from `../../api`,
+`../../scraping` and `../../embeddings`.
 
 The database image is `pgvector/pgvector:pg17`: author matching uses the vector
-extension. The `worker` service runs the queue, which performs the imports; the
-`scraper` service is an internal, token-authenticated Go service.
+extension. The `worker` service runs the queue, which performs the imports. The
+`scraper` is an internal, token-authenticated Go service; `embeddings` is an
+internal Model2Vec service that runs on CPU and needs no external API.
 
 ```
 Cloudflare (TLS, bot fight, caching)
@@ -45,7 +47,8 @@ Fill in:
 - `POSTGRES_PASSWORD`, `ADMIN_PASSWORD`
 - `CROWDSEC_APP_BOUNCER_KEY` — `openssl rand -hex 32`
 - `TGSCRAPER_TOKEN` — `openssl rand -hex 32`
-- `GEMINI_API_KEY` — from Google AI Studio, used for extraction, author matching and embeddings
+- `MODEL2VEC_TOKEN` — `openssl rand -hex 32`, protects the internal embedding endpoint
+- `GEMINI_API_KEY` — from Google AI Studio, used for extraction and author verification
 - Firebase web values and `FIREBASE_APP_CHECK_SITE_KEY` (step 5)
 
 `CROWDSEC_GID` must be the group that owns `/var/log/nginx/access.log`:
@@ -59,7 +62,7 @@ stat -c '%g' /var/log/nginx/access.log   # usually 4 (adm)
 ```bash
 docker compose up -d --build
 docker compose ps
-docker compose logs -f api worker scraper app crowdsec
+docker compose logs -f api worker scraper embeddings app crowdsec
 ```
 
 The first API boot runs `php artisan migrate --force` and seeds the admin account.
@@ -68,15 +71,14 @@ LAPI on `127.0.0.1:8080`; none of those ports should be public. The scraper has
 no published port and is only reachable on the internal network.
 
 After the first boot, build the author embeddings once (the command is
-idempotent and skips authors that already have a vector):
+idempotent and skips authors that are already on the current model):
 
 ```bash
 docker compose exec api php artisan authors:prepare --embed
 ```
 
-With a Gemini free-tier key the embedding backfill is limited to 100 texts per
-minute, so the first run can take a while. New authors are embedded when the
-import encounters them.
+The local Model2Vec service has no API quota, so the first backfill is quick.
+New authors are embedded when the import encounters them.
 
 Install the acquisition file and the custom 429 scenario into the config volume:
 
