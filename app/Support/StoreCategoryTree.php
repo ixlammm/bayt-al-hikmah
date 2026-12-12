@@ -32,7 +32,7 @@ class StoreCategoryTree
 
                         return [
                             'id' => $group->id,
-                            'title' => $group->title,
+                            'title' => $group->title ?? '',
                             'categories' => $categories
                                 ->map(fn (Category $category) => $this->category($category))
                                 ->all(),
@@ -77,7 +77,11 @@ class StoreCategoryTree
 
             foreach ($section['groups'] as $group) {
                 foreach ($group['categories'] as $category) {
-                    $this->addPromptLine($lines, $seen, $category, $section['label'].' > '.$group['title']);
+                    $path = $section['label'];
+                    if (($group['title'] ?? '') !== '') {
+                        $path .= ' > '.$group['title'];
+                    }
+                    $this->addPromptLine($lines, $seen, $category, $path);
                 }
             }
         }
