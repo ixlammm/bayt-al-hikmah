@@ -482,6 +482,7 @@
 					</div>
 
 					{#each candidates as candidate (candidate.id)}
+						{@const needsCategory = candidate.included && candidate.categoryId === ''}
 						<div
 							class="cursor-pointer"
 							role="checkbox"
@@ -499,7 +500,7 @@
 						>
 							<Card
 								padding="md"
-								class={candidate.included ? 'ring-2 ring-primary/20' : 'opacity-60'}
+								class={needsCategory ? 'ring-2 ring-amber-300' : candidate.included ? 'ring-2 ring-primary/20' : 'opacity-60'}
 							>
 								<div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
 									<span
@@ -521,6 +522,14 @@
 										</a>
 									{/if}
 								</div>
+
+							{#if needsCategory}
+								<div class="mb-3" data-no-toggle>
+									<Alert tone="warning" title={t('imports.needsAttentionTitle')}>
+										{t('imports.needsAttentionBody')}
+									</Alert>
+								</div>
+							{/if}
 
 							<div class="flex items-start gap-3">
 								{#if candidate.cover}
@@ -551,7 +560,10 @@
 										</p>
 									{/if}
 
-									<p class="mt-1 text-xs text-muted" dir="auto">
+									<p
+										class={needsCategory ? 'mt-1 text-xs font-bold text-amber-800' : 'mt-1 text-xs text-muted'}
+										dir="auto"
+									>
 										{categoryNames.get(candidate.categoryId) ?? t('imports.chooseCategory')}
 									</p>
 
@@ -570,23 +582,22 @@
 										{/if}
 									</div>
 
-									{#if candidate.included && !candidate.categoryId}
-										<div class="mt-2">
-											<Badge tone="warning">{t('imports.categoryMissing')}</Badge>
-										</div>
-									{/if}
 								</div>
 							</div>
 
 							<div class="mt-3 flex justify-end">
 								<Button
-									variant="secondary"
+									variant={needsCategory ? 'primary' : 'secondary'}
 									size="sm"
 									shape="rounded"
 									onclick={() => toggleDetails(candidate.id)}
 								>
 									<span class="inline-flex items-center gap-1.5">
-										{expandedId === candidate.id ? t('imports.hideDetails') : t('imports.editDetails')}
+										{needsCategory
+											? t('imports.chooseCategory')
+											: expandedId === candidate.id
+												? t('imports.hideDetails')
+												: t('imports.editDetails')}
 										<ChevronDown
 											class={expandedId === candidate.id
 												? 'h-4 w-4 rotate-180 transition-transform'

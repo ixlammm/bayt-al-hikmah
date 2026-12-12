@@ -378,6 +378,8 @@ export const ui = {
 		chooseCategory: 'اختر تصنيفاً',
 		categoryRequired: 'اختر تصنيفاً لكل كتاب مختار قبل التأكيد.',
 		categoryMissing: 'التصنيف مطلوب',
+		needsAttentionTitle: 'هذا الكتاب يحتاج إلى تصنيف',
+		needsAttentionBody: 'اختر تصنيفاً من التفاصيل قبل تأكيد الاستيراد.',
 		editDetails: 'تعديل التفاصيل',
 		hideDetails: 'إخفاء التفاصيل',
 		volumes: 'المجلدات',
