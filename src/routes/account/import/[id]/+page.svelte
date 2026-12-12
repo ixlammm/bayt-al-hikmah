@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy } from 'svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { User } from 'firebase/auth';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
@@ -544,6 +545,24 @@
 								</div>
 							</div>
 
+							<div class="mt-3 flex justify-end">
+								<Button
+									variant="secondary"
+									size="sm"
+									shape="rounded"
+									onclick={() => toggleDetails(candidate.id)}
+								>
+									<span class="inline-flex items-center gap-1.5">
+										{expandedId === candidate.id ? t('imports.hideDetails') : t('imports.editDetails')}
+										<ChevronDown
+											class={expandedId === candidate.id
+												? 'h-4 w-4 rotate-180 transition-transform'
+												: 'h-4 w-4 transition-transform'}
+											aria-hidden="true"
+										/>
+									</span>
+								</Button>
+							</div>
 							{#if expandedId === candidate.id}
 								<div class="mt-4 border-t border-line pt-4">
 									<div class="grid gap-5 sm:grid-cols-2">
@@ -666,16 +685,6 @@
 								</div>
 							{/if}
 
-							<div class="mt-3 flex justify-end">
-								<Button
-									variant="secondary"
-									size="sm"
-									shape="rounded"
-									onclick={() => toggleDetails(candidate.id)}
-								>
-									{expandedId === candidate.id ? t('imports.hideDetails') : t('imports.editDetails')}
-								</Button>
-							</div>
 						</Card>
 					{/each}
 
