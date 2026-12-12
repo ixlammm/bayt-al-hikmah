@@ -474,6 +474,20 @@
 
 					{#each candidates as candidate (candidate.id)}
 						<Card padding="md" class={candidate.included ? '' : 'opacity-60'}>
+							<div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+								<Checkbox bind:checked={candidate.included} label={t('imports.include')} />
+								{#if candidate.message_url}
+									<a
+										href={candidate.message_url}
+										target="_blank"
+										rel="noreferrer"
+										class="text-xs font-bold text-primary-deep underline underline-offset-4"
+									>
+										{t('imports.source')}
+									</a>
+								{/if}
+							</div>
+
 							<div class="flex items-start gap-3">
 								{#if candidate.cover}
 									<img
@@ -490,22 +504,12 @@
 								{/if}
 
 								<div class="min-w-0 flex-1">
-									<div class="flex items-start justify-between gap-2">
-										<h3
-											class="line-clamp-2 font-serif text-lg leading-snug font-bold text-ink"
-											dir="auto"
-										>
-											{candidate.title || t('imports.titleField')}
-										</h3>
-										<Button
-											variant="ghost"
-											size="sm"
-											shape="rounded"
-											onclick={() => toggleDetails(candidate.id)}
-										>
-											{expandedId === candidate.id ? t('imports.hideDetails') : t('imports.editDetails')}
-										</Button>
-									</div>
+									<h3
+										class="line-clamp-2 font-serif text-lg leading-snug font-bold text-ink"
+										dir="auto"
+									>
+										{candidate.title || t('imports.titleField')}
+									</h3>
 
 									{#if authorsLabel(candidate)}
 										<p class="mt-1 line-clamp-2 text-sm text-ink/80" dir="auto">
@@ -538,20 +542,6 @@
 										</div>
 									{/if}
 								</div>
-							</div>
-
-							<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-								<Checkbox bind:checked={candidate.included} label={t('imports.include')} />
-								{#if candidate.message_url}
-									<a
-										href={candidate.message_url}
-										target="_blank"
-										rel="noreferrer"
-										class="text-xs font-bold text-primary-deep underline underline-offset-4"
-									>
-										{t('imports.source')}
-									</a>
-								{/if}
 							</div>
 
 							{#if expandedId === candidate.id}
@@ -675,6 +665,17 @@
 									{/if}
 								</div>
 							{/if}
+
+							<div class="mt-3 flex justify-end">
+								<Button
+									variant="secondary"
+									size="sm"
+									shape="rounded"
+									onclick={() => toggleDetails(candidate.id)}
+								>
+									{expandedId === candidate.id ? t('imports.hideDetails') : t('imports.editDetails')}
+								</Button>
+							</div>
 						</Card>
 					{/each}
 
