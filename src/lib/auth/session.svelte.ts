@@ -40,16 +40,35 @@ async function authSdk() {
 	return { sdk, auth: client.firebaseAuth() };
 }
 
+let storeRequest: { uid: string; promise: Promise<StoreProfile | null> } | null = null;
+
 async function loadStore(user: User): Promise<StoreProfile | null> {
+	const uid = user.uid;
+
+	// A token refresh fires onAuthStateChanged again. Reuse the request in flight
+	// instead of starting a second one, and keep the store that is already shown.
+	if (storeRequest?.uid === uid) return storeRequest.promise;
+
+	const request = (async () => {
+		try {
+			const { fetchStoreProfile } = await import('./store-profile');
+			const fetched = await fetchStoreProfile(user);
+			if (currentUser?.uid !== uid) return currentStore;
+			currentStore = fetched ?? (savedLocally?.uid === uid ? savedLocally.store : null);
+			return currentStore;
+		} catch {
+			// The store API being down must not block signing in, and a refresh that
+			// fails must keep the store data the account pages are already showing.
+			return currentStore;
+		}
+	})();
+
+	storeRequest = { uid, promise: request };
+
 	try {
-		const { fetchStoreProfile } = await import('./store-profile');
-		const fetched = await fetchStoreProfile(user);
-		const store = fetched ?? (savedLocally?.uid === user.uid ? savedLocally.store : null);
-		if (currentUser?.uid === user.uid) currentStore = store;
-		return store;
-	} catch {
-		// The store API being down must not block signing in.
-		return null;
+		return await request;
+	} finally {
+		if (storeRequest?.promise === request) storeRequest = null;
 	}
 }
 
@@ -79,8 +98,11 @@ export function watchSession() {
 
 			if (savedLocally && savedLocally.uid !== user?.uid) savedLocally = null;
 
+			// Token refresh and a repeated sign-in report the same account. Keep the
+			// loaded store in that case so account pages do not flash back to "loading"
+			// (or bounce through the registration page) on every auth event.
+			if (currentUser?.uid !== user?.uid) currentStore = null;
 			currentUser = user;
-			currentStore = null;
 
 			if (user) {
 				await loadStore(user);
