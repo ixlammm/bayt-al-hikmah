@@ -24,7 +24,7 @@ return [
      * as a request, so they get their own, much slower, cadence.
      */
     'requests_per_minute' => (int) env('AI_REQUESTS_PER_MINUTE', 12),
-    'embedding_requests_per_minute' => (int) env('AI_EMBEDDING_REQUESTS_PER_MINUTE', 1),
+    'embedding_requests_per_minute' => (int) env('AI_EMBEDDING_REQUESTS_PER_MINUTE', 4),
 
     /*
      * How many posts and how many author questions go into one model call.

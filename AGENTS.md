@@ -181,8 +181,9 @@ candidate or null. Build the index with:
 ./bin/php artisan authors:prepare --embed
 ```
 
-The command is idempotent; it skips embedded authors. Gemini's free tier allows
-100 embedding texts per minute, so the first full backfill is slow. The queue
+The command is idempotent; it skips authors embedded with the current model
+(`gemini-embedding-2`). Gemini's free tier allows 100 embedding texts per
+minute, so it sends 20 per call with headroom and the first full backfill is slow. The queue
 needs a worker (`php artisan queue:work --tries=2 --timeout=300`); the deploy
 compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
 `TGSCRAPER_TOKEN` to `.env`.

@@ -49,10 +49,17 @@ class PrepareAuthors extends Command
             return self::FAILURE;
         }
 
-        $query = Author::query()->select(['id', 'display_name', 'normalized_name', 'embedded_at']);
+        $model = (string) config('ai.gemini.embedding_model');
+        $query = Author::query()->select(['id', 'display_name', 'normalized_name', 'embedded_at', 'embedding_model']);
 
         if (! $this->option('fresh')) {
-            $query->whereNull('embedded_at');
+            // Also replace vectors from an older embedding model: the query
+            // side only trusts the configured model.
+            $query->where(function ($query) use ($model) {
+                $query->whereNull('embedded_at')
+                    ->orWhereNull('embedding_model')
+                    ->orWhere('embedding_model', '!=', $model);
+            });
         }
 
         $total = (clone $query)->count();
@@ -64,11 +71,12 @@ class PrepareAuthors extends Command
         }
 
         $this->info("Embedding {$total} authors…");
-        $model = (string) config('ai.gemini.embedding_model');
         $done = 0;
         $failed = 0;
 
-        $query->orderBy('id')->chunkById(100, function ($authors) use ($ai, $model, &$done, &$failed) {
+        // Twenty texts per call keeps room under Gemini's 100-texts/minute
+        // free-tier quota; a rejected batch still counts against it.
+        $query->orderBy('id')->chunkById(20, function ($authors) use ($ai, $model, &$done, &$failed) {
             $names = $authors->map(fn (Author $author) => $author->normalized_name ?: AuthorNameNormalizer::normalize($author->display_name))->all();
 
             try {
