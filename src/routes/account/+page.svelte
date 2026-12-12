@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import Avatar from '#lib/base/Avatar.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
@@ -76,6 +77,7 @@
 					<div class="flex flex-wrap gap-2">
 						<Button href="/account/books" shape="rounded">{t('sellerBooks.manage')}</Button>
 						<Button variant="outline" shape="rounded" onclick={handleSignOut}>
+							<LogOut class="h-4 w-4" strokeWidth={1.8} />
 							{t('auth.signOut')}
 						</Button>
 					</div>

@@ -42,7 +42,8 @@
 	const variants: Record<Variant, string> = {
 		primary: 'bg-primary-deep text-white hover:bg-[#463627]',
 		sale: 'bg-sale text-white hover:opacity-90',
-		outline: 'border border-ink bg-white text-ink hover:bg-surface',
+		outline:
+			'border border-line-strong bg-white text-ink hover:border-primary/60 hover:bg-primary-tint',
 		secondary: 'bg-surface text-ink hover:bg-surface-strong',
 		ghost: 'text-ink hover:bg-surface',
 		link: 'text-ink underline underline-offset-4 hover:text-primary-deep'
