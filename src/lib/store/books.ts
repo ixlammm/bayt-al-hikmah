@@ -54,12 +54,25 @@ async function authRequest(user: User, path: string, init: RequestInit = {}): Pr
 	});
 }
 
+/** The last book list per account, so a revisit renders it before the API answers. */
+const booksByUser = new Map<string, SellerBook[]>();
+
+export function cachedBooks(uid: string): SellerBook[] | null {
+	return booksByUser.get(uid) ?? null;
+}
+
+export function rememberBooks(uid: string, books: SellerBook[]): SellerBook[] {
+	booksByUser.set(uid, books);
+	return books;
+}
+
+/** Reads the store's books; the in-page list keeps the last result for instant revisits. */
 export async function fetchBooks(user: User): Promise<SellerBook[]> {
 	const response = await authRequest(user, '/api/store/books');
 	if (!response.ok) throw codedError('books/load-failed');
 
 	const data = (await response.json()) as { books?: SellerBook[] };
-	return data.books ?? [];
+	return rememberBooks(user.uid, data.books ?? []);
 }
 
 export async function fetchBookMeta(user: User): Promise<SellerBookMeta> {

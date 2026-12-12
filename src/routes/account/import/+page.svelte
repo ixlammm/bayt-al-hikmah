@@ -26,6 +26,9 @@
 		type TelegramImport
 	} from '#lib/store/imports';
 
+	/** The last import list per account, so a revisit renders it before the API answers. */
+	const listCache = new Map<string, { points: StorePoints; imports: TelegramImport[] }>();
+
 	let points = $state<StorePoints | null>(null);
 	let imports = $state<TelegramImport[]>([]);
 	let loading = $state(true);
@@ -73,16 +76,24 @@
 
 		loadedFor = user.uid;
 		limit = String(session.store.telegram_posts_per_import ?? 30);
-		void load(user);
+		const cached = listCache.get(user.uid);
+		if (cached) {
+			// Show the previous list immediately, then fetch fresh data in the background.
+			points = cached.points;
+			imports = cached.imports;
+			loading = false;
+		}
+		void load(user, !cached);
 	});
 
-	async function load(user: User) {
-		loading = true;
+	async function load(user: User, showSpinner: boolean) {
+		if (showSpinner) loading = true;
 		error = '';
 		try {
 			const [balance, history] = await Promise.all([fetchPoints(user), fetchImports(user)]);
 			points = balance;
 			imports = history.imports;
+			listCache.set(user.uid, { points: balance, imports: history.imports });
 		} catch (cause) {
 			error = t(authErrorMessage(cause));
 		} finally {

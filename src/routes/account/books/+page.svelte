@@ -14,8 +14,10 @@
 	import { session } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
 	import {
+		cachedBooks,
 		deleteBook,
 		fetchBooks,
+		rememberBooks,
 		updateBookStatus,
 		type BookStatus,
 		type SellerBook
@@ -55,11 +57,17 @@
 		if (!user || loadedFor === user.uid) return;
 
 		loadedFor = user.uid;
-		void load(user);
+		const cached = cachedBooks(user.uid);
+		if (cached) {
+			// Show the previous list immediately, then fetch fresh data in the background.
+			books = cached;
+			loading = false;
+		}
+		void load(user, !cached);
 	});
 
-	async function load(user: User) {
-		loading = true;
+	async function load(user: User, showSpinner: boolean) {
+		if (showSpinner) loading = true;
 		error = '';
 		try {
 			books = await fetchBooks(user);
@@ -81,7 +89,10 @@
 				book.id,
 				book.status === 'draft' ? 'published' : 'draft'
 			);
-			books = books.map((item) => (item.id === book.id ? updated : item));
+			books = rememberBooks(
+				session.user.uid,
+				books.map((item) => (item.id === book.id ? updated : item))
+			);
 		} catch (cause) {
 			error = t(authErrorMessage(cause));
 		} finally {
@@ -97,7 +108,10 @@
 		error = '';
 		try {
 			await deleteBook(session.user, book.id);
-			books = books.filter((item) => item.id !== book.id);
+			books = rememberBooks(
+				session.user.uid,
+				books.filter((item) => item.id !== book.id)
+			);
 		} catch (cause) {
 			error = t(authErrorMessage(cause));
 		} finally {
