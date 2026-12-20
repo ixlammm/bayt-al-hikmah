@@ -1,6 +1,6 @@
 <script lang="ts">
+	import Store from '@lucide/svelte/icons/store';
 	import Badge from '#lib/base/Badge.svelte';
-	import BookCover from '#lib/base/BookCover.svelte';
 	import { t } from '#lib/i18n';
 	import type { CategoryBook } from '#lib/types/catalogue';
 
@@ -11,25 +11,66 @@
 
 <li class="grid list-none grid-cols-1 items-stretch">
 	<article
-		class="flex h-full flex-col rounded-card border border-line bg-white p-3 transition-shadow hover:shadow-card"
+		class="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card"
 	>
-		{#if book.cover}
-			<BookCover src={book.cover} title={book.title} href={`/books/${book.id}`} />
-		{:else}
-			<a
-				href={`/books/${book.id}`}
-				class="flex h-[240px] w-full items-center justify-center rounded border border-line bg-surface p-6 text-center"
-			>
-				<span class="line-clamp-4 font-serif text-lg leading-snug font-bold text-primary-deep" dir="auto">
-					{book.title}
-				</span>
-			</a>
-		{/if}
+		<div class="relative aspect-[2/3] w-full overflow-hidden bg-surface">
+			{#if book.cover}
+				<img
+					src={book.cover}
+					alt={t('base.coverAlt', { title: book.title })}
+					loading="lazy"
+					class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+				/>
+				<a
+					href={`/books/${book.id}`}
+					class="absolute inset-0 z-10"
+					aria-label={t('base.coverAlt', { title: book.title })}
+				></a>
+			{:else}
+				<a
+					href={`/books/${book.id}`}
+					class="flex h-full w-full items-center justify-center p-5 text-center"
+				>
+					<span class="line-clamp-4 font-serif text-lg leading-snug font-bold text-primary-deep" dir="auto">
+						{book.title}
+					</span>
+				</a>
+			{/if}
 
-		<div class="mt-3 flex flex-1 flex-col">
+			{#if book.library}
+				<a
+					href={`/stores/${book.library.slug}`}
+					class="absolute inset-x-0 top-0 z-20 flex items-center gap-2 bg-gradient-to-b from-black/70 via-black/30 to-transparent px-3 pt-2.5 pb-8"
+				>
+					{#if book.library.picture}
+						<img
+							src={book.library.picture}
+							alt=""
+							class="h-7 w-7 shrink-0 rounded-full object-cover ring-2 ring-white/80"
+							loading="lazy"
+						/>
+					{:else}
+						<span
+							class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/25 text-white ring-2 ring-white/80"
+							aria-hidden="true"
+						>
+							<Store class="h-4 w-4" strokeWidth={1.8} />
+						</span>
+					{/if}
+					<span
+						class="min-w-0 truncate text-xs font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]"
+						dir="auto"
+					>
+						{book.library.name}
+					</span>
+				</a>
+			{/if}
+		</div>
+
+		<div class="flex flex-1 flex-col gap-1.5 p-3">
 			<a href={`/books/${book.id}`} class="block">
 				<h3
-					class="line-clamp-2 text-[16px] leading-tight font-bold tracking-tight text-ink hover:underline"
+					class="line-clamp-2 text-[15px] leading-snug font-bold tracking-tight text-ink hover:underline"
 					dir="auto"
 				>
 					{book.title}
@@ -37,12 +78,12 @@
 			</a>
 
 			{#if authors}
-				<p class="mt-1 line-clamp-2 text-sm text-ink/80" dir="auto">{authors}</p>
+				<p class="line-clamp-1 text-xs text-muted" dir="auto">{authors}</p>
 			{/if}
 
-			<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+			<div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
 				{#if book.price !== null}
-					<span class="font-serif text-lg font-bold text-primary-deep">
+					<span class="font-serif text-base font-bold text-primary-deep">
 						{t('category.price', { price: book.price })}
 					</span>
 				{/if}
@@ -52,47 +93,6 @@
 					<Badge tone="sale">{t('book.outOfStock')}</Badge>
 				{/if}
 			</div>
-
-			{#if book.volumes_count > 0 || book.paper_quality || book.verifier || book.publisher}
-				<dl
-					class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-xs"
-				>
-					{#if book.volumes_count > 0}
-						<dt class="text-muted">{t('category.labels.volumes')}</dt>
-						<dd class="text-end font-bold text-ink/90">{book.volumes_count}</dd>
-					{/if}
-					{#if book.paper_quality}
-						<dt class="text-muted">{t('category.labels.paperQuality')}</dt>
-						<dd class="text-end font-bold text-ink/90" dir="auto">{book.paper_quality}</dd>
-					{/if}
-					{#if book.verifier}
-						<dt class="text-muted">{t('category.labels.verifier')}</dt>
-						<dd class="text-end font-bold text-ink/90" dir="auto">{book.verifier}</dd>
-					{/if}
-					{#if book.publisher}
-						<dt class="text-muted">{t('category.labels.publisher')}</dt>
-						<dd class="text-end font-bold text-ink/90" dir="auto">{book.publisher}</dd>
-					{/if}
-				</dl>
-			{/if}
-
-			{#if book.library}
-				<div class="mt-auto flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-					<a
-						href={`/stores/${book.library.slug}`}
-						class="text-xs font-bold text-ink hover:text-primary-deep hover:underline"
-						dir="auto"
-					>
-						{t('category.libraryLabel', { name: book.library.name })}
-					</a>
-					{#if book.library.is_verified}
-						<Badge tone="success">{t('category.verifiedLibrary')}</Badge>
-					{/if}
-					{#if book.library.is_partner}
-						<Badge tone="info">{t('category.partnerLibrary')}</Badge>
-					{/if}
-				</div>
-			{/if}
 		</div>
 	</article>
 </li>
