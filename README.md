@@ -102,6 +102,15 @@ Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a`
 
 ## API
 
+Every route goes through `App\Http\Middleware\EnsureIpIsAllowed`, which asks the ipguard service
+(`IPGUARD_URL`, see `../ipguard/`) using the request's Cloudflare headers (`CF-Connecting-IP`,
+`CF-IPCountry`). Only private/same-network IPs and Algerian IPs that are not in the harvested
+proxy/Tor bad-IP lists are allowed. `GET /api/ip-check` is exempt and returns the current request's
+verdict (`?ip=` / `?country=` override for diagnostics). If ipguard is unreachable the request is
+allowed unless `IPGUARD_FAIL_OPEN=false`; set `IPGUARD_ENABLED=false` or leave `IPGUARD_URL` empty to
+disable the guard. Origins allowed to call the API come from `FRONTEND_URLS`
+(comma-separated, see `config/cors.php`).
+
 `GET /api/site`
 
 ```json

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureIpIsAllowed;
 use App\Http\Middleware\VerifyFirebaseToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'firebase' => VerifyFirebaseToken::class,
         ]);
+        $middleware->append(EnsureIpIsAllowed::class);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
