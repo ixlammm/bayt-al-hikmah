@@ -84,6 +84,12 @@
 				</label>
 
 				<label class="field">
+					<span class="field-label">{{ __('admin.books.quantity') }}</span>
+					<input class="input" type="number" name="quantity" value="{{ old('quantity', $book->quantity ?? 1) }}" min="0" max="100000" step="1" required>
+					<span class="field-hint">{{ __('admin.books.quantity_help') }}</span>
+				</label>
+
+				<label class="field">
 					<span class="field-label">{{ __('admin.books.paper_quality') }}</span>
 					<select class="input" name="paper_quality">
 						<option value="">{{ __('admin.common.not_set') }}</option>

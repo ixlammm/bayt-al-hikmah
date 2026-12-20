@@ -5,8 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Category;
-use App\Support\Media;
-use App\Support\RichText;
+use App\Support\PublicBookPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +15,7 @@ use Illuminate\Http\Request;
  */
 class CategoryController extends Controller
 {
-    public function __invoke(Request $request, string $slug): JsonResponse
+    public function __invoke(Request $request, string $slug, PublicBookPresenter $presenter): JsonResponse
     {
         $category = Category::query()->where('slug', $slug)->firstOrFail();
 
@@ -40,39 +39,7 @@ class CategoryController extends Controller
                 'books_count' => $books->total(),
             ],
             'books' => collect($books->items())
-                ->map(fn (Book $book) => [
-                    'id' => $book->id,
-                    'title' => $book->title,
-                    'volumes_count' => $book->volumes_count,
-                    'paper_quality' => $book->paper_quality,
-                    'verifier' => $book->verifier,
-                    'publisher' => $book->publisher,
-                    'details' => $book->details,
-                    'price' => $book->price,
-                    'details_html' => RichText::toHtml($book->details),
-                    'index' => $book->indexTree(),
-                    'cover' => Media::url($book->images->first()?->path),
-                    'images' => $book->images
-                        ->map(fn ($image) => Media::url($image->path))
-                        ->filter()
-                        ->values()
-                        ->all(),
-                    'authors' => $book->authors->pluck('name')->all(),
-                    'categories' => $book->allCategories()
-                        ->map(fn (Category $category) => [
-                            'name' => $category->name,
-                            'slug' => $category->slug,
-                        ])
-                        ->all(),
-                    'library' => $book->library ? [
-                        'name' => $book->library->name,
-                        'slug' => $book->library->slug,
-                        'picture' => Media::url($book->library->picture),
-                        'is_verified' => $book->library->is_verified,
-                        'is_partner' => $book->library->is_partner,
-                        'has_physical_location' => $book->library->has_physical_location,
-                    ] : null,
-                ])
+                ->map(fn (Book $book) => $presenter->payload($book))
                 ->all(),
             'meta' => [
                 'current_page' => $books->currentPage(),

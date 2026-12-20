@@ -52,6 +52,11 @@ class Library extends Model
         return $this->hasMany(Book::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class)->orderByDesc('id');
+    }
+
     public function links(): HasMany
     {
         return $this->hasMany(LibraryLink::class)->orderBy('position')->orderBy('id');

@@ -321,6 +321,7 @@ class CatalogueSeeder extends Seeder
                 'category_id' => Category::query()->where('slug', $data['category'])->value('id'),
                 'title' => $data['title'],
                 'volumes_count' => $data['volumes_count'],
+                'quantity' => 10,
                 'paper_quality' => $data['paper_quality'],
                 'verifier' => $data['verifier'],
                 'details' => $data['details'],

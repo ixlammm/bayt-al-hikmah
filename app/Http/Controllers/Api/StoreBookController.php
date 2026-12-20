@@ -135,7 +135,7 @@ class StoreBookController extends Controller
             : $requested;
 
         DB::transaction(function () use ($request, $data, $book, $status) {
-            $book->update(array_merge($this->attributes($data), [
+            $book->update(array_merge($this->attributes($data, $book->quantity), [
                 'status' => $status,
                 'review_message' => null,
                 'reviewed_at' => null,
@@ -229,6 +229,7 @@ class StoreBookController extends Controller
             'authors' => ['nullable', 'array', 'max:20'],
             'authors.*' => ['nullable', 'string', 'max:255'],
             'volumes_count' => ['required', 'integer', 'min:1', 'max:100'],
+            'quantity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'verifier' => ['nullable', 'string', 'max:150'],
             'publisher' => ['nullable', 'string', 'max:150'],
@@ -246,12 +247,15 @@ class StoreBookController extends Controller
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function attributes(array $data): array
+    private function attributes(array $data, ?int $currentQuantity = null): array
     {
         return [
             'title' => trim($data['title']),
             'category_id' => (int) $data['category_id'],
             'volumes_count' => (int) $data['volumes_count'],
+            'quantity' => array_key_exists('quantity', $data) && $data['quantity'] !== null
+                ? (int) $data['quantity']
+                : ($currentQuantity ?? 1),
             'paper_quality' => $data['paper_quality'] ?? null,
             'verifier' => $data['verifier'] ?? null,
             'publisher' => $data['publisher'] ?? null,

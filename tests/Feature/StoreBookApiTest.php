@@ -87,6 +87,29 @@ class StoreBookApiTest extends TestCase
         Storage::disk('public')->assertExists($book->images->first()->path);
     }
 
+    public function test_book_quantity_defaults_to_one_and_can_be_updated(): void
+    {
+        $created = $this->postJson('/api/store/books', [
+            'title' => 'كتاب بكمية افتراضية',
+            'category_id' => $this->category->id,
+            'volumes_count' => 1,
+        ], $this->firebaseHeaders($this->token()));
+
+        $created->assertCreated()->assertJsonPath('book.quantity', 1);
+        $bookId = $created->json('book.id');
+
+        $this->putJson('/api/store/books/'.$bookId, [
+            'title' => 'كتاب بكمية محدثة',
+            'category_id' => $this->category->id,
+            'volumes_count' => 1,
+            'quantity' => 12,
+        ], $this->firebaseHeaders($this->token()))
+            ->assertOk()
+            ->assertJsonPath('book.quantity', 12);
+
+        $this->assertSame(12, Book::query()->findOrFail($bookId)->quantity);
+    }
+
     public function test_saving_a_draft_keeps_it_private(): void
     {
         $response = $this->postJson('/api/store/books', [

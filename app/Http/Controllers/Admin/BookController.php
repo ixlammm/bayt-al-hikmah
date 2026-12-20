@@ -62,6 +62,7 @@ class BookController extends Controller
     public function update(Request $request, Book $book): RedirectResponse
     {
         $data = $this->validated($request);
+        $data['_current_quantity'] = $book->quantity;
 
         DB::transaction(function () use ($request, $data, $book) {
             $book->update($this->attributes($data));
@@ -122,6 +123,7 @@ class BookController extends Controller
             'authors' => ['nullable', 'array', 'max:20'],
             'authors.*' => ['nullable', 'string', 'max:255'],
             'volumes_count' => ['required', 'integer', 'min:1', 'max:100'],
+            'quantity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'verifier' => ['nullable', 'string', 'max:150'],
             'publisher' => ['nullable', 'string', 'max:150'],
@@ -147,6 +149,9 @@ class BookController extends Controller
             'library_id' => (int) $data['library_id'],
             'category_id' => (int) $data['category_id'],
             'volumes_count' => (int) $data['volumes_count'],
+            'quantity' => array_key_exists('quantity', $data) && $data['quantity'] !== null
+                ? (int) $data['quantity']
+                : (isset($data['_current_quantity']) ? (int) $data['_current_quantity'] : 1),
             'paper_quality' => $data['paper_quality'] ?? null,
             'verifier' => $data['verifier'] ?? null,
             'publisher' => $data['publisher'] ?? null,

@@ -19,6 +19,7 @@ class BookFactory extends Factory
             'category_id' => Category::factory(),
             'title' => $this->faker->sentence(3),
             'volumes_count' => $this->faker->numberBetween(1, 12),
+            'quantity' => 1,
             'paper_quality' => $this->faker->optional()->randomElement(['ممتازة', 'جيدة', 'شاموا']),
             'verifier' => $this->faker->optional()->name(),
             'details' => $this->faker->optional()->paragraph(),

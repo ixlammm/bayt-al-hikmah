@@ -211,6 +211,8 @@ return [
         'clear' => 'Clear',
         'book' => 'Book',
         'volumes' => 'Volumes',
+        'quantity' => 'Quantity in stock',
+        'quantity_help' => 'Copies available to buy. Defaults to 1.',
         'submitted' => 'Submitted',
         'actions' => 'Actions',
         'accept' => 'Accept & publish',

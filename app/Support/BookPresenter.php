@@ -29,6 +29,7 @@ class BookPresenter
             'publisher' => $book->publisher,
             'details' => $book->details,
             'price' => $book->price,
+            'quantity' => $book->quantity,
             'status' => $book->status,
             'review_message' => $book->review_message,
             'reviewed_at' => $book->reviewed_at?->toIso8601String(),

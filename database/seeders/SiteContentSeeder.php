@@ -96,7 +96,7 @@ class SiteContentSeeder extends Seeder
                     ['links' => ['مناهج المعاهد', 'المستويات التمهيدية', 'المستويات المتقدمة', 'كتب الاختبارات', 'أوراق العمل']],
                 ],
             ],
-            ['label' => 'المكتبات'],
+            ['label' => 'المكتبات', 'href' => '/stores'],
             [
                 'label' => 'للبائعين',
                 'groups' => [
@@ -122,7 +122,7 @@ class SiteContentSeeder extends Seeder
         foreach ($items as $position => $item) {
             $navItem = NavItem::create([
                 'label' => $item['label'],
-                'href' => null,
+                'href' => $item['href'] ?? null,
                 'is_visible' => true,
                 'position' => $position,
                 'promo_title' => $item['promo']['title'] ?? null,

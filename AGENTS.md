@@ -94,7 +94,9 @@ plain link; an item without a promo gets `"promo": null`. When an item or link h
 `href` is the category path (`/tafsir-kamil`); otherwise the stored href is used.
 
 `GET /api/categories/{slug}` is public and read-only. It returns the category, the page of books
-filtered by it (primary category or an additional category), and pagination meta:
+filtered by it (primary category or an additional category), and pagination meta. Book objects are
+shared with `/api/books/{id}`, `/api/libraries/{slug}`, `/api/search` and `/api/home` through
+`App\Support\PublicBookPresenter` (including `quantity`):
 
 ```json
 {
@@ -107,6 +109,7 @@ filtered by it (primary category or an additional category), and pagination meta
       "paper_quality": "شاموا فاخر",
       "verifier": "سامي السلامة",
       "price": 6500,
+      "quantity": 4,
       "details": "…",
       "details_html": "<p>…</p>",
       "index": [{ "title": "المجلد الأول", "children": [] }],
@@ -120,6 +123,30 @@ filtered by it (primary category or an additional category), and pagination meta
   "meta": { "current_page": 1, "last_page": 1, "per_page": 24, "total": 1 }
 }
 ```
+
+### Storefront catalogue, stores, search and orders
+
+Public, read-only storefront endpoints:
+
+- `GET /api/home` — newest published books (`books`) and up to six category shelves (`shelves`)
+  whose primary category has published books.
+- `GET /api/books/{id}` — one published book; drafts and books under review are `404`.
+- `GET /api/libraries` — paginated stores directory with published `books_count`;
+  `GET /api/libraries/{slug}` adds the store's published books, links and contact details when
+  `show_contact_details` is on.
+- `GET /api/search?q=` — smarter search across book titles, descriptions, authors, publisher,
+  verifier, categories, store names/descriptions and categories. `App\Support\ArabicSearch`
+  normalises hamza/alef/ya/taa-marbuta variants and diacritics, requires all query words, ranks
+  matches and tolerates small typos. Returns `{ query, books, libraries, categories, meta }`.
+- `POST /api/orders` — guest checkout. Body: `book_id`, `quantity`, `customer_name`,
+  `customer_phone`. It is a sensitive action behind `ipguard` (plus the global CrowdSec middleware).
+  Inside a transaction it locks the published book, rejects a missing price (422) or insufficient
+  stock (422), decrements `books.quantity` and stores the order with a price/title snapshot.
+  `201` returns `{ order, remaining_quantity }`.
+- `GET /api/store/orders` (Firebase bearer token) — the signed-in store owner's received orders,
+  scoped to their library.
+
+Books carry `quantity` (unsigned integer, default `1`) from the seller/admin forms and the API.
 
 ### Seller store
 

@@ -1,0 +1,175 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Author;
+use App\Models\Book;
+use App\Models\Category;
+use App\Models\Library;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class StorefrontApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Category $category;
+
+    private Library $library;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->category = Category::factory()->create([
+            'name' => 'التفسير الكامل',
+            'slug' => 'tafsir-kamil',
+        ]);
+        $this->library = Library::factory()->create([
+            'name' => 'مكتبة المعارف',
+            'slug' => 'al-maarif-library',
+            'description' => 'كتب إسلامية وطبعات محققة',
+            'physical_location' => 'الجزائر',
+            'has_physical_location' => true,
+            'is_verified' => true,
+            'show_contact_details' => true,
+            'phone' => '0550111222',
+            'email' => 'hello@example.test',
+        ]);
+    }
+
+    private function book(array $overrides = [], array $authors = []): Book
+    {
+        $book = Book::factory()->create(array_merge([
+            'library_id' => $this->library->id,
+            'category_id' => $this->category->id,
+            'title' => 'تفسير القرآن العظيم',
+            'details' => 'طبعة مشكولة مع فهرس آيات',
+            'price' => 6500,
+            'quantity' => 4,
+            'status' => Book::STATUS_PUBLISHED,
+        ], $overrides));
+
+        foreach ($authors as $position => $name) {
+            $book->authors()->create([
+                'author_id' => Author::factory()->create(['display_name' => $name])->id,
+                'name' => $name,
+                'position' => $position,
+            ]);
+        }
+
+        return $book;
+    }
+
+    public function test_the_home_page_lists_published_books_and_shelves(): void
+    {
+        $this->book([], ['ابن كثير']);
+        $this->book(['title' => 'مسودة مخفية', 'status' => Book::STATUS_DRAFT]);
+
+        $response = $this->getJson('/api/home')->assertOk();
+
+        $response->assertJsonCount(1, 'books')
+            ->assertJsonPath('books.0.title', 'تفسير القرآن العظيم')
+            ->assertJsonPath('books.0.quantity', 4)
+            ->assertJsonPath('books.0.library.name', 'مكتبة المعارف')
+            ->assertJsonPath('shelves.0.category.slug', 'tafsir-kamil')
+            ->assertJsonCount(1, 'shelves.0.books');
+    }
+
+    public function test_book_page_returns_public_book_and_hides_unpublished(): void
+    {
+        $book = $this->book([], ['ابن كثير']);
+        $draft = $this->book(['status' => Book::STATUS_DRAFT]);
+
+        $this->getJson('/api/books/'.$book->id)
+            ->assertOk()
+            ->assertJsonPath('book.title', 'تفسير القرآن العظيم')
+            ->assertJsonPath('book.quantity', 4)
+            ->assertJsonPath('book.authors', ['ابن كثير'])
+            ->assertJsonPath('book.library.slug', 'al-maarif-library');
+
+        $this->getJson('/api/books/'.$draft->id)->assertNotFound();
+    }
+
+    public function test_libraries_directory_and_store_page(): void
+    {
+        $published = $this->book([], ['ابن كثير']);
+        $this->book(['status' => Book::STATUS_DRAFT]);
+        $emptyLibrary = Library::factory()->create(['name' => 'مكتبة فارغة']);
+
+        $this->getJson('/api/libraries')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonFragment(['slug' => 'al-maarif-library', 'books_count' => 1])
+            ->assertJsonFragment(['slug' => $emptyLibrary->slug, 'books_count' => 0]);
+
+        $this->getJson('/api/libraries/al-maarif-library')
+            ->assertOk()
+            ->assertJsonPath('library.name', 'مكتبة المعارف')
+            ->assertJsonPath('library.phone', '0550111222')
+            ->assertJsonPath('library.books_count', 1)
+            ->assertJsonCount(1, 'books')
+            ->assertJsonPath('books.0.id', $published->id)
+            ->assertJsonPath('meta.total', 1);
+
+        $this->library->update(['show_contact_details' => false]);
+        $this->getJson('/api/libraries/al-maarif-library')
+            ->assertOk()
+            ->assertJsonPath('library.phone', null)
+            ->assertJsonPath('library.email', null);
+
+        $this->getJson('/api/libraries/missing')->assertNotFound();
+    }
+
+    public function test_search_is_smart_across_books_stores_authors_and_descriptions(): void
+    {
+        $book = $this->book([], ['ابن كثير']);
+        $other = Book::factory()->create([
+            'library_id' => Library::factory()->create(['name' => 'دار الأثر'])->id,
+            'category_id' => Category::factory()->create(['name' => 'النحو'])->id,
+            'title' => 'متن الآجرومية',
+            'publisher' => 'مطبعة السنة',
+            'details' => 'شرح مبسط لأبواب النحو',
+            'status' => Book::STATUS_PUBLISHED,
+        ]);
+        $this->book(['title' => 'مسودة', 'status' => Book::STATUS_DRAFT]);
+
+        // Missing hamza in "القرآن" still matches "القرآن".
+        $this->getJson('/api/search?q='.urlencode('تفسير القران'))
+            ->assertOk()
+            ->assertJsonCount(1, 'books')
+            ->assertJsonPath('books.0.id', $book->id)
+            ->assertJsonPath('books.0.quantity', 4);
+
+        // Author search.
+        $this->getJson('/api/search?q='.urlencode('ابن كثير'))
+            ->assertOk()
+            ->assertJsonPath('books.0.id', $book->id);
+
+        // Description search.
+        $this->getJson('/api/search?q='.urlencode('أبواب النحو'))
+            ->assertOk()
+            ->assertJsonPath('books.0.id', $other->id);
+
+        // Store name search returns both the matching catalogue entries and store.
+        $this->getJson('/api/search?q='.urlencode('المعارف'))
+            ->assertOk()
+            ->assertJsonPath('libraries.0.slug', 'al-maarif-library')
+            ->assertJsonPath('libraries.0.books_count', 1);
+
+        // A small typo still matches.
+        $this->getJson('/api/search?q='.urlencode('تفسر'))
+            ->assertOk()
+            ->assertJsonPath('books.0.id', $book->id);
+
+        // Drafts stay hidden and an empty query returns no results.
+        $this->getJson('/api/search?q='.urlencode('مسودة'))
+            ->assertOk()
+            ->assertJsonCount(0, 'books');
+
+        $this->getJson('/api/search?q=')
+            ->assertOk()
+            ->assertJsonCount(0, 'books')
+            ->assertJsonCount(0, 'libraries');
+    }
+}
