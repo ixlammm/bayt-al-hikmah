@@ -9,11 +9,11 @@
 	const authors = $derived(book.authors.length ? book.authors.join(t('category.authorSeparator')) : '');
 </script>
 
-<li class="grid list-none grid-cols-1 items-stretch">
+<li class="flex h-full w-full list-none">
 	<article
-		class="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card"
+		class="group flex h-full w-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card"
 	>
-		<div class="relative aspect-[2/3] w-full overflow-hidden bg-surface">
+		<div class="relative aspect-[2/3] w-full shrink-0 overflow-hidden bg-surface">
 			{#if book.cover}
 				<img
 					src={book.cover}
@@ -70,27 +70,30 @@
 		<div class="flex flex-1 flex-col gap-1.5 p-3">
 			<a href={`/books/${book.id}`} class="block">
 				<h3
-					class="line-clamp-2 text-[15px] leading-snug font-bold tracking-tight text-ink hover:underline"
+					class="line-clamp-2 min-h-[2.75em] text-[15px] leading-snug font-bold tracking-tight text-ink hover:underline"
 					dir="auto"
 				>
 					{book.title}
 				</h3>
 			</a>
 
-			{#if authors}
-				<p class="line-clamp-1 text-xs text-muted" dir="auto">{authors}</p>
-			{/if}
+			<p class="line-clamp-1 min-h-6 text-xs leading-6 text-muted" dir="auto">{authors}</p>
 
-			<div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-				{#if book.price !== null}
-					<span class="font-serif text-base font-bold text-primary-deep">
-						{t('category.price', { price: book.price })}
-					</span>
-				{/if}
+			<div class="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2.5">
+				<div class="min-w-0">
+					{#if book.price !== null}
+						<span class="block text-[10px] leading-none text-muted">{t('category.priceLabel')}</span>
+						<span class="mt-1 block font-serif text-base leading-tight font-bold whitespace-nowrap text-primary-deep">
+							{t('category.priceValue', { price: book.price })}
+						</span>
+					{:else}
+						<span class="block text-xs text-muted">{t('book.priceTbd')}</span>
+					{/if}
+				</div>
 				{#if book.quantity > 0}
-					<Badge tone="success">{t('book.inStock', { count: book.quantity })}</Badge>
+					<Badge tone="success" class="shrink-0">{t('category.stockAvailable', { count: book.quantity })}</Badge>
 				{:else}
-					<Badge tone="sale">{t('book.outOfStock')}</Badge>
+					<Badge tone="sale" class="shrink-0">{t('category.outOfStock')}</Badge>
 				{/if}
 			</div>
 		</div>

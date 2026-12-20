@@ -49,8 +49,8 @@
 			class="no-scrollbar flex w-full items-stretch gap-4 overflow-x-auto scroll-smooth py-3"
 		>
 			{#each books as book (book.id)}
-				<div class="w-[180px] shrink-0 sm:w-[210px] lg:w-[237px]">
-					<ul class="h-full">
+				<div class="flex w-[180px] shrink-0 sm:w-[210px] lg:w-[237px]">
+					<ul class="flex w-full">
 						<CatalogueBookCard {book} />
 					</ul>
 				</div>
