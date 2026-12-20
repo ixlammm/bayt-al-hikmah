@@ -105,6 +105,14 @@ via the `permission:<section>` middleware, and the sidebar hides links the accou
 Inactive accounts cannot sign in, and the panel refuses to delete/deactivate the signed-in account
 or remove the last active administrator. Permissions are defined in `App\Support\AdminPermissions`.
 
+**IP reputation** — the dedicated dashboard at `/admin/ipguard` (also linked by the button in the
+top-right of the main dashboard and in the sidebar) shows the ipguard service's data: KPI cards for
+active bad IPs, the Tor don't-use list, today's proxy traffic budget and the IP-to-ASN database, plus
+a searchable/filterable table of every tracked bad IP (search by IP, source, active/expired status,
+sorting, pagination). Each IP opens `/admin/ipguard/ip/{ip}` with its verdict and reasons, ASN/network
+info, all reputation records with TTLs and a CF-IPCountry preview; the lookup box checks any IP.
+The section requires the `ipguard` permission (administrators always have it).
+
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by
 `App\Support\InlineHtml`. Link targets must start with `http://`, `https://`, `mailto:`, `/` or `#`.
 

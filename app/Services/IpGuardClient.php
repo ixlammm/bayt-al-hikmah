@@ -70,4 +70,52 @@ class IpGuardClient
 
         return $patterns !== [] && $request->is(...$patterns);
     }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    public function ips(array $query = []): array
+    {
+        return $this->getJson('/v1/ips', $query);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function stats(): array
+    {
+        return $this->getJson('/v1/stats');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function lookupIp(string $ip, ?string $country = null): array
+    {
+        $query = $country !== null && $country !== '' ? ['country' => $country] : [];
+
+        return $this->getJson('/v1/ip/'.rawurlencode($ip), $query);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    private function getJson(string $path, array $query = []): array
+    {
+        /** @var Response $response */
+        $response = Http::timeout((float) config('ipguard.timeout', 2.5))
+            ->acceptJson()
+            ->get($this->url().$path, $query);
+
+        $response->throw();
+
+        $data = $response->json();
+        if (! is_array($data)) {
+            throw new RuntimeException('ipguard returned an invalid payload');
+        }
+
+        return $data;
+    }
 }

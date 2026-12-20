@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\IpGuardAdminController;
 use App\Http\Controllers\Admin\LibraryController;
 use App\Http\Controllers\Admin\MenuItemController;
 use App\Http\Controllers\Admin\ReviewController;
@@ -64,6 +65,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::middleware('permission:users')->group(function () {
             Route::resource('users', UserController::class)->except(['show']);
+        });
+
+        Route::middleware('permission:ipguard')->prefix('ipguard')->name('ipguard.')->group(function () {
+            Route::get('/', [IpGuardAdminController::class, 'index'])->name('index');
+            Route::get('lookup', [IpGuardAdminController::class, 'lookup'])->name('lookup');
+            Route::get('ip/{ip}', [IpGuardAdminController::class, 'show'])->name('show')->where('ip', '[^/]+');
         });
     });
 });

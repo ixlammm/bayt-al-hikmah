@@ -1595,3 +1595,75 @@ html.dark .theme-toggle .icon-moon {
 	align-items: center;
 	gap: 8px;
 }
+
+/* IP reputation dashboard */
+.filter-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.filter-bar .input {
+	width: auto;
+	min-width: 140px;
+}
+
+.filter-bar .input[type='search'] {
+	min-width: 220px;
+}
+
+.ip-link,
+.mono {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.ip-link {
+	font-weight: 600;
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.ip-link:hover {
+	color: var(--info);
+}
+
+.sub-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.kv-list {
+	display: grid;
+	grid-template-columns: minmax(130px, auto) 1fr;
+	gap: 10px 18px;
+	margin: 0;
+}
+
+.kv-list dt {
+	color: var(--muted-foreground);
+}
+
+.kv-list dd {
+	margin: 0;
+	min-width: 0;
+}
+
+.reason-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.detail-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+	gap: 16px;
+}
+
+.detail-grid + .panel,
+.panel + .detail-grid {
+	margin-top: 16px;
+}
