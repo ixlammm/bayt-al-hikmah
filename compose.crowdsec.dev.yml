@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     environment:
       COLLECTIONS: 'crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/whitelist-good-actors crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/appsec-bot-challenge'
+      NO_HUB_UPGRADE: 'true'
       TZ: UTC
       BOUNCER_KEY_app: ${CROWDSEC_BOUNCER_KEY:-dev-crowdsec-bouncer-key}
       AGENT_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}

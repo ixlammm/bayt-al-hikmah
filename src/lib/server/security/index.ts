@@ -2,7 +2,7 @@ import { appendFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { evaluateAppSec, type AppSecConfig } from './appsec';
+import { evaluateAppSec, hasChallengeCookie, type AppSecConfig } from './appsec';
 import { CrowdSecBouncer } from './crowdsec';
 import {
 	evaluateIpGuard,
@@ -43,17 +43,70 @@ export const DEFAULT_LIMITS: Record<LimitName, LimitRule> = {
 	apiWrite: { points: 30, windowMs: 60_000 }
 };
 
+interface PendingChallenge {
+	firstAt: number;
+	count: number;
+	navigate: boolean;
+}
+
+// A real browser solves the hidden-iframe challenge within seconds, even on a
+// slow phone. Give page navigations a generous grace window before falling back
+// to the visible branded loader (which is mainly for scripts without JS).
+const BACKGROUND_CHALLENGE_GRACE_MS = 90_000;
+const BACKGROUND_CHALLENGE_GRACE_REQUESTS = 12;
+
 interface SecurityState {
 	limiter: TokenBucketLimiter;
 	bouncer: CrowdSecBouncer | undefined;
+	pendingChallenges: Map<string, PendingChallenge>;
 }
 
 // Kept on globalThis so Vite's dev reload doesn't stack pollers and buckets.
 const globalState = globalThis as unknown as { __kitabokSecurity?: SecurityState };
 
 function state(): SecurityState {
-	globalState.__kitabokSecurity ??= { limiter: new TokenBucketLimiter(), bouncer: undefined };
+	globalState.__kitabokSecurity ??= {
+		limiter: new TokenBucketLimiter(),
+		bouncer: undefined,
+		pendingChallenges: new Map()
+	};
 	return globalState.__kitabokSecurity;
+}
+
+/** Allows an unverified page navigation while the hidden iframe solves the challenge. */
+function allowBackgroundChallenge(event: RequestEvent, key: string, now: number): boolean {
+	const shared = state();
+	if (shared.pendingChallenges.size > 1000) {
+		for (const [candidate, pending] of shared.pendingChallenges) {
+			if (now - pending.firstAt > 3600_000) shared.pendingChallenges.delete(candidate);
+		}
+	}
+
+	const entry = shared.pendingChallenges.get(key);
+	const navigate = event.request.headers.get('sec-fetch-mode') === 'navigate';
+	if (
+		!entry ||
+		(navigate && !entry.navigate) ||
+		(navigate && now - entry.firstAt >= BACKGROUND_CHALLENGE_GRACE_MS)
+	) {
+		shared.pendingChallenges.set(key, { firstAt: now, count: 1, navigate });
+		return true;
+	}
+
+	if (
+		navigate &&
+		entry.navigate &&
+		entry.count < BACKGROUND_CHALLENGE_GRACE_REQUESTS
+	) {
+		entry.count += 1;
+		return true;
+	}
+
+	return false;
+}
+
+function markChallengePending(event: RequestEvent, pending: boolean): void {
+	if (event.locals) event.locals.appsecChallenge = pending;
 }
 
 /** True for things the framework serves from disk rather than rendering. */
@@ -82,6 +135,21 @@ export function classifyRequest(pathname: string, method: string): LimitName[] {
 	}
 
 	return rules;
+}
+
+/** HTML page requests eligible for the invisible background challenge. */
+function isBackgroundChallengeCandidate(event: RequestEvent): boolean {
+	if (event.request.method !== 'GET' && event.request.method !== 'HEAD') return false;
+	const path = event.url.pathname;
+	if (path === '/api' || path.startsWith('/api/')) return false;
+	if (path.startsWith('/crowdsec-internal/') || path === '/__crowdsec/check') return false;
+	if (isStaticAsset(path) || /\.[a-z0-9]{2,5}$/i.test(path)) return false;
+
+	const dest = event.request.headers.get('sec-fetch-dest');
+	if (dest && dest !== 'document') return false;
+	const accept = event.request.headers.get('accept') ?? '';
+	if (accept.includes('text/html') || dest === 'document') return true;
+	return accept === '' || accept.includes('*/*');
 }
 
 /**
@@ -217,13 +285,53 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 		}
 
 		if (options.appsec) {
+			const candidate = isBackgroundChallengeCandidate(event);
 			const decision = await evaluateAppSec(event, ip, { ...options.appsec, log });
 			if (decision.response) {
-				if (decision.action === 'block') {
-					securityLog(log, event, ip, decision.response.status, 'appsec');
+				// A stale/expired cookie makes AppSec challenge a normal page request.
+				// Don't interrupt the visitor: let the page load and re-solve the
+				// challenge in the hidden iframe while the grace window lasts.
+				if (decision.action === 'challenge' && candidate) {
+					markChallengePending(event, true);
+					if (allowBackgroundChallenge(event, ipKey(ip), Date.now())) {
+						// fall through to render the page
+					} else {
+						writeAccess(decision.response.status);
+						return decision.response;
+					}
+				} else {
+					if (decision.action === 'block') {
+						securityLog(log, event, ip, decision.response.status, 'appsec');
+					}
+					writeAccess(decision.response.status);
+					return decision.response;
 				}
-				writeAccess(decision.response.status);
-				return decision.response;
+			} else {
+				const key = ipKey(ip);
+				if (hasChallengeCookie(event.request)) {
+					state().pendingChallenges.delete(key);
+					markChallengePending(event, false);
+				} else if (candidate) {
+					// No valid challenge cookie yet: let the page load and solve the
+					// challenge in a hidden iframe. Real navigations get a generous
+					// grace window; scripts that ignore the iframe hit the fallback.
+					markChallengePending(event, true);
+					if (!allowBackgroundChallenge(event, key, Date.now())) {
+						const forced = await evaluateAppSec(
+							event,
+							ip,
+							{ ...options.appsec, log },
+							{ pathOverride: '/__crowdsec/check' }
+						);
+						if (forced.response) {
+							if (forced.action === 'block') {
+								securityLog(log, event, ip, forced.response.status, 'appsec');
+							}
+							writeAccess(forced.response.status);
+							return forced.response;
+						}
+					}
+				}
 			}
 		}
 
@@ -238,4 +346,5 @@ export function resetSecurityState(): void {
 	state().limiter.reset();
 	state().bouncer?.stop();
 	state().bouncer = undefined;
+	state().pendingChallenges.clear();
 }

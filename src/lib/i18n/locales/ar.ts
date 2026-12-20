@@ -6,6 +6,11 @@ import type { NavItem } from '#lib/types/site';
  */
 export const ui = {
 	brand: 'كتابك',
+	loader: {
+		loading: 'جارٍ التحميل...',
+		error: 'تعذّر إكمال التحميل. حاول مرة أخرى.',
+		retry: 'إعادة المحاولة'
+	},
 	header: {
 		nav: 'أعلى الصفحة',
 		browseStores: 'عرض المكاتب',

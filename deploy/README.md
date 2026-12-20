@@ -92,7 +92,11 @@ custom 429 scenario into the config volume:
 The CrowdSec service also installs `crowdsecurity/appsec-virtual-patching`,
 `crowdsecurity/appsec-generic-rules` and `crowdsecurity/appsec-bot-challenge` from `COLLECTIONS` and
 exposes AppSec on port `7422` (published on `127.0.0.1:7422`; the `api` and `app` containers reach it
-at `http://crowdsec:7422`).
+at `http://crowdsec:7422`). Bot detection runs in the background via the SvelteKit hidden iframe
+(`/__crowdsec/check`); the overlay config's `admin-or-health`/background exemptions still run all
+WAF rules. If a script without JS hits the fallback, the SvelteKit relay restyles CrowdSec's
+challenge HTML as the store's branded loader. `NO_HUB_UPGRADE=true` keeps container restarts fast and deterministic; run
+`docker compose exec crowdsec cscli hub upgrade` manually when you want hub data updates.
 
 The app bouncer key is created from `BOUNCER_KEY_app` on first boot. Confirm:
 

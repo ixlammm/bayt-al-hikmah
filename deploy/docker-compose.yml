@@ -176,6 +176,7 @@ services:
     restart: unless-stopped
     environment:
       COLLECTIONS: 'crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/whitelist-good-actors crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/appsec-bot-challenge'
+      NO_HUB_UPGRADE: 'true'
       # Must match the group that owns /var/log/nginx/*.log on the host.
       GID: ${CROWDSEC_GID:-4}
       TZ: ${TZ:-UTC}

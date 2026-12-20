@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import '../app.css';
 	import type { LayoutData } from './$types';
+	import { t } from '#lib/i18n';
 	import TopHat from '#lib/components/TopHat.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import { watchSession } from '#lib/auth/session.svelte';
@@ -17,5 +18,15 @@
 
 <TopHat messages={data.site.topBar} />
 <Header navItems={data.site.nav} />
+
+{#if data.needsChallenge}
+	<iframe
+		src="/__crowdsec/check"
+		title={t('brand')}
+		aria-hidden="true"
+		tabindex="-1"
+		style="position:fixed;bottom:0;inset-inline-start:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;z-index:-1"
+	></iframe>
+{/if}
 
 {@render children()}

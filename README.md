@@ -70,12 +70,19 @@ parsers and the `kitabok/rate-limit-abuse` scenario run without nginx. Productio
 path and the deploy compose stack instead; both write alerts/decisions shown in the Laravel
 CrowdSec monitoring dashboard (`/admin/advanced/crowdsec`). CrowdSec's AppSec component (WAF +
 bot detection) is also wired in: the hook forwards every request to `CROWDSEC_APPSEC_URL` with the
-bouncer key and relays `challenge` envelopes. Public pages get CrowdSec's proof-of-work +
-fpscanner device-fingerprint challenge (`__crowdsec_challenge` cookie, CSP headers and
-`/crowdsec-internal/challenge/*` endpoints relayed by the hook), while `/api/*`, static assets,
-verified crawlers and `/admin*` + `/up` (via the `kitabok-appsec-overlay` config) skip the challenge
-but still pass through the WAF rules. Automation/headless browsers are rejected and produce
-`bot-detection` alerts; repeated challenge abuse is banned. Browsing and read APIs stay
+bouncer key and relays `challenge` envelopes. Bot detection runs **in the background**: the first
+page without a challenge cookie loads normally with a hidden same-origin iframe pointing at
+`/__crowdsec/check`, which solves the proof-of-work + fpscanner device-fingerprint challenge and
+sets the `__crowdsec_challenge` cookie (CSP headers and `/crowdsec-internal/challenge/*` endpoints are
+relayed by the hook). Normal browsers never leave the page: page navigations (including ones with a
+stale or expired cookie) get a 90-second / 12-request grace window while the hidden iframe
+re-solves the challenge, so the visitor keeps browsing. Only scripts that ignore the iframe or
+exhaust that window see the fallback page, and its UI is restyled to the store's own branded loader
+(`brandedChallengeBody` in `src/lib/server/security/appsec.ts` using the `ui.loader` i18n keys)
+rather than mentioning a security check. `/api/*`, static assets, verified crawlers and `/admin*` +
+`/up` (via `kitabok-appsec-overlay`) skip the challenge but still pass through the WAF rules.
+Automation/headless browsers are rejected by the fingerprint and produce `bot-detection` alerts;
+repeated challenge abuse is banned. Browsing and read APIs stay
 open to every IP; ipguard is enforced on `/register` and `POST /api/store` (seller registration) and
 will cover future buying/checkout routes via `isSensitiveRequest` in
 `src/lib/server/security/ipguard.ts`. ipguard allows private/same-network clients and Algerian IPs

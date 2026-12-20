@@ -1,4 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { t } from '#lib/i18n';
 
 export interface AppSecConfig {
 	/** Base URL of the CrowdSec AppSec component, e.g. `http://127.0.0.1:17422`. */
@@ -28,6 +29,17 @@ export function isInternalChallengePath(pathname: string): boolean {
 	return pathname.startsWith(INTERNAL_PREFIX);
 }
 
+/** True when the request carries a non-empty CrowdSec challenge cookie. */
+export function hasChallengeCookie(request: Request): boolean {
+	const header = request.headers.get('cookie');
+	if (!header) return false;
+	return header.split(';').some((part) => {
+		const trimmed = part.trim();
+		const equals = trimmed.indexOf('=');
+		return equals !== -1 && trimmed.slice(0, equals) === '__crowdsec_challenge' && trimmed.slice(equals + 1).length > 0;
+	});
+}
+
 function isApiPath(pathname: string): boolean {
 	return pathname === '/api' || pathname.startsWith('/api/');
 }
@@ -50,6 +62,110 @@ function notFoundResponse(): Response {
 		status: 404,
 		headers: { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' }
 	});
+}
+
+function escapeHtml(value: string): string {
+	return value
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
+}
+
+function jsString(value: string): string {
+	return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+/**
+ * Replaces CrowdSec's visible challenge UI with the store's own loading screen
+ * while keeping the challenge scripts intact. Visitors only see a brief
+ * branded loader; on success the original page is reloaded automatically.
+ */
+export function brandedChallengeBody(body: string): string {
+	if (
+		!/<body\b[^>]*>/i.test(body) ||
+		!body.includes('crowdsec-challenge-status') ||
+		!body.includes('<script')
+	) {
+		return body;
+	}
+
+	const brand = escapeHtml(t('brand'));
+	const loading = escapeHtml(t('loader.loading'));
+	const retry = escapeHtml(t('loader.retry'));
+	const retryLabel = jsString(t('loader.retry'));
+	const errorLabel = jsString(t('loader.error'));
+
+	const loader = `<div id="kitabok-loader" role="status" aria-live="polite">
+			<div class="kitabok-loader-brand">
+				<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+				<span>${brand}</span>
+			</div>
+			<span class="kitabok-loader-spinner" aria-hidden="true"></span>
+			<p id="kitabok-loader-status">${loading}</p>
+			<button id="kitabok-loader-retry" type="button" hidden>${retry}</button>
+		</div>
+		<script>
+			(function () {
+				var loader = document.getElementById('kitabok-loader');
+				var status = document.getElementById('kitabok-loader-status');
+				var retry = document.getElementById('kitabok-loader-retry');
+				if (!loader || !status) return;
+				var reloaded = false;
+				var errorText = ${errorLabel};
+				function setStatus(value) {
+					var s = String(value || '').toLowerCase();
+					if (s === 'ok' || s === 'success') {
+						if (reloaded) return;
+						reloaded = true;
+						setTimeout(function () { window.location.reload(); }, 250);
+						return;
+					}
+					if (s === 'fail' || s === 'failed' || s === 'error' || s === 'rejected') {
+						loader.classList.add('is-error');
+						status.textContent = errorText;
+						if (retry) retry.hidden = false;
+					}
+				}
+				window.addEventListener('crowdsec-challenge-status', function (event) {
+					setStatus(event && event.detail && event.detail.status);
+				});
+				if (retry) {
+					retry.textContent = ${retryLabel};
+					retry.addEventListener('click', function () { window.location.reload(); });
+				}
+				setStatus(window.__crowdsecChallengeStatus);
+			})();
+		</script>`;
+
+	const styles = `<style>
+			@font-face { font-family: 'Droid Arabic Kufi'; src: url('/fonts/DroidArabicKufi-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+			@font-face { font-family: 'Droid Arabic Kufi'; src: url('/fonts/DroidArabicKufi-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+			html, body { height: 100%; width: 100%; margin: 0; background: #faf8f0 !important; color: #241c14; }
+			body { display: flex !important; align-items: center !important; justify-content: center !important; min-height: 100vh; font-family: 'Droid Arabic Kufi', ui-sans-serif, system-ui, sans-serif !important; }
+			#kitabok-loader { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 32px 24px; text-align: center; }
+			.kitabok-loader-brand { display: flex; align-items: center; gap: 10px; color: #5c4a33; font-size: 28px; font-weight: 700; line-height: 1; }
+			.kitabok-loader-spinner { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #efe4d4; border-top-color: #ab8b64; animation: kitabok-loader-spin 0.9s linear infinite; }
+			#kitabok-loader p { margin: 0; color: #736b61; font-size: 14px; }
+			#kitabok-loader button { appearance: none; border: 0; border-radius: 4px; background: #ab8b64; color: #fff; padding: 9px 22px; font: inherit; font-size: 14px; cursor: pointer; }
+			#kitabok-loader button[hidden] { display: none; }
+			#kitabok-loader button:hover { background: #93744f; }
+			#kitabok-loader.is-error .kitabok-loader-spinner { animation: none; border-color: #e7e0d6; }
+			@keyframes kitabok-loader-spin { to { transform: rotate(360deg); } }
+		</style>`;
+
+	let output = body
+		.replace(/<html\b[^>]*>/i, '<html lang="ar" dir="rtl">')
+		.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${brand}</title>`)
+		.replace(/<\/head>/i, `${styles}\n</head>`);
+
+	output = output.replace(
+		/(<body\b[^>]*>)[\s\S]*?(<script\b)/i,
+		(_match, openBody: string, firstScript: string) => `${openBody}\n${loader}\n${firstScript}`
+	);
+
+	return output;
 }
 
 /**
@@ -82,7 +198,8 @@ export function challengeResponse(envelope: Record<string, unknown>): Response |
 		}
 	}
 
-	return new Response(body, { status, headers });
+	const isHtml = (headers.get('content-type') ?? '').toLowerCase().includes('text/html');
+	return new Response(isHtml ? brandedChallengeBody(body) : body, { status, headers });
 }
 
 /**
@@ -93,16 +210,18 @@ export function challengeResponse(envelope: Record<string, unknown>): Response |
 export async function evaluateAppSec(
 	event: RequestEvent,
 	clientIp: string,
-	config: AppSecConfig
+	config: AppSecConfig,
+	options: { pathOverride?: string } = {}
 ): Promise<AppSecDecision> {
 	const base = config.url.replace(/\/$/, '');
 	if (!base || !config.apiKey) return { response: null, action: 'allow' };
 
 	const request = event.request;
 	const method = request.method.toUpperCase();
-	const pathname = event.url.pathname;
+	const pathname = options.pathOverride ?? event.url.pathname;
+	const search = options.pathOverride ? '' : event.url.search;
 	const internal = isInternalChallengePath(pathname);
-	const target = internal ? `${base}${pathname}${event.url.search}` : `${base}/`;
+	const target = internal ? `${base}${pathname}${search}` : `${base}/`;
 	const hasBodyMethod = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 	const maxBody = config.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
 
@@ -137,7 +256,7 @@ export async function evaluateAppSec(
 	});
 
 	headers.set('x-crowdsec-appsec-ip', clientIp);
-	headers.set('x-crowdsec-appsec-uri', `${pathname}${event.url.search}`);
+	headers.set('x-crowdsec-appsec-uri', `${pathname}${search}`);
 	headers.set('x-crowdsec-appsec-host', request.headers.get('host') ?? event.url.host);
 	headers.set('x-crowdsec-appsec-verb', method);
 	headers.set('x-crowdsec-appsec-api-key', config.apiKey);
