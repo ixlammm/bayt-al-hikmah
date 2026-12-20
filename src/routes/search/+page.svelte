@@ -3,7 +3,7 @@
 	import BookGrid from '#lib/base/BookGrid.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
 	import SearchField from '#lib/base/SearchField.svelte';
-	import CategoryBookCard from '#lib/components/CategoryBookCard.svelte';
+	import CatalogueBookCard from '#lib/components/CatalogueBookCard.svelte';
 	import LibraryCard from '#lib/components/LibraryCard.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
@@ -108,7 +108,7 @@
 						</h2>
 						<BookGrid label={t('search.resultsFor', { query: data.q })}>
 							{#each results.books as book (book.id)}
-								<CategoryBookCard {book} />
+								<CatalogueBookCard {book} />
 							{/each}
 						</BookGrid>
 					</section>

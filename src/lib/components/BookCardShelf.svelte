@@ -1,0 +1,60 @@
+<script lang="ts">
+	import SectionHeader from '#lib/base/SectionHeader.svelte';
+	import { cn } from '#lib/base/utils';
+	import CatalogueBookCard from './CatalogueBookCard.svelte';
+	import { t } from '#lib/i18n';
+	import type { CategoryBook } from '#lib/types/catalogue';
+
+	let {
+		books,
+		title,
+		titleHref,
+		viewAllHref,
+		viewAllLabel,
+		class: className
+	}: {
+		books: CategoryBook[];
+		title: string;
+		titleHref?: string;
+		viewAllHref?: string;
+		viewAllLabel?: string;
+		class?: string;
+	} = $props();
+
+	let scroller = $state<HTMLDivElement | null>(null);
+
+	function scrollPhysical(direction: number) {
+		scroller?.scrollBy({
+			left: direction * Math.max(300, scroller.clientWidth * 0.8),
+			behavior: 'smooth'
+		});
+	}
+
+	const label = $derived(t('base.viewAll', { count: books.length }));
+</script>
+
+<section class={cn('flex w-full flex-col', className)}>
+	<SectionHeader
+		{title}
+		{titleHref}
+		{viewAllHref}
+		viewAllLabel={viewAllLabel ?? label}
+		onPrev={() => scrollPhysical(1)}
+		onNext={() => scrollPhysical(-1)}
+	/>
+
+	<div class="relative flex w-full items-center">
+		<div
+			bind:this={scroller}
+			class="no-scrollbar flex w-full items-stretch gap-4 overflow-x-auto scroll-smooth py-3"
+		>
+			{#each books as book (book.id)}
+				<div class="w-[180px] shrink-0 sm:w-[210px] lg:w-[237px]">
+					<ul class="h-full">
+						<CatalogueBookCard {book} />
+					</ul>
+				</div>
+			{/each}
+		</div>
+	</div>
+</section>

@@ -4,7 +4,7 @@
 	import BookGrid from '#lib/base/BookGrid.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
 	import Pagination from '#lib/base/Pagination.svelte';
-	import CategoryBookCard from '#lib/components/CategoryBookCard.svelte';
+	import CatalogueBookCard from '#lib/components/CatalogueBookCard.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
@@ -54,7 +54,7 @@
 		{#if books.length}
 			<BookGrid label={t('category.gridLabel', { name: category.name })}>
 				{#each books as book (book.id)}
-					<CategoryBookCard {book} />
+					<CatalogueBookCard {book} />
 				{/each}
 			</BookGrid>
 

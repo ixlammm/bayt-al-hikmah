@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
-	import BookCover from '#lib/base/BookCover.svelte';
 	import Breadcrumb from '#lib/base/Breadcrumb.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
@@ -18,7 +17,6 @@
 	let { data }: { data: PageData } = $props();
 
 	const book = $derived(data.book);
-	const placeholderCover = 'https://placehold.co/300x450/f7f3eb/736b61?text=Book';
 
 	let available = $state(0);
 	let quantity = $state('1');
@@ -148,11 +146,21 @@
 
 		<div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
 			<div class="w-full max-w-[320px] justify-self-center lg:justify-self-start">
-				{#if book.cover}
-					<BookCover src={book.cover} title={book.title} />
-				{:else}
-					<BookCover src={placeholderCover} title={book.title} />
-				{/if}
+				<div class="relative aspect-[2/3] w-full overflow-hidden rounded-card border border-line bg-surface">
+					{#if book.cover}
+						<img
+							src={book.cover}
+							alt={t('base.coverAlt', { title: book.title })}
+							class="h-full w-full object-cover"
+						/>
+					{:else}
+						<div class="flex h-full w-full items-center justify-center p-6 text-center">
+							<span class="font-serif text-xl leading-snug font-bold text-primary-deep" dir="auto">
+								{book.title}
+							</span>
+						</div>
+					{/if}
+				</div>
 				{#if book.library}
 					<Card padding="md" class="mt-4">
 						<p class="text-xs font-bold text-muted">{t('book.store')}</p>

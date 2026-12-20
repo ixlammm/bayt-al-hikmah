@@ -3,9 +3,7 @@
 	import ListCard from '#lib/components/ListCard.svelte';
 	import SponsoredCard from '#lib/components/SponsoredCard.svelte';
 	import BookList from '#lib/components/BookList.svelte';
-	import BookShelf from '#lib/base/BookShelf.svelte';
-	import type { CoverBook } from '#lib/base';
-	import type { CategoryBook } from '#lib/types/catalogue';
+	import BookCardShelf from '#lib/components/BookCardShelf.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SellerBanner from '#lib/components/SellerBanner.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
@@ -18,17 +16,6 @@
 	let visibleCount = $state(10);
 	const visibleRows = $derived(listRows.slice(0, visibleCount));
 	const home = $derived(data.home);
-	const placeholderCover = 'https://placehold.co/300x450/f7f3eb/736b61?text=Book';
-
-	function toCover(book: CategoryBook): CoverBook {
-		return {
-			title: book.title,
-			image: book.cover ?? placeholderCover,
-			href: `/books/${book.id}`
-		};
-	}
-
-	const latestBooks = $derived(home.books.map(toCover));
 </script>
 
 <svelte:head>
@@ -58,20 +45,20 @@
 
 				<SellerBanner />
 
-				{#if latestBooks.length}
+				{#if home.books.length}
 					<div class="col-span-1 my-3 flex w-full flex-col px-4 lg:col-span-2 lg:my-0 lg:px-0">
-						<BookShelf title={t('home.latest')} books={latestBooks} />
+						<BookCardShelf title={t('home.latest')} books={home.books} />
 					</div>
 				{/if}
 
 				{#each home.shelves as shelf (shelf.category.slug)}
 					{#if shelf.books.length}
 						<div class="col-span-1 my-3 flex w-full flex-col px-4 lg:col-span-2 lg:my-0 lg:px-0">
-							<BookShelf
+							<BookCardShelf
 								title={shelf.category.name}
 								titleHref={`/${shelf.category.slug}`}
 								viewAllHref={`/${shelf.category.slug}`}
-								books={shelf.books.map(toCover)}
+								books={shelf.books}
 							/>
 						</div>
 					{/if}
