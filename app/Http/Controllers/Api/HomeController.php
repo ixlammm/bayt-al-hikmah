@@ -5,18 +5,46 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\HeroSlide;
+use App\Models\HeroSlideBook;
+use App\Support\Media;
 use App\Support\PublicBookPresenter;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Storefront home page: the newest published books and a shelf per category
- * that has published books.
+ * Storefront home page: the hero carousel cards, the newest published books
+ * and a shelf per category that has published books.
  */
 class HomeController extends Controller
 {
     public function __invoke(PublicBookPresenter $presenter): JsonResponse
     {
         $relations = ['library', 'authors', 'images', 'indexNodes', 'category', 'categories'];
+
+        $hero = HeroSlide::query()
+            ->visible()
+            ->ordered()
+            ->with('books')
+            ->get()
+            ->map(fn (HeroSlide $slide) => [
+                'id' => $slide->id,
+                'theme' => $slide->theme,
+                'eyebrow' => $slide->eyebrow,
+                'title' => $slide->title,
+                'subtitle' => $slide->subtitle,
+                'note' => $slide->note,
+                'cta' => $slide->cta,
+                'href' => filled($slide->href) ? $slide->href : '#',
+                'books' => $slide->books
+                    ->filter(fn (HeroSlideBook $book) => filled($book->image))
+                    ->map(fn (HeroSlideBook $book) => [
+                        'title' => (string) ($book->title ?? ''),
+                        'image' => Media::url($book->image),
+                    ])
+                    ->values()
+                    ->all(),
+            ])
+            ->all();
 
         $books = Book::query()
             ->published()
@@ -59,6 +87,7 @@ class HomeController extends Controller
             ->all();
 
         return response()->json([
+            'hero' => $hero,
             'books' => $books->map(fn (Book $book) => $presenter->payload($book))->all(),
             'shelves' => $shelves,
         ]);

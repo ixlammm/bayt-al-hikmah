@@ -76,6 +76,34 @@ class StorefrontApiTest extends TestCase
             ->assertJsonCount(1, 'shelves.0.books');
     }
 
+    public function test_home_page_returns_visible_hero_slides_with_shelf_images(): void
+    {
+        $visible = \App\Models\HeroSlide::factory()->create([
+            'theme' => 'festive',
+            'eyebrow' => 'لطلاب العلم',
+            'title' => 'طلب العلم يبدأ بكتاب',
+            'href' => null,
+            'position' => 1,
+        ]);
+        $visible->books()->create([
+            'title' => 'كتاب 1',
+            'image' => 'https://example.com/cover.jpg',
+            'position' => 0,
+        ]);
+        $visible->books()->create(['title' => 'بدون صورة', 'image' => null, 'position' => 1]);
+        \App\Models\HeroSlide::factory()->create(['title' => 'مخفي', 'is_visible' => false, 'position' => 0]);
+
+        $response = $this->getJson('/api/home')->assertOk();
+
+        $response->assertJsonCount(1, 'hero')
+            ->assertJsonPath('hero.0.title', 'طلب العلم يبدأ بكتاب')
+            ->assertJsonPath('hero.0.theme', 'festive')
+            ->assertJsonPath('hero.0.href', '#')
+            ->assertJsonCount(1, 'hero.0.books')
+            ->assertJsonPath('hero.0.books.0.title', 'كتاب 1')
+            ->assertJsonPath('hero.0.books.0.image', 'https://example.com/cover.jpg');
+    }
+
     public function test_book_page_returns_public_book_and_hides_unpublished(): void
     {
         $book = $this->book([], ['ابن كثير']);

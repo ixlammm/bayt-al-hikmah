@@ -193,5 +193,40 @@
 		</section>
 	</div>
 
+	@if (auth()->user()?->hasPermission('hero'))
+		<section class="panel">
+			<div class="panel-head has-border">
+				<div>
+					<h2 class="panel-title">{{ __('admin.hero.title') }}</h2>
+					<p class="panel-desc">{{ __('admin.hero.subheading') }}</p>
+				</div>
+				<div class="panel-actions">
+					<a class="btn btn-secondary btn-sm" href="{{ route('admin.hero-slides.index') }}">{{ __('admin.common.manage') }}</a>
+				</div>
+			</div>
+			<div class="panel-body flush">
+				<div class="site-preview" style="border: 0">
+					<div class="site-preview-bar" dir="rtl">
+						@if ($firstHero)
+							@if (filled($firstHero->eyebrow))
+								<strong>{{ $firstHero->eyebrow }}</strong> —
+							@endif
+							{{ $firstHero->title }}
+						@else
+							<span class="muted">{{ __('admin.hero.empty_title') }}</span>
+						@endif
+					</div>
+				</div>
+			</div>
+			<div class="panel-foot">
+				<span>{{ trans_choice('admin.hero.count', $heroSlideCount, ['count' => $heroSlideCount]) }} · {{ __('admin.dashboard.stats.visible_note', ['visible' => $heroVisibleCount]) }}</span>
+				<a href="{{ route('admin.hero-slides.index') }}">
+					{{ __('admin.dashboard.open_short') }}
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+				</a>
+			</div>
+		</section>
+	@endif
+
 	<p class="dash-note">{!! __('admin.dashboard.api_note', ['endpoint' => '<code>GET /api/site</code>']) !!}</p>
 @endsection

@@ -73,6 +73,10 @@ dropdown groups and links, and an optional promo card shown beside the dropdown.
 **الشريط العلوي** — the messages above the header. They rotate every six seconds; each message can be
 active or hidden, reordered, edited with a live preview.
 
+**بطاقات الواجهة** — the home page hero carousel cards at `/admin/hero-slides`: theme, eyebrow,
+title, subtitle, button label, note, link, order and visibility, plus up to four shelf books per card.
+Each shelf book image can be uploaded, given by URL, or picked from a published catalogue book's cover.
+
 **التصنيفات** — the book categories behind the storefront's `/<slug>` pages: Arabic display name,
 slug, description and order.
 
@@ -99,8 +103,8 @@ hand can be edited; imported records are read-only. The shamela.ws index is impo
 
 **المستخدمون** — admin accounts at `/admin/advanced/users`: name, email, password, role (`Administrator`
 or `Member`), active flag and section permissions. Administrators always have every section;
-members only open the sections ticked on their account (main menu, top bar, categories, libraries,
-books, reviews, authors, users, IP reputation). Routes enforce the same permissions server-side
+members only open the sections ticked on their account (main menu, top bar, hero cards, categories,
+libraries, books, reviews, authors, users, IP reputation). Routes enforce the same permissions server-side
 via the `permission:<section>` middleware, and the sidebar hides links the account cannot open.
 Inactive accounts cannot sign in, and the panel refuses to delete/deactivate the signed-in account
 or remove the last active administrator. Permissions are defined in `App\Support\AdminPermissions`.

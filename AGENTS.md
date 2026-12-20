@@ -52,6 +52,10 @@ Sections:
   category's `/slug` page. `GET/PUT /admin/menu/data`.
 - **Top bar** (`/admin/topbar`) — rich text (Markdown via Vizel) with live preview, ordering and
   visibility. `GET/PUT /admin/topbar/data`. Markdown becomes sanitized inline HTML with CommonMark.
+- **Hero cards** (`/admin/hero-slides`) — the home page carousel cards: theme, texts, button, link,
+  ordering and visibility, plus up to four shelf books per card. Each shelf book can use an uploaded
+  image, an image URL, or a published catalogue book's cover. `GET /api/home` returns the visible
+  cards in order as `hero`.
 - **Categories** (`/admin/categories`) — the primary book categories, each with an Arabic display
   name, a slug used for its storefront page, description and order.
 - **Libraries** (`/admin/libraries`) — bookshops, publishers and sellers: picture, banner, physical
@@ -128,8 +132,8 @@ shared with `/api/books/{id}`, `/api/libraries/{slug}`, `/api/search` and `/api/
 
 Public, read-only storefront endpoints:
 
-- `GET /api/home` — newest published books (`books`) and up to six category shelves (`shelves`)
-  whose primary category has published books.
+- `GET /api/home` — visible hero carousel cards (`hero`), newest published books (`books`) and up
+  to six category shelves (`shelves`) whose primary category has published books.
 - `GET /api/books/{id}` — one published book; drafts and books under review are `404`.
 - `GET /api/libraries` — paginated stores directory with published `books_count`;
   `GET /api/libraries/{slug}` adds the store's published books, links and contact details when
@@ -222,7 +226,8 @@ compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
 
 ## Layout
 
-- `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage}.php` — ordered via a `position` column
+- `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage,HeroSlide,HeroSlideBook}.php` — ordered via a
+  `position` column; hero shelf book images live on the public disk under `hero/` (or are URLs)
 - `app/Models/{Category,Book,BookImage,BookAuthor,BookIndexNode,Author,Library,LibraryLink}.php` — the
   catalogue; a book belongs to one library, has one primary category (`category_id`), a
   `book_category` pivot for additional categories, a `book_authors` table of author lines (each a

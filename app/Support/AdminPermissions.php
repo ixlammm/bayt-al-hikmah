@@ -12,6 +12,7 @@ final class AdminPermissions
     public const LABELS = [
         'menu' => 'admin.permissions.menu',
         'topbar' => 'admin.permissions.topbar',
+        'hero' => 'admin.permissions.hero',
         'categories' => 'admin.permissions.categories',
         'libraries' => 'admin.permissions.libraries',
         'books' => 'admin.permissions.books',
@@ -24,7 +25,7 @@ final class AdminPermissions
 
     /** @var array<string, list<string>> */
     public const GROUPS = [
-        'content' => ['menu', 'topbar'],
+        'content' => ['menu', 'topbar', 'hero'],
         'catalogue' => ['categories', 'libraries', 'books', 'reviews', 'authors'],
         'administration' => ['users', 'ipguard', 'crowdsec'],
     ];

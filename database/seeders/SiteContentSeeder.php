@@ -2,15 +2,16 @@
 
 namespace Database\Seeders;
 
+use App\Models\HeroSlide;
 use App\Models\NavItem;
 use App\Models\TopBarMessage;
 use App\Support\Markdown;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds the navigation and top bar with the copy the storefront shipped with,
- * so a fresh install looks exactly like the static frontend. Safe to re-run:
- * it only fills tables that are still empty.
+ * Seeds the navigation, top bar and hero carousel with the copy the storefront
+ * shipped with, so a fresh install looks exactly like the static frontend.
+ * Safe to re-run: it only fills tables that are still empty.
  */
 class SiteContentSeeder extends Seeder
 {
@@ -22,6 +23,67 @@ class SiteContentSeeder extends Seeder
 
         if (TopBarMessage::query()->doesntExist()) {
             $this->seedTopBar();
+        }
+
+        if (HeroSlide::query()->doesntExist()) {
+            $this->seedHeroSlides();
+        }
+    }
+
+    private function seedHeroSlides(): void
+    {
+        $slides = [
+            [
+                'theme' => 'sage',
+                'eyebrow' => 'لطلاب العلم',
+                'title' => 'طلب العلم يبدأ بكتاب',
+                'subtitle' => 'آلاف الكتب الإسلامية من المكتبات ودور النشر الموثوقة',
+                'note' => 'توصيل لكل المدن',
+                'cta' => 'تصفّح الكتب',
+                'href' => '#',
+            ],
+            [
+                'theme' => 'festive',
+                'eyebrow' => 'للمكتبات والبائعين',
+                'title' => 'افتح متجرك على كتابك',
+                'subtitle' => 'اعرض كتبك لطلاب العلم وأدر مبيعاتك من لوحة واحدة',
+                'note' => 'ابدأ البيع خلال دقائق',
+                'cta' => 'ابدأ البيع',
+                'href' => '#',
+            ],
+            [
+                'theme' => 'winter',
+                'eyebrow' => 'للطلاب والمشايخ',
+                'title' => 'المتون والشروح',
+                'subtitle' => 'طبعات محققة وشروح معتمدة في مختلف العلوم',
+                'note' => null,
+                'cta' => 'تصفّح المجموعة',
+                'href' => '#',
+            ],
+        ];
+
+        $palettes = [
+            ['e9ddcb', '5c4a33'],
+            ['d8c7ae', '4a3a28'],
+            ['f1e7d8', '6b563d'],
+            ['cbb79d', '3d3022'],
+        ];
+
+        foreach ($slides as $position => $slide) {
+            $heroSlide = HeroSlide::query()->create($slide + [
+                'is_visible' => true,
+                'position' => $position,
+            ]);
+
+            foreach ($palettes as $bookPosition => [$bg, $fg]) {
+                $number = $position * 4 + $bookPosition + 1;
+
+                $heroSlide->books()->create([
+                    'title' => 'كتاب '.$number,
+                    'image' => "https://placehold.co/300x450/{$bg}/{$fg}?text=Book+{$number}",
+                    'position' => $bookPosition,
+                ]);
+            }
         }
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CrowdSecAdminController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\HeroSlideController;
 use App\Http\Controllers\Admin\IpGuardAdminController;
 use App\Http\Controllers\Admin\LibraryController;
 use App\Http\Controllers\Admin\MenuItemController;
@@ -40,6 +41,12 @@ Route::prefix('admin')->middleware(EnsureIpIsAllowed::class)->name('admin.')->gr
             Route::get('topbar', [TopBarMessageController::class, 'index'])->name('topbar.index');
             Route::get('topbar/data', [TopBarMessageController::class, 'data'])->name('topbar.data');
             Route::put('topbar/data', [TopBarMessageController::class, 'save'])->name('topbar.save');
+        });
+
+        Route::middleware('permission:hero')->group(function () {
+            Route::resource('hero-slides', HeroSlideController::class)
+                ->except(['show'])
+                ->parameters(['hero-slides' => 'heroSlide']);
         });
 
         Route::middleware('permission:categories')->group(function () {

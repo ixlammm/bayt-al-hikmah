@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\HeroSlide;
 use App\Models\NavGroup;
 use App\Models\NavItem;
 use App\Models\TopBarMessage;
@@ -30,6 +31,9 @@ class DashboardController extends Controller
             'groupSizes' => $groupSizes,
             'navPreview' => NavItem::visible()->ordered()->pluck('label'),
             'firstMessage' => TopBarMessage::active()->ordered()->first(),
+            'heroSlideCount' => HeroSlide::count(),
+            'heroVisibleCount' => HeroSlide::where('is_visible', true)->count(),
+            'firstHero' => HeroSlide::visible()->ordered()->with('books')->first(),
         ]);
     }
 }
