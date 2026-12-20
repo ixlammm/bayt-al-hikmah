@@ -208,7 +208,7 @@ class AdminIpGuardDashboardTest extends TestCase
                 'allowed' => false,
                 'ip' => '105.100.94.11',
                 'reasons' => ['deny:bad_ip:flashproxy-lite', 'allow:country:DZ'],
-                'country' => ['cf' => 'DZ', 'allowed' => true, 'blockedCountries' => []],
+                'country' => ['cf' => 'DZ', 'db' => 'DZ', 'dbName' => 'Algeria', 'allowed' => true, 'blockedCountries' => []],
                 'asn' => [
                     'asn' => 36947,
                     'name' => 'ALGTEL-AS',
@@ -242,6 +242,7 @@ class AdminIpGuardDashboardTest extends TestCase
             ->assertSee('105.100.94.11')
             ->assertSee('Denied')
             ->assertSee('deny:bad_ip:flashproxy-lite')
+            ->assertSee('Database country')
             ->assertSee('Telecom Algeria')
             ->assertSee('AS36947')
             ->assertSee('djaweb.dz')

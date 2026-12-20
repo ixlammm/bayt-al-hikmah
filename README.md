@@ -112,7 +112,7 @@ advanced tools. A button in the content dashboard header and the sidebar of the 
 - **Users & permissions** at `/admin/advanced/users` — admin accounts, roles, active status and
   section permissions (requires the `users` permission).
 - **IP reputation** at `/admin/advanced/ipguard` — KPI cards for active bad IPs, the Tor don't-use
-  list, today's proxy traffic budget and the IP-to-ASN database, plus a searchable/filterable table
+  list, today's proxy traffic budget and the IP-to-country/ASN databases, plus a searchable/filterable table
   of every tracked bad IP (search by IP, source, active/expired status, sorting, pagination). Each IP
   opens `/admin/advanced/ipguard/ip/{ip}` with its verdict and reasons, ASN/network info, all
   reputation records with TTLs and a CF-IPCountry preview; the lookup box checks any IP (requires the

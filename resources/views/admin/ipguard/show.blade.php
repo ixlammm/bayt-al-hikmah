@@ -82,6 +82,18 @@
 							@endif
 						</dd>
 
+						<dt>{{ __('admin.ipguard.db_country') }}</dt>
+						<dd>
+							@if (! empty($countryInfo['db']))
+								<span class="mono">{{ $countryInfo['db'] }}</span>
+								@if (! empty($countryInfo['dbName']))
+									· {{ $countryInfo['dbName'] }}
+								@endif
+							@else
+								<span class="cell-sub">{{ __('admin.ipguard.none') }}</span>
+							@endif
+						</dd>
+
 						<dt>{{ __('admin.ipguard.network') }}</dt>
 						<dd>
 							<div class="reason-list">

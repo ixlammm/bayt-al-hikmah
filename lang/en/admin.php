@@ -387,6 +387,7 @@ return [
         'tor_seen_flag' => 'In Tor don’t-use list',
         'yes' => 'Yes',
         'no' => 'No',
+        'db_country' => 'Database country',
         'asn_info' => 'ASN information',
         'asn_help' => 'Matched against the offline IP-to-ASN database.',
         'asn_number' => 'ASN',
