@@ -486,6 +486,12 @@ export const ui = {
 		price: 'السعر: {price} دج',
 		quantity: 'المتوفر: {count}',
 		outOfStock: 'غير متوفر',
+		labels: {
+			volumes: 'المجلدات',
+			paperQuality: 'جودة الورق',
+			verifier: 'المحقق',
+			publisher: 'الناشر'
+		},
 		libraryLabel: 'من {name}',
 		verifiedLibrary: 'مكتبة موثوقة',
 		partnerLibrary: 'مكتبة شريكة',
