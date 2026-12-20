@@ -42,7 +42,7 @@ variables from `.env.example`.
   with email/password or Google. A signed-in account without a store completes its profile here.
 - `/account` — the signed-in owner's store details and sign-out.
 - `/account/books` — the owner's catalogue: add, edit and delete books, with covers, authors,
-  category, volumes, paper quality, verifier and description. First image is the cover. Sellers can
+  category, volumes, paper quality, verifier, publisher, price and description. First image is the cover. Sellers can
   switch a book between draft and published, or save/publish from the form; untrusted stores send a
   published book to the admin review queue, while drafts stay private. Trusted stores publish directly. Rejected books show the reviewer's note.
 

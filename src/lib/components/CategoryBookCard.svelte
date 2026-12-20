@@ -44,6 +44,9 @@
 			{#if book.publisher}
 				<span>{t('category.publisher', { value: book.publisher })}</span>
 			{/if}
+			{#if book.price !== null}
+				<span class="font-bold text-primary-deep">{t('category.price', { price: book.price })}</span>
+			{/if}
 		</div>
 
 		{#if book.library}

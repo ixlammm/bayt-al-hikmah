@@ -47,6 +47,7 @@
 		volumes: string;
 		paperQuality: string;
 		publisher: string;
+		price: string;
 		details: string;
 		sectionId: string;
 		groupId: string;
@@ -264,6 +265,7 @@
 			volumes: String(candidate.volumes_count ?? 1),
 			paperQuality: candidate.paper_quality ?? '',
 			publisher: candidate.publisher ?? '',
+			price: candidate.price !== null && candidate.price !== undefined ? String(candidate.price) : '',
 			details: candidate.details ?? '',
 			...categoryPath(candidate.category?.id ?? null),
 			categoryId: candidate.category ? String(candidate.category.id) : '',
@@ -288,6 +290,10 @@
 			paper_quality: candidate.paperQuality || null,
 			verifier: candidate.verifier.trim() || null,
 			publisher: candidate.publisher.trim() || null,
+			price:
+				candidate.price.trim() === '' || Number.isNaN(Number(candidate.price))
+					? null
+					: Math.max(0, Math.round(Number(candidate.price))),
 			details: candidate.details.trim() || null
 		}));
 	}
@@ -580,6 +586,9 @@
 										{#if candidate.publisher}
 											<span>{candidate.publisher}</span>
 										{/if}
+										{#if candidate.price}
+											<span>{t('imports.price', { price: candidate.price })}</span>
+										{/if}
 									</div>
 
 								</div>
@@ -700,6 +709,19 @@
 												id={`publisher-${candidate.id}`}
 												bind:value={candidate.publisher}
 												placeholder={t('sellerBooks.form.publisherPlaceholder')}
+											/>
+										</Field>
+
+										<Field
+											label={t('sellerBooks.form.price')}
+											for={`price-${candidate.id}`}
+											hint={t('sellerBooks.form.priceHint')}
+										>
+											<Input
+												id={`price-${candidate.id}`}
+												type="number"
+												bind:value={candidate.price}
+												placeholder={t('sellerBooks.form.pricePlaceholder')}
 											/>
 										</Field>
 

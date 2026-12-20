@@ -192,6 +192,11 @@
 									{#if book.category}
 										<span class="text-xs font-bold text-primary-deep">{book.category.name}</span>
 									{/if}
+									{#if book.price !== null}
+										<span class="text-xs font-bold text-ink">
+											{t('sellerBooks.priceValue', { price: book.price })}
+										</span>
+									{/if}
 								</div>
 								<p class="mt-1 text-xs text-muted">
 									{t('sellerBooks.volumesValue', { count: book.volumes_count })}

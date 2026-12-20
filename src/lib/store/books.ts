@@ -14,6 +14,7 @@ export type SellerBook = {
 	paper_quality: string | null;
 	verifier: string | null;
 	publisher: string | null;
+	price: number | null;
 	details: string | null;
 	status: BookStatus;
 	review_message: string | null;

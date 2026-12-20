@@ -40,6 +40,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 	let paperQuality = $state('');
 	let verifier = $state('');
 	let publisher = $state('');
+	let price = $state('');
 	let details = $state('');
 	let pending = $state<'save' | 'publish' | null>(null);
 	let initialized = $state(false);
@@ -56,6 +57,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 		paperQuality = book.paper_quality ?? '';
 		verifier = book.verifier ?? '';
 		publisher = book.publisher ?? '';
+		price = book.price !== null ? String(book.price) : '';
 		details = book.details ?? '';
 
 		const category = book.category;
@@ -80,7 +82,13 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 	let removedImages = $state<number[]>([]);
 	let dragActive = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
-	let errors = $state<{ title?: string; category?: string; volumes?: string; images?: string }>({});
+	let errors = $state<{
+		title?: string;
+		category?: string;
+		volumes?: string;
+		price?: string;
+		images?: string;
+	}>({});
 
 	const maxImages = 5;
 	const maxBytes = 4 * 1024 * 1024;
@@ -154,13 +162,23 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 	function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 
-		const next: { title?: string; category?: string; volumes?: string; images?: string } = {};
+		const next: {
+			title?: string;
+			category?: string;
+			volumes?: string;
+			price?: string;
+			images?: string;
+		} = {};
 		const volumeCount = Number(volumes);
+		const priceValue = price.trim() === '' ? null : Number(price);
 
 		if (!title.trim()) next.title = t('sellerBooks.errors.titleRequired');
 		if (!categoryId) next.category = t('sellerBooks.errors.categoryRequired');
 		if (!Number.isInteger(volumeCount) || volumeCount < 1 || volumeCount > 100) {
 			next.volumes = t('sellerBooks.errors.volumesInvalid');
+		}
+		if (priceValue !== null && (!Number.isInteger(priceValue) || priceValue < 0 || priceValue > 999999999)) {
+			next.price = t('sellerBooks.errors.priceInvalid');
 		}
 		if (remainingImages > maxImages) next.images = t('sellerBooks.errors.tooManyImages');
 
@@ -181,6 +199,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 		if (paperQuality) form.set('paper_quality', paperQuality);
 		if (verifier.trim()) form.set('verifier', verifier.trim());
 		if (publisher.trim()) form.set('publisher', publisher.trim());
+		if (priceValue !== null) form.set('price', String(priceValue));
 		if (details.trim()) form.set('details', details.trim());
 
 		for (const name of authors) form.append('authors[]', name);
@@ -279,6 +298,22 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 				bind:value={publisher}
 				placeholder={t('sellerBooks.form.publisherPlaceholder')}
 				disabled={submitting}
+			/>
+		</Field>
+
+		<Field
+			label={t('sellerBooks.form.price')}
+			for="book-price"
+			hint={t('sellerBooks.form.priceHint')}
+			error={errors.price}
+		>
+			<Input
+				id="book-price"
+				type="number"
+				bind:value={price}
+				placeholder={t('sellerBooks.form.pricePlaceholder')}
+				disabled={submitting}
+				invalid={!!errors.price}
 			/>
 		</Field>
 

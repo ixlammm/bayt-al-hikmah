@@ -41,6 +41,7 @@ export type ImportCandidate = {
 	volumes_count: number;
 	paper_quality: string | null;
 	publisher: string | null;
+	price: number | null;
 	details: string | null;
 	category: { id: number; name: string; slug: string } | null;
 	cover: string | null;
@@ -102,6 +103,7 @@ export type ConfirmBook = {
 	paper_quality: string | null;
 	verifier: string | null;
 	publisher: string | null;
+	price: number | null;
 	details: string | null;
 };
 
