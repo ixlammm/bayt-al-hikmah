@@ -76,6 +76,9 @@
 					</div>
 					<div class="flex flex-wrap gap-2">
 						<Button href="/account/books" shape="rounded">{t('sellerBooks.manage')}</Button>
+						<Button href="/account/orders" variant="outline" shape="rounded">
+							{t('orders.title')}
+						</Button>
 						<Button variant="outline" shape="rounded" onclick={handleSignOut}>
 							<LogOut class="h-4 w-4" strokeWidth={1.8} />
 							{t('auth.signOut')}

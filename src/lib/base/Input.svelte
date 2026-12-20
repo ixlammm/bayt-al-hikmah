@@ -12,6 +12,10 @@
 		required = false,
 		disabled = false,
 		invalid = false,
+		min,
+		max,
+		step,
+		inputmode,
 		leading,
 		trailing,
 		class: className
@@ -36,6 +40,10 @@
 		required?: boolean;
 		disabled?: boolean;
 		invalid?: boolean;
+		min?: string | number;
+		max?: string | number;
+		step?: string | number;
+		inputmode?: 'numeric' | 'tel' | 'text' | 'email' | 'search';
 		leading?: Snippet;
 		trailing?: Snippet;
 		class?: string;
@@ -57,6 +65,10 @@
 		{autocomplete}
 		{required}
 		{disabled}
+		{min}
+		{max}
+		{step}
+		{inputmode}
 		aria-invalid={invalid || undefined}
 		class={cn(
 			'h-11 w-full rounded-lg border bg-white px-3 text-sm text-ink transition-colors outline-none',

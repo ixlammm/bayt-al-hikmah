@@ -11,6 +11,7 @@ export type SellerBook = {
 	category: SellerBookCategory | null;
 	authors: string[];
 	volumes_count: number;
+	quantity: number;
 	paper_quality: string | null;
 	verifier: string | null;
 	publisher: string | null;

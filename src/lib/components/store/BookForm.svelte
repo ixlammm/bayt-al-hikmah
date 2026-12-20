@@ -37,6 +37,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 	let categoryId = $state('');
 	let authors = $state<string[]>([]);
 	let volumes = $state('1');
+	let quantity = $state('1');
 	let paperQuality = $state('');
 	let verifier = $state('');
 	let publisher = $state('');
@@ -54,6 +55,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 		title = book.title;
 		authors = [...book.authors];
 		volumes = String(book.volumes_count);
+		quantity = String(book.quantity ?? 1);
 		paperQuality = book.paper_quality ?? '';
 		verifier = book.verifier ?? '';
 		publisher = book.publisher ?? '';
@@ -86,6 +88,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 		title?: string;
 		category?: string;
 		volumes?: string;
+		quantity?: string;
 		price?: string;
 		images?: string;
 	}>({});
@@ -166,16 +169,21 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 			title?: string;
 			category?: string;
 			volumes?: string;
+			quantity?: string;
 			price?: string;
 			images?: string;
 		} = {};
 		const volumeCount = Number(volumes);
+		const quantityValue = quantity.trim() === '' ? 1 : Number(quantity);
 		const priceValue = price.trim() === '' ? null : Number(price);
 
 		if (!title.trim()) next.title = t('sellerBooks.errors.titleRequired');
 		if (!categoryId) next.category = t('sellerBooks.errors.categoryRequired');
 		if (!Number.isInteger(volumeCount) || volumeCount < 1 || volumeCount > 100) {
 			next.volumes = t('sellerBooks.errors.volumesInvalid');
+		}
+		if (!Number.isInteger(quantityValue) || quantityValue < 0 || quantityValue > 100000) {
+			next.quantity = t('sellerBooks.errors.quantityInvalid');
 		}
 		if (priceValue !== null && (!Number.isInteger(priceValue) || priceValue < 0 || priceValue > 999999999)) {
 			next.price = t('sellerBooks.errors.priceInvalid');
@@ -196,6 +204,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 		form.set('title', title.trim());
 		form.set('category_id', categoryId);
 		form.set('volumes_count', String(volumeCount));
+		form.set('quantity', String(quantityValue));
 		if (paperQuality) form.set('paper_quality', paperQuality);
 		if (verifier.trim()) form.set('verifier', verifier.trim());
 		if (publisher.trim()) form.set('publisher', publisher.trim());
@@ -255,6 +264,26 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 				required
 				disabled={submitting}
 				invalid={!!errors.volumes}
+			/>
+		</Field>
+
+		<Field
+			label={t('sellerBooks.form.quantity')}
+			for="book-quantity"
+			hint={t('sellerBooks.form.quantityHint')}
+			error={errors.quantity}
+		>
+			<Input
+				id="book-quantity"
+				type="number"
+				bind:value={quantity}
+				placeholder={t('sellerBooks.form.quantityPlaceholder')}
+				min={0}
+				max={100000}
+				step={1}
+				inputmode="numeric"
+				disabled={submitting}
+				invalid={!!errors.quantity}
 			/>
 		</Field>
 

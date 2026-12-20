@@ -67,6 +67,8 @@ describe('isSensitiveRequest', () => {
 		expect(isSensitiveRequest('/register/', 'GET')).toBe(true);
 		expect(isSensitiveRequest('/api/store', 'POST')).toBe(true);
 		expect(isSensitiveRequest('/api/store/', 'PUT')).toBe(true);
+		expect(isSensitiveRequest('/api/orders', 'POST')).toBe(true);
+		expect(isSensitiveRequest('/api/orders/', 'POST')).toBe(true);
 	});
 
 	test('keeps browsing, reads and other seller routes open for now', () => {
@@ -75,6 +77,7 @@ describe('isSensitiveRequest', () => {
 		expect(isSensitiveRequest('/api/store', 'GET')).toBe(false);
 		expect(isSensitiveRequest('/api/store/books', 'POST')).toBe(false);
 		expect(isSensitiveRequest('/api/site', 'GET')).toBe(false);
+		expect(isSensitiveRequest('/api/orders', 'GET')).toBe(false);
 	});
 });
 

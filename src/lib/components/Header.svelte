@@ -33,7 +33,7 @@
 				<div class="flex items-center justify-end lg:basis-1/3">
 					<div class="flex items-center justify-end gap-4 lg:gap-6">
 						<a
-							href="#"
+							href="/stores"
 							class="hidden shrink-0 items-center gap-1 self-center font-serif text-sm font-bold whitespace-nowrap text-[#333] lg:flex"
 						>
 							<Store class="h-6 w-6" strokeWidth={1.7} />

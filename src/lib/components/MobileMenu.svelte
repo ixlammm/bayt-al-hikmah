@@ -113,8 +113,9 @@
 							<p class="min-w-0 flex-1">{t('mobileMenu.discover')}</p>
 						</div>
 						<a
-							href="#"
+							href="/stores"
 							class="shrink-0 rounded-full bg-primary-deep px-4 py-2 font-bold text-white"
+							onclick={() => (open = false)}
 						>
 							{t('header.browseStores')}
 						</a>

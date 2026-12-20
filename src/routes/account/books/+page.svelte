@@ -199,7 +199,8 @@
 									{/if}
 								</div>
 								<p class="mt-1 text-xs text-muted">
-									{t('sellerBooks.volumesValue', { count: book.volumes_count })}
+									{t('sellerBooks.volumesValue', { count: book.volumes_count })} ·
+									{t('sellerBooks.quantityValue', { count: book.quantity })}
 								</p>
 								{#if book.review_message}
 									<p class="mt-2 rounded bg-sale/5 px-2 py-1 text-xs leading-relaxed text-sale">

@@ -104,9 +104,10 @@ export function isSensitiveRequest(pathname: string, method: string): boolean {
 	const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 	const read = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
 
-	// Registration page and seller registration (POST /api/store creates/completes a store).
+	// Registration page, seller registration and guest checkout (orders).
 	if (path === '/register') return true;
 	if (path === '/api/store' && !read) return true;
+	if (path === '/api/orders' && !read) return true;
 
 	return false;
 }

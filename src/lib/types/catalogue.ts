@@ -13,6 +13,7 @@ export type CategoryBookLibrary = {
 	is_verified: boolean;
 	is_partner: boolean;
 	has_physical_location: boolean;
+	physical_location?: string | null;
 };
 
 export type BookIndexNode = {
@@ -24,6 +25,7 @@ export type CategoryBook = {
 	id: number;
 	title: string;
 	volumes_count: number;
+	quantity: number;
 	paper_quality: string | null;
 	verifier: string | null;
 	publisher: string | null;
@@ -47,4 +49,67 @@ export type CategoryPage = {
 		per_page: number;
 		total: number;
 	};
+};
+
+export type PageMeta = {
+	current_page: number;
+	last_page: number;
+	per_page: number;
+	total: number;
+};
+
+export type LibrarySummary = {
+	id: number;
+	name: string;
+	slug: string;
+	description: string | null;
+	picture: string | null;
+	banner: string | null;
+	has_physical_location: boolean;
+	physical_location: string | null;
+	is_verified: boolean;
+	is_partner: boolean;
+	books_count: number;
+};
+
+export type LibraryLink = {
+	url: string;
+	platform: string | null;
+	label: string | null;
+};
+
+export type LibraryDetail = LibrarySummary & {
+	phone: string | null;
+	email: string | null;
+	show_contact_details: boolean;
+	links: LibraryLink[];
+};
+
+export type LibraryPage = {
+	library: LibraryDetail;
+	books: CategoryBook[];
+	meta: PageMeta;
+};
+
+export type LibraryListPage = {
+	libraries: LibrarySummary[];
+	meta: PageMeta;
+};
+
+export type SearchResults = {
+	query: string;
+	books: CategoryBook[];
+	libraries: LibrarySummary[];
+	categories: { name: string; slug: string; description: string | null }[];
+	meta: { books_total: number; libraries_total: number; categories_total: number };
+};
+
+export type HomeShelf = {
+	category: CategorySummary;
+	books: CategoryBook[];
+};
+
+export type HomePage = {
+	books: CategoryBook[];
+	shelves: HomeShelf[];
 };

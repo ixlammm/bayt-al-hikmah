@@ -83,9 +83,12 @@ rather than mentioning a security check. `/api/*`, static assets, verified crawl
 `/up` (via `kitabok-appsec-overlay`) skip the challenge but still pass through the WAF rules.
 Automation/headless browsers are rejected by the fingerprint and produce `bot-detection` alerts;
 repeated challenge abuse is banned. Browsing and read APIs stay
-open to every IP; ipguard is enforced on `/register` and `POST /api/store` (seller registration) and
-will cover future buying/checkout routes via `isSensitiveRequest` in
-`src/lib/server/security/ipguard.ts`. ipguard allows private/same-network clients and Algerian IPs
+open to every IP; ipguard is enforced on `/register`, `POST /api/store` (seller registration) and
+`POST /api/orders` (guest checkout) via `isSensitiveRequest` in
+`src/lib/server/security/ipguard.ts`. The Laravel order route also has the
+`ipguard` middleware, and CrowdSec's bouncer, WAF and write rate limit run on
+the checkout request as well; the same-origin proxy forwards Cloudflare's client
+headers so the backend sees the real visitor. ipguard allows private/same-network clients and Algerian IPs
 (via Cloudflare's `CF-Connecting-IP`/`CF-IPCountry` and the ip-to-country database) that are not in
 the harvested proxy/Tor bad-IP lists; blocked sensitive requests answer `403` and `GET /api/ip-check`
 returns the verdict. The limits are 600 requests/minute overall, 180 for pages, 60 for `/login` and
@@ -165,6 +168,12 @@ adapter-node's default body limit too (`BODY_SIZE_LIMIT=50M`).
 ## What is implemented
 
 - Store owner authentication (email/password + Google), store registration and an account page
+- Stores directory at `/stores` and store pages at `/stores/{slug}` with their published books
+- Book pages at `/books/{id}` with guest checkout (quantity, full name, phone) and stock tracking;
+  orders appear for the store owner at `/account/orders`
+- Smart top bar search at `/search` across books (title, description, authors, publisher, verifier,
+  categories), stores and categories, with Arabic letter/diacritic normalisation and typo tolerance
+- Home page shelves filled from the newest published books and categories that have books
 - Base component library (`src/lib/base`) with a browsable catalogue at `/base`
 - Category pages at `/<slug>`: the menu reads categories from the Laravel API and each book leaf
   navigates to its category, which filters the catalogue (with pagination and an empty state)

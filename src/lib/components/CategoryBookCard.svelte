@@ -12,19 +12,20 @@
 <li class="grid list-none grid-cols-1 items-baseline">
 	<article class="flex h-full flex-col">
 		{#if book.cover}
-			<BookCover src={book.cover} title={book.title} />
+			<BookCover src={book.cover} title={book.title} href={`/books/${book.id}`} />
 		{:else}
-			<div
+			<a
+				href={`/books/${book.id}`}
 				class="flex h-[272px] w-full items-center justify-center rounded border border-line bg-surface p-6 text-center"
 			>
 				<span class="line-clamp-4 font-serif text-lg leading-snug font-bold text-primary-deep" dir="auto">
 					{book.title}
 				</span>
-			</div>
+			</a>
 		{/if}
 
 		<h3 class="mt-2 line-clamp-3 text-[16px] leading-tight font-bold tracking-tight text-ink" dir="auto">
-			{book.title}
+			<a href={`/books/${book.id}`} class="hover:underline">{book.title}</a>
 		</h3>
 
 		{#if authors}
@@ -46,6 +47,11 @@
 			{/if}
 			{#if book.price !== null}
 				<span class="font-bold text-primary-deep">{t('category.price', { price: book.price })}</span>
+			{/if}
+			{#if book.quantity > 0}
+				<span>{t('category.quantity', { count: book.quantity })}</span>
+			{:else}
+				<span class="font-bold text-sale">{t('category.outOfStock')}</span>
 			{/if}
 		</div>
 

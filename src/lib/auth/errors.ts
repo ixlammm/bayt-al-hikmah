@@ -37,7 +37,9 @@ const messages: Record<string, MessageKey> = {
 	'imports/running': 'imports.errors.running',
 	'imports/already-read': 'imports.errors.alreadyRead',
 	'imports/too-many': 'imports.errors.tooMany',
-	'imports/no-store': 'imports.errors.noStore'
+	'imports/no-store': 'imports.errors.noStore',
+	'orders/load-failed': 'orders.errors.loadFailed',
+	'orders/no-store': 'sellerBooks.errors.noStore'
 };
 
 function errorCode(error: unknown): string {

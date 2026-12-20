@@ -3,14 +3,32 @@
 	import ListCard from '#lib/components/ListCard.svelte';
 	import SponsoredCard from '#lib/components/SponsoredCard.svelte';
 	import BookList from '#lib/components/BookList.svelte';
+	import BookShelf from '#lib/base/BookShelf.svelte';
+	import type { CoverBook } from '#lib/base';
+	import type { CategoryBook } from '#lib/types/catalogue';
 	import Footer from '#lib/components/Footer.svelte';
 	import SellerBanner from '#lib/components/SellerBanner.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { featuredLists, sponsoredTitles, listRows } from '#lib/data/home';
 	import { t } from '#lib/i18n';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
 
 	let visibleCount = $state(10);
 	const visibleRows = $derived(listRows.slice(0, visibleCount));
+	const home = $derived(data.home);
+	const placeholderCover = 'https://placehold.co/300x450/f7f3eb/736b61?text=Book';
+
+	function toCover(book: CategoryBook): CoverBook {
+		return {
+			title: book.title,
+			image: book.cover ?? placeholderCover,
+			href: `/books/${book.id}`
+		};
+	}
+
+	const latestBooks = $derived(home.books.map(toCover));
 </script>
 
 <svelte:head>
@@ -40,20 +58,41 @@
 
 				<SellerBanner />
 
-				{#each visibleRows as list (list.title)}
-					<BookList {list} />
+				{#if latestBooks.length}
+					<div class="col-span-1 my-3 flex w-full flex-col px-4 lg:col-span-2 lg:my-0 lg:px-0">
+						<BookShelf title={t('home.latest')} books={latestBooks} />
+					</div>
+				{/if}
+
+				{#each home.shelves as shelf (shelf.category.slug)}
+					{#if shelf.books.length}
+						<div class="col-span-1 my-3 flex w-full flex-col px-4 lg:col-span-2 lg:my-0 lg:px-0">
+							<BookShelf
+								title={shelf.category.name}
+								titleHref={`/${shelf.category.slug}`}
+								viewAllHref={`/${shelf.category.slug}`}
+								books={shelf.books.map(toCover)}
+							/>
+						</div>
+					{/if}
 				{/each}
 
-				{#if visibleCount < listRows.length}
-					<div class="col-span-1 mt-2 flex w-full justify-center lg:col-span-2">
-						<button
-							type="button"
-							class="cursor-pointer rounded-full border-2 border-primary px-8 py-3 text-sm font-bold text-primary transition-opacity hover:opacity-70"
-							onclick={() => (visibleCount = listRows.length)}
-						>
-							{t('page.loadMore')}
-						</button>
-					</div>
+				{#if home.books.length === 0 && home.shelves.length === 0}
+					{#each visibleRows as list (list.title)}
+						<BookList {list} />
+					{/each}
+
+					{#if visibleCount < listRows.length}
+						<div class="col-span-1 mt-2 flex w-full justify-center lg:col-span-2">
+							<button
+								type="button"
+								class="cursor-pointer rounded-full border-2 border-primary px-8 py-3 text-sm font-bold text-primary transition-opacity hover:opacity-70"
+								onclick={() => (visibleCount = listRows.length)}
+							>
+								{t('page.loadMore')}
+							</button>
+						</div>
+					{/if}
 				{/if}
 			</div>
 		</div>
