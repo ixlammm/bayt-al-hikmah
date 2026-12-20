@@ -1553,3 +1553,45 @@ html.dark .theme-toggle .icon-moon {
 		transition: none !important;
 	}
 }
+
+/* Users & permissions */
+.tag-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.check-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 14px;
+	padding: 14px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: transparent;
+}
+
+.check-grid.is-disabled {
+	opacity: 0.45;
+}
+
+.check-group-title {
+	margin-bottom: 8px;
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.check-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.check-option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}

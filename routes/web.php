@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\LibraryController;
 use App\Http\Controllers\Admin\MenuItemController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\TopBarMessageController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
@@ -19,28 +21,49 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('login', [LoginController::class, 'store'])->name('login.store');
     });
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', EnsureAccountIsActive::class])->group(function () {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
         Route::get('/', DashboardController::class)->name('dashboard');
 
-        Route::get('menu', [MenuItemController::class, 'index'])->name('menu.index');
-        Route::get('menu/data', [MenuItemController::class, 'data'])->name('menu.data');
-        Route::put('menu/data', [MenuItemController::class, 'save'])->name('menu.save');
+        Route::middleware('permission:menu')->group(function () {
+            Route::get('menu', [MenuItemController::class, 'index'])->name('menu.index');
+            Route::get('menu/data', [MenuItemController::class, 'data'])->name('menu.data');
+            Route::put('menu/data', [MenuItemController::class, 'save'])->name('menu.save');
+        });
 
-        Route::resource('categories', CategoryController::class)->except(['show']);
-        Route::resource('libraries', LibraryController::class)->except(['show']);
-        Route::resource('books', BookController::class)->except(['show']);
+        Route::middleware('permission:topbar')->group(function () {
+            Route::get('topbar', [TopBarMessageController::class, 'index'])->name('topbar.index');
+            Route::get('topbar/data', [TopBarMessageController::class, 'data'])->name('topbar.data');
+            Route::put('topbar/data', [TopBarMessageController::class, 'save'])->name('topbar.save');
+        });
 
-        Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
-        Route::get('reviews/{book}', [ReviewController::class, 'show'])->name('reviews.show');
-        Route::post('reviews/{book}/accept', [ReviewController::class, 'accept'])->name('reviews.accept');
-        Route::post('reviews/{book}/reject', [ReviewController::class, 'reject'])->name('reviews.reject');
-        Route::get('authors/search', [AuthorController::class, 'search'])->name('authors.search');
-        Route::resource('authors', AuthorController::class)->except(['show']);
+        Route::middleware('permission:categories')->group(function () {
+            Route::resource('categories', CategoryController::class)->except(['show']);
+        });
 
-        Route::get('topbar', [TopBarMessageController::class, 'index'])->name('topbar.index');
-        Route::get('topbar/data', [TopBarMessageController::class, 'data'])->name('topbar.data');
-        Route::put('topbar/data', [TopBarMessageController::class, 'save'])->name('topbar.save');
+        Route::middleware('permission:libraries')->group(function () {
+            Route::resource('libraries', LibraryController::class)->except(['show']);
+        });
+
+        Route::middleware('permission:books')->group(function () {
+            Route::resource('books', BookController::class)->except(['show']);
+        });
+
+        Route::middleware('permission:reviews')->group(function () {
+            Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
+            Route::get('reviews/{book}', [ReviewController::class, 'show'])->name('reviews.show');
+            Route::post('reviews/{book}/accept', [ReviewController::class, 'accept'])->name('reviews.accept');
+            Route::post('reviews/{book}/reject', [ReviewController::class, 'reject'])->name('reviews.reject');
+        });
+
+        Route::middleware('permission:authors')->group(function () {
+            Route::get('authors/search', [AuthorController::class, 'search'])->name('authors.search');
+            Route::resource('authors', AuthorController::class)->except(['show']);
+        });
+
+        Route::middleware('permission:users')->group(function () {
+            Route::resource('users', UserController::class)->except(['show']);
+        });
     });
 });

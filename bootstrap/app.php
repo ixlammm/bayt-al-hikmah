@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureIpIsAllowed;
+use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\VerifyFirebaseToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'firebase' => VerifyFirebaseToken::class,
+            'permission' => EnsurePermission::class,
+            'admin.active' => EnsureAccountIsActive::class,
         ]);
         $middleware->append(EnsureIpIsAllowed::class);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));

@@ -17,6 +17,9 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => env('ADMIN_NAME', 'Site Admin'),
                 'password' => env('ADMIN_PASSWORD', 'password'),
+                'role' => User::ROLE_ADMIN,
+                'permissions' => [],
+                'is_active' => true,
             ]
         );
 

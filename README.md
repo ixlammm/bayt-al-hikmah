@@ -97,6 +97,14 @@ hand can be edited; imported records are read-only. The shamela.ws index is impo
 ./bin/php artisan authors:link-books --delete-manual  # point book lines at imported authors
 ```
 
+**المستخدمون** — admin accounts at `/admin/users`: name, email, password, role (`Administrator`
+or `Member`), active flag and section permissions. Administrators always have every section;
+members only open the sections ticked on their account (main menu, top bar, categories, libraries,
+books, reviews, authors, users, IP reputation). Routes enforce the same permissions server-side
+via the `permission:<section>` middleware, and the sidebar hides links the account cannot open.
+Inactive accounts cannot sign in, and the panel refuses to delete/deactivate the signed-in account
+or remove the last active administrator. Permissions are defined in `App\Support\AdminPermissions`.
+
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by
 `App\Support\InlineHtml`. Link targets must start with `http://`, `https://`, `mailto:`, `/` or `#`.
 

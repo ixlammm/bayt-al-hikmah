@@ -30,7 +30,30 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => User::ROLE_ADMIN,
+            'permissions' => [],
+            'is_active' => true,
         ];
+    }
+
+    /**
+     * A non-administrator account with an explicit list of granted sections.
+     *
+     * @param  list<string>  $permissions
+     */
+    public function member(array $permissions = []): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => User::ROLE_MEMBER,
+            'permissions' => $permissions,
+        ]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
+        ]);
     }
 
     /**
