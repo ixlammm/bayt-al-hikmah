@@ -104,32 +104,54 @@ class AdminIpGuardDashboardTest extends TestCase
         ];
     }
 
-    public function test_dashboard_has_a_button_to_the_ip_reputation_dashboard(): void
+    public function test_content_dashboard_links_to_the_separate_advanced_dashboard(): void
     {
         $admin = User::factory()->create();
 
         $this->actingAs($admin)
             ->get('/admin')
             ->assertOk()
-            ->assertSee('IP reputation dashboard')
-            ->assertSee(route('admin.ipguard.index'), false);
+            ->assertSee('Advanced dashboard')
+            ->assertSee(route('admin.advanced.index'), false)
+            ->assertSee('Main menu')
+            ->assertDontSee(route('admin.users.index'), false)
+            ->assertDontSee(route('admin.ipguard.index'), false);
     }
 
-    public function test_ip_dashboard_requires_the_ipguard_permission(): void
+    public function test_advanced_area_requires_advanced_permissions_and_shows_only_granted_tools(): void
     {
-        $member = User::factory()->member(['menu'])->create();
+        $plain = User::factory()->member(['menu'])->create();
+        $this->actingAs($plain)->get('/admin')->assertOk()->assertDontSee('Advanced dashboard');
+        $this->actingAs($plain)->get('/admin/advanced')->assertForbidden();
+        $this->actingAs($plain)->get('/admin/advanced/ipguard')->assertForbidden();
+        $this->actingAs($plain)->get('/admin/advanced/ipguard/ip/105.100.94.11')->assertForbidden();
+        $this->actingAs($plain)->get('/admin/advanced/users')->assertForbidden();
 
-        $this->actingAs($member)->get('/admin')->assertOk()->assertDontSee('IP reputation dashboard');
-        $this->actingAs($member)->get('/admin/ipguard')->assertForbidden();
-        $this->actingAs($member)->get('/admin/ipguard/ip/105.100.94.11')->assertForbidden();
-
-        $granted = User::factory()->member(['ipguard'])->create();
         Http::fake([
             'http://ipguard.test/v1/stats' => Http::response($this->statsPayload()),
             'http://ipguard.test/v1/ips*' => Http::response($this->listPayload()),
         ]);
-        $this->actingAs($granted)->get('/admin')->assertOk()->assertSee('IP reputation dashboard');
-        $this->actingAs($granted)->get('/admin/ipguard')->assertOk();
+
+        $ipMember = User::factory()->member(['ipguard'])->create();
+        $this->actingAs($ipMember)->get('/admin')->assertOk()->assertSee('Advanced dashboard');
+        $this->actingAs($ipMember)->get('/admin/advanced')
+            ->assertOk()
+            ->assertSee('IP reputation')
+            ->assertDontSee('Users & permissions');
+        $this->actingAs($ipMember)->get('/admin/advanced/ipguard')->assertOk();
+
+        $userMember = User::factory()->member(['users'])->create();
+        $this->actingAs($userMember)->get('/admin/advanced')
+            ->assertOk()
+            ->assertSee('Users & permissions')
+            ->assertDontSee('Open IP reputation');
+
+        $admin = User::factory()->create();
+        $this->actingAs($admin)->get('/admin/advanced')
+            ->assertOk()
+            ->assertSee('Users & permissions')
+            ->assertSee('Open IP reputation')
+            ->assertSee('Active bad IPs');
     }
 
     public function test_ip_dashboard_lists_ips_with_stats_filters_and_lookup(): void
@@ -141,7 +163,7 @@ class AdminIpGuardDashboardTest extends TestCase
 
         $admin = User::factory()->create();
 
-        $response = $this->actingAs($admin)->get('/admin/ipguard?q=105&source=tor&status=active&sort=ip&dir=asc');
+        $response = $this->actingAs($admin)->get('/admin/advanced/ipguard?q=105&source=tor&status=active&sort=ip&dir=asc');
 
         $response->assertOk()
             ->assertSee('105.100.94.11')
@@ -169,12 +191,12 @@ class AdminIpGuardDashboardTest extends TestCase
         $admin = User::factory()->create();
 
         $this->actingAs($admin)
-            ->get('/admin/ipguard/lookup?ip=not-an-ip')
+            ->get('/admin/advanced/ipguard/lookup?ip=not-an-ip')
             ->assertRedirect()
             ->assertSessionHasErrors('ip');
 
         $this->actingAs($admin)
-            ->get('/admin/ipguard/lookup?ip=105.100.94.11')
+            ->get('/admin/advanced/ipguard/lookup?ip=105.100.94.11')
             ->assertRedirect(route('admin.ipguard.show', ['ip' => '105.100.94.11']));
     }
 
@@ -215,7 +237,7 @@ class AdminIpGuardDashboardTest extends TestCase
         $admin = User::factory()->create();
 
         $this->actingAs($admin)
-            ->get('/admin/ipguard/ip/105.100.94.11?country=DZ')
+            ->get('/admin/advanced/ipguard/ip/105.100.94.11?country=DZ')
             ->assertOk()
             ->assertSee('105.100.94.11')
             ->assertSee('Denied')
@@ -229,7 +251,7 @@ class AdminIpGuardDashboardTest extends TestCase
         Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), '/v1/ip/105.100.94.11')
             && str_contains($request->url(), 'country=DZ'));
 
-        $this->actingAs($admin)->get('/admin/ipguard/ip/not-an-ip')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/advanced/ipguard/ip/not-an-ip')->assertNotFound();
     }
 
     public function test_ip_dashboard_shows_a_friendly_error_when_ipguard_is_down(): void
@@ -238,7 +260,7 @@ class AdminIpGuardDashboardTest extends TestCase
         Http::fake(['http://ipguard.test/*' => Http::response('down', 500)]);
 
         $this->actingAs($admin)
-            ->get('/admin/ipguard')
+            ->get('/admin/advanced/ipguard')
             ->assertOk()
             ->assertSee('ipguard is unavailable');
     }

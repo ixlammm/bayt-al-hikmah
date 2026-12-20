@@ -1,4 +1,4 @@
-@extends('admin.layouts.app')
+@extends('admin.advanced.layouts.app')
 
 @section('title', __('admin.ipguard.detail_title', ['ip' => $ip]))
 @section('heading', __('admin.ipguard.detail_title', ['ip' => $ip]))

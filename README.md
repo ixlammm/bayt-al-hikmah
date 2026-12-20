@@ -97,7 +97,7 @@ hand can be edited; imported records are read-only. The shamela.ws index is impo
 ./bin/php artisan authors:link-books --delete-manual  # point book lines at imported authors
 ```
 
-**المستخدمون** — admin accounts at `/admin/users`: name, email, password, role (`Administrator`
+**المستخدمون** — admin accounts at `/admin/advanced/users`: name, email, password, role (`Administrator`
 or `Member`), active flag and section permissions. Administrators always have every section;
 members only open the sections ticked on their account (main menu, top bar, categories, libraries,
 books, reviews, authors, users, IP reputation). Routes enforce the same permissions server-side
@@ -105,13 +105,20 @@ via the `permission:<section>` middleware, and the sidebar hides links the accou
 Inactive accounts cannot sign in, and the panel refuses to delete/deactivate the signed-in account
 or remove the last active administrator. Permissions are defined in `App\Support\AdminPermissions`.
 
-**IP reputation** — the dedicated dashboard at `/admin/ipguard` (also linked by the button in the
-top-right of the main dashboard and in the sidebar) shows the ipguard service's data: KPI cards for
-active bad IPs, the Tor don't-use list, today's proxy traffic budget and the IP-to-ASN database, plus
-a searchable/filterable table of every tracked bad IP (search by IP, source, active/expired status,
-sorting, pagination). Each IP opens `/admin/ipguard/ip/{ip}` with its verdict and reasons, ASN/network
-info, all reputation records with TTLs and a CF-IPCountry preview; the lookup box checks any IP.
-The section requires the `ipguard` permission (administrators always have it).
+**Advanced dashboard** — the storefront content dashboard (`/admin`) is kept separate from the
+advanced tools. A button in the content dashboard header and the sidebar of the advanced area open
+`/admin/advanced`, a distinct shell listing only the tools the account can use:
+
+- **Users & permissions** at `/admin/advanced/users` — admin accounts, roles, active status and
+  section permissions (requires the `users` permission).
+- **IP reputation** at `/admin/advanced/ipguard` — KPI cards for active bad IPs, the Tor don't-use
+  list, today's proxy traffic budget and the IP-to-ASN database, plus a searchable/filterable table
+  of every tracked bad IP (search by IP, source, active/expired status, sorting, pagination). Each IP
+  opens `/admin/advanced/ipguard/ip/{ip}` with its verdict and reasons, ASN/network info, all
+  reputation records with TTLs and a CF-IPCountry preview; the lookup box checks any IP (requires the
+  `ipguard` permission).
+
+Administrators always have both advanced permissions.
 
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by
 `App\Support\InlineHtml`. Link targets must start with `http://`, `https://`, `mailto:`, `/` or `#`.

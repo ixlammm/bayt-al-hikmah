@@ -1,4 +1,4 @@
-@extends('admin.layouts.app')
+@extends('admin.advanced.layouts.app')
 
 @section('title', __('admin.users.title'))
 @section('heading', __('admin.users.title'))

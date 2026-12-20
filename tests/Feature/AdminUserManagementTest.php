@@ -16,14 +16,14 @@ class AdminUserManagementTest extends TestCase
         $admin = User::factory()->create(['name' => 'Root Admin', 'email' => 'root@example.com']);
 
         $this->actingAs($admin)
-            ->get('/admin/users')
+            ->get('/admin/advanced/users')
             ->assertOk()
             ->assertSee('Root Admin')
             ->assertSee('root@example.com');
 
-        $this->actingAs($admin)->get('/admin/users/create')->assertOk()->assertSee('Permissions');
+        $this->actingAs($admin)->get('/admin/advanced/users/create')->assertOk()->assertSee('Permissions');
 
-        $this->actingAs($admin)->post('/admin/users', [
+        $this->actingAs($admin)->post('/admin/advanced/users', [
             'name' => 'Content Editor',
             'email' => 'editor@example.com',
             'password' => 'secret-password',
@@ -40,11 +40,11 @@ class AdminUserManagementTest extends TestCase
         $this->assertTrue(Hash::check('secret-password', $editor->password));
 
         $this->actingAs($admin)
-            ->get("/admin/users/{$editor->id}/edit")
+            ->get("/admin/advanced/users/{$editor->id}/edit")
             ->assertOk()
             ->assertSee('Content Editor');
 
-        $this->actingAs($admin)->put("/admin/users/{$editor->id}", [
+        $this->actingAs($admin)->put("/admin/advanced/users/{$editor->id}", [
             'name' => 'Content Lead',
             'email' => 'editor@example.com',
             'password' => '',
@@ -60,7 +60,7 @@ class AdminUserManagementTest extends TestCase
         $this->assertTrue(Hash::check('secret-password', $editor->password));
 
         $this->actingAs($admin)
-            ->delete("/admin/users/{$editor->id}")
+            ->delete("/admin/advanced/users/{$editor->id}")
             ->assertRedirect(route('admin.users.index'));
         $this->assertDatabaseMissing('users', ['id' => $editor->id]);
     }
@@ -73,7 +73,7 @@ class AdminUserManagementTest extends TestCase
         $this->actingAs($member)->get('/admin/menu')->assertOk();
         $this->actingAs($member)->get('/admin/topbar')->assertForbidden();
         $this->actingAs($member)->get('/admin/categories')->assertForbidden();
-        $this->actingAs($member)->get('/admin/users')->assertForbidden();
+        $this->actingAs($member)->get('/admin/advanced/users')->assertForbidden();
     }
 
     public function test_member_with_users_permission_can_manage_accounts(): void
@@ -81,14 +81,14 @@ class AdminUserManagementTest extends TestCase
         User::factory()->create(); // another active admin
         $manager = User::factory()->member(['users'])->create();
 
-        $this->actingAs($manager)->get('/admin/users')->assertOk();
+        $this->actingAs($manager)->get('/admin/advanced/users')->assertOk();
         $this->actingAs($manager)->get('/admin/categories')->assertForbidden();
     }
 
     public function test_new_member_can_sign_in_and_is_bound_by_permissions(): void
     {
         $admin = User::factory()->create();
-        $this->actingAs($admin)->post('/admin/users', [
+        $this->actingAs($admin)->post('/admin/advanced/users', [
             'name' => 'Reviewer',
             'email' => 'reviewer@example.com',
             'password' => 'secret-password',
@@ -131,7 +131,7 @@ class AdminUserManagementTest extends TestCase
         $admin = User::factory()->create();
         $member = User::factory()->member(['menu'])->create();
 
-        $this->actingAs($admin)->put("/admin/users/{$member->id}", [
+        $this->actingAs($admin)->put("/admin/advanced/users/{$member->id}", [
             'name' => 'Promoted',
             'email' => $member->email,
             'password' => '',
@@ -152,14 +152,14 @@ class AdminUserManagementTest extends TestCase
         $admin = User::factory()->create();
 
         $this->actingAs($admin)
-            ->delete("/admin/users/{$admin->id}")
+            ->delete("/admin/advanced/users/{$admin->id}")
             ->assertRedirect(route('admin.users.index'))
             ->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $admin->id]);
 
         $this->actingAs($admin)
-            ->from("/admin/users/{$admin->id}/edit")
-            ->put("/admin/users/{$admin->id}", [
+            ->from("/admin/advanced/users/{$admin->id}/edit")
+            ->put("/admin/advanced/users/{$admin->id}", [
                 'name' => $admin->name,
                 'email' => $admin->email,
                 'password' => '',
@@ -168,12 +168,12 @@ class AdminUserManagementTest extends TestCase
                 'permissions' => [],
                 'is_active' => '0',
             ])
-            ->assertRedirect("/admin/users/{$admin->id}/edit")
+            ->assertRedirect("/admin/advanced/users/{$admin->id}/edit")
             ->assertSessionHasErrors('is_active');
 
         $this->actingAs($admin)
-            ->from("/admin/users/{$admin->id}/edit")
-            ->put("/admin/users/{$admin->id}", [
+            ->from("/admin/advanced/users/{$admin->id}/edit")
+            ->put("/admin/advanced/users/{$admin->id}", [
                 'name' => $admin->name,
                 'email' => $admin->email,
                 'password' => '',
@@ -182,7 +182,7 @@ class AdminUserManagementTest extends TestCase
                 'permissions' => ['menu'],
                 'is_active' => '1',
             ])
-            ->assertRedirect("/admin/users/{$admin->id}/edit")
+            ->assertRedirect("/admin/advanced/users/{$admin->id}/edit")
             ->assertSessionHasErrors('role');
 
         $admin->refresh();
@@ -194,7 +194,7 @@ class AdminUserManagementTest extends TestCase
     {
         $admin = User::factory()->create(['email' => 'admin@example.com']);
 
-        $this->actingAs($admin)->from('/admin/users/create')->post('/admin/users', [
+        $this->actingAs($admin)->from('/admin/advanced/users/create')->post('/admin/advanced/users', [
             'name' => 'Bad User',
             'email' => 'admin@example.com',
             'password' => 'short',
@@ -202,7 +202,7 @@ class AdminUserManagementTest extends TestCase
             'role' => User::ROLE_MEMBER,
             'permissions' => ['menu', 'not-a-section'],
             'is_active' => '1',
-        ])->assertRedirect('/admin/users/create')
+        ])->assertRedirect('/admin/advanced/users/create')
             ->assertSessionHasErrors(['email', 'password', 'permissions.1']);
     }
 }

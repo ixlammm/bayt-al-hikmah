@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdvancedController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BookController;
@@ -63,14 +64,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('authors', AuthorController::class)->except(['show']);
         });
 
-        Route::middleware('permission:users')->group(function () {
-            Route::resource('users', UserController::class)->except(['show']);
-        });
+        Route::prefix('advanced')->group(function () {
+            Route::get('/', [AdvancedController::class, 'index'])->name('advanced.index');
 
-        Route::middleware('permission:ipguard')->prefix('ipguard')->name('ipguard.')->group(function () {
-            Route::get('/', [IpGuardAdminController::class, 'index'])->name('index');
-            Route::get('lookup', [IpGuardAdminController::class, 'lookup'])->name('lookup');
-            Route::get('ip/{ip}', [IpGuardAdminController::class, 'show'])->name('show')->where('ip', '[^/]+');
+            Route::middleware('permission:users')->group(function () {
+                Route::resource('users', UserController::class)->except(['show']);
+            });
+
+            Route::middleware('permission:ipguard')->prefix('ipguard')->name('ipguard.')->group(function () {
+                Route::get('/', [IpGuardAdminController::class, 'index'])->name('index');
+                Route::get('lookup', [IpGuardAdminController::class, 'lookup'])->name('lookup');
+                Route::get('ip/{ip}', [IpGuardAdminController::class, 'show'])->name('show')->where('ip', '[^/]+');
+            });
         });
     });
 });

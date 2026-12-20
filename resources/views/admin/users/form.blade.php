@@ -1,4 +1,4 @@
-@extends('admin.layouts.app')
+@extends('admin.advanced.layouts.app')
 
 @php($editing = $user->exists)
 @php($selectedPermissions = old('permissions', $user->permissions ?? []))
