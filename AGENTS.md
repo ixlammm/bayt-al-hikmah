@@ -58,8 +58,8 @@ Sections:
   location, contact details with a show/hide toggle, social and website links (the platform is
   detected from the address), and the verified/partner/trusted flags. A trusted store skips review.
 - **Books** (`/admin/books`) — a library's copies: book name, author/compiler names, one primary
-  category plus any additional categories, volumes, paper quality, verifier, status, extra details,
-  index and images. The first image is the cover.
+  category plus any additional categories, volumes, paper quality, verifier, publisher, price in
+  Algerian dinars, status, extra details, index and images. The first image is the cover.
 - **Reviews** (`/admin/reviews`) — the moderation queue of `under_review` books, filtered by title,
   library and category and sorted oldest/newest/title. Accepting publishes the book; rejecting returns
   it to the seller as a draft with an optional message. The focus view at `/admin/reviews/{book}` shows
@@ -106,6 +106,7 @@ filtered by it (primary category or an additional category), and pagination meta
       "volumes_count": 4,
       "paper_quality": "شاموا فاخر",
       "verifier": "سامي السلامة",
+      "price": 6500,
       "details": "…",
       "details_html": "<p>…</p>",
       "index": [{ "title": "المجلد الأول", "children": [] }],
@@ -142,7 +143,8 @@ author index for the form's author picker, `POST` creates,
 `GET|PUT|DELETE /api/store/books/{book}` reads, updates or deletes one. Every query is scoped to the
 owner's library, so another store's book is a `404`. Creation and updates accept multipart form data
 with `title`, `category_id`, `volumes_count`, optional `status` (`draft`/`published`), `authors[]`,
-`paper_quality`, `verifier`, `details`, `images[]` (max 5, first is the cover) and `remove_images[]`.
+`paper_quality`, `verifier`, `publisher`, `price` (whole Algerian dinars), `details`, `images[]`
+(max 5, first is the cover) and `remove_images[]`.
 Uploads go to the public disk under `books/`; deleting a book deletes its files. Authors are sent as
 names; a name that matches an author's `display_name` is linked to that author, otherwise the line
 keeps just the typed text.
@@ -164,10 +166,10 @@ created, not when it is confirmed. Failed or non-book posts are not charged.
 A store owner starts an import at `/account/import`; `POST /api/store/imports`
 queues `App\Jobs\ProcessTelegramImport`, which calls the internal Go scraper
 (`scraping/cmd/tgscraperd`, `TGSCRAPER_URL`), sanitizes phones and the bookstore
-footer, extracts books with Gemini, verifies authors, and stores redacted
-candidates in `telegram_import_books`. The owner reviews them at
+footer, extracts books with Gemini (including the price), verifies authors, and
+stores redacted candidates in `telegram_import_books`. The owner reviews them at
 `/account/import/{id}` and confirms; the books are created as private drafts with
-`source=telegram`, `source_id` and `source_url`.
+`source=telegram`, `source_id`, `source_url` and the extracted `price`.
 
 Privacy rule: raw post text must never be stored or logged. `PostSanitizer` runs
 before the AI prompt and storage, and again on model details. Phones include

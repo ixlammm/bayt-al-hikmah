@@ -48,6 +48,7 @@ class CategoryController extends Controller
                     'verifier' => $book->verifier,
                     'publisher' => $book->publisher,
                     'details' => $book->details,
+                    'price' => $book->price,
                     'details_html' => RichText::toHtml($book->details),
                     'index' => $book->indexTree(),
                     'cover' => Media::url($book->images->first()?->path),

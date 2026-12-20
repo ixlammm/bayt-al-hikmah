@@ -357,6 +357,12 @@
 						<span dir="auto">{{ $book->verifier }}</span>
 					</span>
 				@endif
+				@if ($book->price !== null)
+					<span class="review-chip">
+						<strong>{{ __('admin.reviews.price') }}</strong>
+						<span>{{ number_format($book->price) }} DZD</span>
+					</span>
+				@endif
 				@if ($book->created_at)
 					<span class="review-chip">
 						<strong>{{ __('admin.reviews.submitted') }}</strong>

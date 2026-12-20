@@ -144,6 +144,7 @@ class StoreImportController extends Controller
             'books.*.paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'books.*.verifier' => ['nullable', 'string', 'max:150'],
             'books.*.publisher' => ['nullable', 'string', 'max:150'],
+            'books.*.price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'books.*.details' => ['nullable', 'string', 'max:20000'],
         ]);
 
@@ -189,6 +190,9 @@ class StoreImportController extends Controller
                     'paper_quality' => $row['paper_quality'] ?? null,
                     'verifier' => $row['verifier'] ?? null,
                     'publisher' => $row['publisher'] ?? null,
+                    'price' => array_key_exists('price', $row)
+                        ? (isset($row['price']) ? (int) $row['price'] : null)
+                        : $candidate->price,
                     'details' => $row['details'] ?? null,
                     'status' => Book::STATUS_DRAFT,
                     'review_message' => null,
@@ -397,6 +401,7 @@ class StoreImportController extends Controller
             'volumes_count' => $candidate->volumes_count,
             'paper_quality' => $candidate->paper_quality,
             'publisher' => $candidate->publisher,
+            'price' => $candidate->price,
             'details' => $candidate->details,
             'category' => $candidate->category ? [
                 'id' => $candidate->category->id,

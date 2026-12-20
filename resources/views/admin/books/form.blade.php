@@ -103,6 +103,12 @@
 					<span class="field-label">{{ __('admin.books.publisher') }}</span>
 					<input class="input" type="text" name="publisher" value="{{ old('publisher', $book->publisher) }}" placeholder="{{ __('admin.books.publisher_placeholder') }}" dir="auto" maxlength="150">
 				</label>
+
+				<label class="field">
+					<span class="field-label">{{ __('admin.books.price') }}</span>
+					<input class="input" type="number" name="price" value="{{ old('price', $book->price) }}" placeholder="{{ __('admin.books.price_placeholder') }}" min="0" max="999999999" step="1" inputmode="numeric">
+					<span class="field-hint">{{ __('admin.books.price_help') }}</span>
+				</label>
 			</div>
 
 			<div class="field">

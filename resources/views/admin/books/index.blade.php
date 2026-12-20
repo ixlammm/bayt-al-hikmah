@@ -25,6 +25,7 @@
 							<th>{{ __('admin.books.category') }}</th>
 							<th>{{ __('admin.books.library') }}</th>
 							<th>{{ __('admin.books.status') }}</th>
+							<th>{{ __('admin.books.price') }}</th>
 							<th>{{ __('admin.books.volumes') }}</th>
 							<th></th>
 						</tr>
@@ -48,6 +49,7 @@
 										{{ __('admin.books.status_'.$book->status) }}
 									</span>
 								</td>
+								<td class="cell-main">{{ $book->price !== null ? number_format($book->price) : '—' }}</td>
 								<td class="cell-main">{{ $book->volumes_count }}</td>
 								<td>
 									<div class="row-actions">
@@ -62,7 +64,7 @@
 							</tr>
 						@empty
 							<tr class="is-empty">
-								<td colspan="6">
+								<td colspan="7">
 									<div class="cell-main">{{ __('admin.books.empty_title') }}</div>
 									<div class="cell-sub">{{ __('admin.books.empty_help') }}</div>
 								</td>

@@ -89,7 +89,7 @@ repost, or is not about a book, return an empty "books" array.
 
 Rules:
 - Do not output phone numbers, addresses, shop names, order or contact lines,
-  prices, channel promotions, or links.
+  channel promotions, or links.
 - Copy the title and author names from the post; remove honorifics and prayers
   such as "رحمه الله" and "حفظه الله".
 - If no author is stated, return an empty authors array.
@@ -99,6 +99,9 @@ Rules:
 - paper_quality must be one of the allowed values, or null when the post does
   not clearly state one. Map "ورق شاموا" to "شاموا" and keep "ورق أصفر".
 - publisher is the publishing house (دار …), not the bookstore.
+- price is the listed price as a whole number in Algerian dinars (for example
+  11500 for "11500دج" or "السعر: 11500"). Remove the currency and separators.
+  Use null when the post does not state a price for the book.
 - details is only a real description of the book. Otherwise null.
 - category_id must be one of the category ids provided in the user message, or
   null when none fits. Pick the most specific matching category.
@@ -150,6 +153,7 @@ PROMPT;
                                         'volumes_count' => ['type' => 'INTEGER'],
                                         'paper_quality' => ['type' => 'STRING', 'nullable' => true],
                                         'publisher' => ['type' => 'STRING', 'nullable' => true],
+                                        'price' => ['type' => 'INTEGER', 'nullable' => true],
                                         'details' => ['type' => 'STRING', 'nullable' => true],
                                         'category_id' => ['type' => 'INTEGER', 'nullable' => true],
                                     ],
@@ -192,6 +196,7 @@ PROMPT;
                 'volumes_count' => $this->volumes($raw['volumes_count'] ?? null),
                 'paper_quality' => $this->paperQuality($raw['paper_quality'] ?? null),
                 'publisher' => $this->text($raw['publisher'] ?? null, 150),
+                'price' => $this->price($raw['price'] ?? null),
                 'details' => $this->details($raw['details'] ?? null),
                 'category_id' => $this->category($raw['category_id'] ?? null, $categoryIds),
             ];
@@ -281,6 +286,35 @@ PROMPT;
         }
 
         return null;
+    }
+
+    private function price(mixed $value): ?int
+    {
+        if (is_int($value) || is_float($value)) {
+            $amount = (int) round((float) $value);
+        } elseif (is_string($value)) {
+            $normalized = strtr(trim($value), [
+                '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+                '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+                '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+                '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+                ',' => '', '،' => '', ' ' => '',
+            ]);
+
+            if (! preg_match('/(\d+(?:\.\d+)?)/', $normalized, $matches)) {
+                return null;
+            }
+
+            $amount = (int) round((float) $matches[1]);
+        } else {
+            return null;
+        }
+
+        if ($amount <= 0) {
+            return null;
+        }
+
+        return min(999999999, $amount);
     }
 
     private function details(mixed $value): ?string

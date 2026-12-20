@@ -152,6 +152,7 @@ class AdminCatalogueTest extends TestCase
                 'volumes_count' => 4,
                 'paper_quality' => 'شاموا',
                 'verifier' => 'سامي السلامة',
+                'price' => 7500,
                 'details' => 'طبعة مشكولة.',
                 'index' => json_encode([
                     ['title' => 'المجلد الأول', 'children' => [['title' => 'الفاتحة']]],
@@ -163,6 +164,7 @@ class AdminCatalogueTest extends TestCase
         $book = Book::firstWhere('title', 'تفسير القرآن العظيم');
 
         $this->assertSame(4, $book->volumes_count);
+        $this->assertSame(7500, $book->price);
         $this->assertSame(['ابن كثير', 'مؤلف غير معروف'], $book->authors->pluck('name')->all());
         $this->assertSame([$extra->id], $book->categories->pluck('id')->all());
         $this->assertSame(1, Author::count());

@@ -170,6 +170,7 @@ class ProcessTelegramImport implements ShouldQueue
                         'paper_quality' => $book['paper_quality'],
                         'verifier' => $book['verifier'],
                         'publisher' => $book['publisher'],
+                        'price' => $book['price'] ?? null,
                         'details' => $book['details'],
                         'category_id' => $book['category_id'],
                         'author_matches' => $authorMatches,

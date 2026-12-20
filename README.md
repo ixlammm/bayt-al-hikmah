@@ -83,10 +83,10 @@ and the verified/partner trust flags.
 
 **الكتب** — each copy a library lists: book name, author/compiler lines (a reference to an imported
 author when the name matches, otherwise the typed text is kept), one primary category plus
-additional categories, volume count, paper quality from `config/catalogue.php`, verifier, rich-text
-details (Markdown, rendered safely by the API), a tree index and up to ten images. The first image
-is the cover. A book belongs to exactly one library, so two stores selling the same title are two
-records.
+additional categories, volume count, paper quality from `config/catalogue.php`, verifier, publisher,
+price in Algerian dinars, rich-text details (Markdown, rendered safely by the API), a tree index and
+up to ten images. The first image is the cover. A book belongs to exactly one library, so two stores
+selling the same title are two records.
 
 **المؤلفون** — authors and compilers with display name, source and source ID. Only authors added by
 hand can be edited; imported records are read-only. The shamela.ws index is imported with:
@@ -188,8 +188,8 @@ origins may call the endpoint from a browser. A menu entry pointed at a category
 `/<slug>` path as `href`.
 
 `GET /api/categories/{slug}` returns the category, 24 books per page filtered by it (primary or
-additional category), and pagination meta. A book carries its authors, library, categories, cover
-and images.
+additional category), and pagination meta. A book carries its authors, library, categories, price,
+cover and images.
 
 ## Tests
 

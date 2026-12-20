@@ -21,6 +21,7 @@ use Illuminate\Support\Collection;
     'verifier',
     'publisher',
     'details',
+    'price',
     'status',
     'review_message',
     'reviewed_at',
@@ -49,6 +50,7 @@ class Book extends Model
     {
         return [
             'volumes_count' => 'integer',
+            'price' => 'integer',
             'reviewed_at' => 'datetime',
         ];
     }

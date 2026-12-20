@@ -28,6 +28,7 @@ class TelegramImportBookFactory extends Factory
             'paper_quality' => null,
             'verifier' => null,
             'publisher' => null,
+            'price' => null,
             'details' => null,
             'category_id' => null,
             'author_matches' => [],

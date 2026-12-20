@@ -232,6 +232,7 @@ class StoreBookController extends Controller
             'paper_quality' => ['nullable', 'string', 'max:100', Rule::in(config('catalogue.paper_qualities'))],
             'verifier' => ['nullable', 'string', 'max:150'],
             'publisher' => ['nullable', 'string', 'max:150'],
+            'price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'details' => ['nullable', 'string', 'max:20000'],
             'status' => ['nullable', Rule::in([Book::STATUS_DRAFT, Book::STATUS_PUBLISHED])],
             'images' => ['nullable', 'array', 'max:5'],
@@ -254,6 +255,7 @@ class StoreBookController extends Controller
             'paper_quality' => $data['paper_quality'] ?? null,
             'verifier' => $data['verifier'] ?? null,
             'publisher' => $data['publisher'] ?? null,
+            'price' => isset($data['price']) ? (int) $data['price'] : null,
             'details' => $data['details'] ?? null,
         ];
     }

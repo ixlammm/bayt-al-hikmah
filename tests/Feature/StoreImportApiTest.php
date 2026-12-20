@@ -133,6 +133,7 @@ class StoreImportApiTest extends TestCase
             'book_index' => 0,
             'title' => 'الاقتداء في معرفة الوقف والابتداء',
             'publisher' => 'دار اللؤلؤة',
+            'price' => 11500,
             'cover_path' => 'imports/'.$import->id.'/candidate-1.jpg',
             'author_matches' => [],
         ]);
@@ -157,6 +158,7 @@ class StoreImportApiTest extends TestCase
                 'paper_quality' => 'ورق أصفر',
                 'verifier' => 'خالد أبو الجود',
                 'publisher' => 'دار اللؤلؤة',
+                'price' => 11500,
                 'details' => 'نسخة محققة',
             ]],
         ], $this->firebaseHeaders());
@@ -166,11 +168,13 @@ class StoreImportApiTest extends TestCase
             ->assertJsonPath('books.0.title', 'الاقتداء في معرفة الوقف والابتداء')
             ->assertJsonPath('books.0.status', Book::STATUS_DRAFT)
             ->assertJsonPath('books.0.publisher', 'دار اللؤلؤة')
+            ->assertJsonPath('books.0.price', 11500)
             ->assertJsonPath('books.0.authors', ['ابن الجوزي', 'محقق آخر'])
             ->assertJsonPath('import.status', TelegramImport::STATUS_COMPLETED);
 
         $book = Book::query()->firstOrFail();
         $this->assertSame('telegram', $book->source);
+        $this->assertSame(11500, $book->price);
         $this->assertSame('ilmsafi:101:0', $book->source_id);
         $this->assertSame('https://t.me/ilmsafi/1', $book->source_url);
         $this->assertSame($author->id, $book->authors->first()->author_id);

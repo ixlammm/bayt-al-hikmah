@@ -63,6 +63,7 @@ class CategoryApiTest extends TestCase
             'volumes_count' => 4,
             'paper_quality' => 'شاموا',
             'verifier' => 'سامي السلامة',
+            'price' => 6500,
             'details' => '**طبعة مشكولة**',
         ]);
         $book->authors()->create([
@@ -99,6 +100,7 @@ class CategoryApiTest extends TestCase
 
         $this->assertSame(2, $books->count());
         $this->assertSame(4, $books['تفسير القرآن العظيم']['volumes_count']);
+        $this->assertSame(6500, $books['تفسير القرآن العظيم']['price']);
         $this->assertSame('ابن كثير', $books['تفسير القرآن العظيم']['authors'][0]);
         $this->assertSame('https://placehold.co/300x450.png', $books['تفسير القرآن العظيم']['cover']);
         $this->assertStringContainsString('<strong>طبعة مشكولة</strong>', $books['تفسير القرآن العظيم']['details_html']);

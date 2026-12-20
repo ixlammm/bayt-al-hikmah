@@ -80,6 +80,8 @@ class ProcessTelegramImportTest extends TestCase
         $this->assertCount(2, $candidates);
         $this->assertSame('الاقتداء في معرفة الوقف والابتداء', $candidates[0]->title);
         $this->assertSame('دار اللؤلؤة', $candidates[0]->publisher);
+        $this->assertSame(11500, $candidates[0]->price);
+        $this->assertSame(1200, $candidates[1]->price);
         $this->assertSame('ورق أصفر', $candidates[0]->paper_quality);
         $this->assertSame(4, $candidates[0]->volumes_count);
         $this->assertSame($this->category->id, $candidates[0]->category_id);
@@ -188,6 +190,7 @@ class ProcessTelegramImportTest extends TestCase
                         'volumes_count' => 4,
                         'paper_quality' => 'ورق أصفر',
                         'publisher' => 'دار اللؤلؤة',
+                        'price' => 11500,
                         'details' => null,
                         'category_id' => $this->category->id,
                     ]],
@@ -201,6 +204,7 @@ class ProcessTelegramImportTest extends TestCase
                         'volumes_count' => 1,
                         'paper_quality' => 'شاموا',
                         'publisher' => 'العالمية مصر',
+                        'price' => 1200,
                         'details' => null,
                         'category_id' => null,
                     ]],

@@ -65,6 +65,7 @@ class StoreBookApiTest extends TestCase
             'volumes_count' => 2,
             'paper_quality' => 'شاموا فاخر',
             'verifier' => 'سامي السلامة',
+            'price' => 4500,
             'details' => '**طبعة مشكولة**',
             'images' => [$this->fakeCover()],
         ], $this->firebaseHeaders($this->token()));
@@ -74,12 +75,14 @@ class StoreBookApiTest extends TestCase
             ->assertJsonPath('book.title', 'مختصر التفسير')
             ->assertJsonPath('book.authors', ['ابن كثير', 'السعدي'])
             ->assertJsonPath('book.volumes_count', 2)
+            ->assertJsonPath('book.price', 4500)
             ->assertJsonPath('book.status', Book::STATUS_UNDER_REVIEW);
 
         $book = Book::query()->firstOrFail();
 
         $this->assertSame($this->library->id, $book->library_id);
         $this->assertSame($this->category->id, $book->category_id);
+        $this->assertSame(4500, $book->price);
         $this->assertCount(1, $book->images);
         Storage::disk('public')->assertExists($book->images->first()->path);
     }

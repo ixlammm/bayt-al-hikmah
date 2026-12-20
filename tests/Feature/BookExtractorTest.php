@@ -46,6 +46,7 @@ class BookExtractorTest extends TestCase
                             'volumes_count' => 4,
                             'paper_quality' => 'ورق أصفر',
                             'publisher' => 'دار اللؤلؤة',
+                            'price' => 11500,
                             'details' => 'نسخة محققة، للتواصل 0665966923',
                             'category_id' => $this->category->id,
                         ],
@@ -56,6 +57,7 @@ class BookExtractorTest extends TestCase
                             'volumes_count' => 1,
                             'paper_quality' => 'ورق شاموا',
                             'publisher' => null,
+                            'price' => '١٢٠٠ دج',
                             'details' => null,
                             'category_id' => 999999,
                         ],
@@ -82,15 +84,18 @@ class BookExtractorTest extends TestCase
         $this->assertSame(4, $book['volumes_count']);
         $this->assertSame('ورق أصفر', $book['paper_quality']);
         $this->assertSame($this->category->id, $book['category_id']);
+        $this->assertSame(11500, $book['price']);
         $this->assertStringNotContainsString('0665966923', $book['details']);
 
         $second = $result['books'][1][1];
         $this->assertSame('شاموا', $second['paper_quality']);
+        $this->assertSame(1200, $second['price']);
         $this->assertNull($second['category_id']);
 
         $this->assertStringContainsString('الوقف والابتداء', $fake->calls[0]['prompt']);
         $this->assertStringContainsString((string) $this->category->id, $fake->calls[0]['prompt']);
         $this->assertStringContainsString('Allowed paper qualities', $fake->calls[0]['prompt']);
+        $this->assertStringContainsString('price is the listed price', $fake->calls[0]['system']);
     }
 
     public function test_it_marks_a_batch_failed_without_paying_when_the_model_fails(): void
