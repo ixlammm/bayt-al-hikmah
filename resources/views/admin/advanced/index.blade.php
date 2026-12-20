@@ -113,5 +113,38 @@
 				</div>
 			</section>
 		@endif
+
+		@if (auth()->user()?->hasPermission('crowdsec'))
+			<section class="panel">
+				<div class="panel-head has-border">
+					<div>
+						<h2 class="panel-title">{{ __('admin.advanced.crowdsec_title') }}</h2>
+						<p class="panel-desc">{{ __('admin.advanced.crowdsec_desc') }}</p>
+					</div>
+					<div class="panel-actions">
+						<a class="btn btn-primary btn-sm" href="{{ route('admin.crowdsec.index') }}">{{ __('admin.advanced.crowdsec_open') }}</a>
+					</div>
+				</div>
+				<div class="panel-body">
+					@if ($crowdsecError)
+						<div class="alert alert-error" role="alert">{{ $crowdsecError }}</div>
+					@elseif ($crowdsecStats)
+						<dl class="kv-list">
+							<dt>{{ __('admin.crowdsec.stats.decisions') }}</dt>
+							<dd>{{ number_format($crowdsecStats['decisions']) }}</dd>
+							<dt>{{ __('admin.crowdsec.stats.alerts') }}</dt>
+							<dd>{{ number_format($crowdsecStats['alerts']) }}</dd>
+						</dl>
+					@endif
+				</div>
+				<div class="panel-foot">
+					<span>{{ __('admin.advanced.crowdsec_foot') }}</span>
+					<a href="{{ route('admin.crowdsec.index') }}">
+						{{ __('admin.common.manage') }}
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+					</a>
+				</div>
+			</section>
+		@endif
 	</div>
 @endsection

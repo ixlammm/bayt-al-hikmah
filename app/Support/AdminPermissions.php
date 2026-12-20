@@ -19,13 +19,14 @@ final class AdminPermissions
         'authors' => 'admin.permissions.authors',
         'users' => 'admin.permissions.users',
         'ipguard' => 'admin.permissions.ipguard',
+        'crowdsec' => 'admin.permissions.crowdsec',
     ];
 
     /** @var array<string, list<string>> */
     public const GROUPS = [
         'content' => ['menu', 'topbar'],
         'catalogue' => ['categories', 'libraries', 'books', 'reviews', 'authors'],
-        'administration' => ['users', 'ipguard'],
+        'administration' => ['users', 'ipguard', 'crowdsec'],
     ];
 
     /**

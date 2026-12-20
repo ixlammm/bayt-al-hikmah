@@ -44,7 +44,7 @@
 				</a>
 			</nav>
 
-			@if ($currentAdmin?->hasPermission('users') || $currentAdmin?->hasPermission('ipguard'))
+			@if ($currentAdmin?->hasPermission('users') || $currentAdmin?->hasPermission('ipguard') || $currentAdmin?->hasPermission('crowdsec'))
 				<nav class="side-nav" aria-label="{{ __('admin.advanced.tools') }}">
 					<p class="side-label">{{ __('admin.advanced.tools') }}</p>
 					@if ($currentAdmin?->hasPermission('users'))
@@ -61,6 +61,14 @@
 								<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>
 							</svg>
 							{{ __('admin.sections.ipguard') }}
+						</a>
+					@endif
+					@if ($currentAdmin?->hasPermission('crowdsec'))
+						<a class="side-link @if (request()->routeIs('admin.crowdsec.*')) is-active @endif" href="{{ route('admin.crowdsec.index') }}">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+							</svg>
+							{{ __('admin.sections.crowdsec') }}
 						</a>
 					@endif
 				</nav>

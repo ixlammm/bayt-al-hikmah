@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CrowdSecAdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\IpGuardAdminController;
 use App\Http\Controllers\Admin\LibraryController;
@@ -76,6 +77,10 @@ Route::prefix('admin')->middleware(EnsureIpIsAllowed::class)->name('admin.')->gr
                 Route::get('/', [IpGuardAdminController::class, 'index'])->name('index');
                 Route::get('lookup', [IpGuardAdminController::class, 'lookup'])->name('lookup');
                 Route::get('ip/{ip}', [IpGuardAdminController::class, 'show'])->name('show')->where('ip', '[^/]+');
+            });
+
+            Route::middleware('permission:crowdsec')->prefix('crowdsec')->name('crowdsec.')->group(function () {
+                Route::get('/', [CrowdSecAdminController::class, 'index'])->name('index');
             });
         });
     });

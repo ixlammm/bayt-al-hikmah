@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureIpIsAllowed;
+use App\Http\Middleware\EnsureNotCrowdSecBanned;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\VerifyFirebaseToken;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => EnsurePermission::class,
             'admin.active' => EnsureAccountIsActive::class,
         ]);
+        $middleware->append(EnsureNotCrowdSecBanned::class);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })

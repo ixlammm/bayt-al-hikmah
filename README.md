@@ -117,13 +117,23 @@ advanced tools. A button in the content dashboard header and the sidebar of the 
   opens `/admin/advanced/ipguard/ip/{ip}` with its verdict and reasons, ASN/network info, all
   reputation records with TTLs and a CF-IPCountry preview; the lookup box checks any IP (requires the
   `ipguard` permission).
+- **CrowdSec** at `/admin/advanced/crowdsec` — live LAPI status, the active ban decisions returned to
+  bouncers, and recent alerts with their source IP, scenario, message and decisions, with search and
+  refresh (requires the `crowdsec` permission). Laravel also enforces the same ban list globally via
+  `EnsureNotCrowdSecBanned` (cached decision list, fail-open on LAPI outage), configured by
+  `CROWDSEC_LAPI_URL`, `CROWDSEC_BOUNCER_KEY`, and the machine credentials
+  `CROWDSEC_MONITOR_USERNAME` / `CROWDSEC_MONITOR_PASSWORD`; dev defaults match
+  `app/compose.crowdsec.dev.yml` (LAPI on `127.0.0.1:18080`).
 
-Administrators always have both advanced permissions.
+Administrators always have all advanced permissions.
 
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by
 `App\Support\InlineHtml`. Link targets must start with `http://`, `https://`, `mailto:`, `/` or `#`.
 
 ## API
+
+CrowdSec bans are enforced on every API/web request by `EnsureNotCrowdSecBanned` (using the
+bouncer decision list cached for ~30s; fails open when LAPI is unreachable).
 
 Sensitive actions go through `App\Http\Middleware\EnsureIpIsAllowed` (alias `ipguard`), which asks
 the ipguard service (`IPGUARD_URL`, see `../ipguard/`) using the request's Cloudflare headers
