@@ -2,6 +2,7 @@ import { appendFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
+import { evaluateAppSec, type AppSecConfig } from './appsec';
 import { CrowdSecBouncer } from './crowdsec';
 import {
 	evaluateIpGuard,
@@ -25,6 +26,8 @@ export interface SecurityOptions {
 	crowdsec?: { lapiUrl: string; apiKey: string };
 	/** IP reputation / country guard. Omit to disable the check. */
 	ipguard?: IpGuardConfig;
+	/** CrowdSec AppSec WAF / bot challenge. Omit to disable it. */
+	appsec?: AppSecConfig;
 	/** Optional file for nginx-combined access lines read by a local CrowdSec engine. */
 	accessLog?: string;
 	limits?: Partial<Record<LimitName, LimitRule>>;
@@ -211,6 +214,17 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 			securityLog(log, event, ip, 429, 'rate_limit', `limit=${name}`);
 			writeAccess(429);
 			return deny('Too many requests.', 429, api, result.retryAfterSeconds);
+		}
+
+		if (options.appsec) {
+			const decision = await evaluateAppSec(event, ip, { ...options.appsec, log });
+			if (decision.response) {
+				if (decision.action === 'block') {
+					securityLog(log, event, ip, decision.response.status, 'appsec');
+				}
+				writeAccess(decision.response.status);
+				return decision.response;
+			}
 		}
 
 		const response = await resolve(event);

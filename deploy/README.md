@@ -82,11 +82,17 @@ docker compose exec api php artisan authors:prepare --embed
 The local Model2Vec service has no API quota, so the first backfill is quick.
 New authors are embedded when the import encounters them.
 
-Install the acquisition file and the custom 429 scenario into the config volume:
+Install the acquisition files (nginx logs, dev-file, AppSec), the AppSec overlay config and the
+custom 429 scenario into the config volume:
 
 ```bash
 ./scripts/install-crowdsec-config.sh
 ```
+
+The CrowdSec service also installs `crowdsecurity/appsec-virtual-patching`,
+`crowdsecurity/appsec-generic-rules` and `crowdsecurity/appsec-bot-challenge` from `COLLECTIONS` and
+exposes AppSec on port `7422` (published on `127.0.0.1:7422`; the `api` and `app` containers reach it
+at `http://crowdsec:7422`).
 
 The app bouncer key is created from `BOUNCER_KEY_app` on first boot. Confirm:
 

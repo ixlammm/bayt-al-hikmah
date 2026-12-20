@@ -68,7 +68,14 @@ CrowdSec (`bun run dev:crowdsec`, `compose.crowdsec.dev.yml`): its LAPI listens 
 nginx-combined access lines to `SECURITY_ACCESS_LOG=.dev-logs/access.log` so the same CrowdSec
 parsers and the `kitabok/rate-limit-abuse` scenario run without nginx. Production uses the nginx log
 path and the deploy compose stack instead; both write alerts/decisions shown in the Laravel
-CrowdSec monitoring dashboard (`/admin/advanced/crowdsec`). Browsing and read APIs stay
+CrowdSec monitoring dashboard (`/admin/advanced/crowdsec`). CrowdSec's AppSec component (WAF +
+bot detection) is also wired in: the hook forwards every request to `CROWDSEC_APPSEC_URL` with the
+bouncer key and relays `challenge` envelopes. Public pages get CrowdSec's proof-of-work +
+fpscanner device-fingerprint challenge (`__crowdsec_challenge` cookie, CSP headers and
+`/crowdsec-internal/challenge/*` endpoints relayed by the hook), while `/api/*`, static assets,
+verified crawlers and `/admin*` + `/up` (via the `kitabok-appsec-overlay` config) skip the challenge
+but still pass through the WAF rules. Automation/headless browsers are rejected and produce
+`bot-detection` alerts; repeated challenge abuse is banned. Browsing and read APIs stay
 open to every IP; ipguard is enforced on `/register` and `POST /api/store` (seller registration) and
 will cover future buying/checkout routes via `isSensitiveRequest` in
 `src/lib/server/security/ipguard.ts`. ipguard allows private/same-network clients and Algerian IPs

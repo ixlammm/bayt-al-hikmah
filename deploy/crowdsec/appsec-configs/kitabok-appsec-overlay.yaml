@@ -1,0 +1,12 @@
+name: kitabok/appsec-overlay
+# Overlay on top of crowdsecurity/appsec-default + appsec-bot-*.
+# Admin pages and health checks are not public scraping surfaces: WAF rules and
+# auth still apply, but they skip the browser proof-of-work challenge so admin
+# tooling and uptime probes keep working.
+inband:
+  pre_eval:
+    - filter: >-
+        req.URL.Path == '/admin' || req.URL.Path startsWith '/admin/' ||
+        req.URL.Path == '/up'
+      apply:
+        - ExemptFromChallenge("admin-or-health")

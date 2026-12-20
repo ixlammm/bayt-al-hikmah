@@ -32,6 +32,7 @@ x-api-environment: &api-environment
   IPGUARD_ENABLED: 'true'
   IPGUARD_FAIL_OPEN: 'true'
   CROWDSEC_LAPI_URL: http://crowdsec:8080
+  CROWDSEC_APPSEC_URL: http://crowdsec:7422
   CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
   CROWDSEC_MONITOR_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
   CROWDSEC_MONITOR_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:?set CROWDSEC_MONITOR_PASSWORD in deploy/.env}
@@ -149,6 +150,7 @@ services:
       TRUST_PROXY: 'true'
       SECURITY_ENABLED: 'true'
       CROWDSEC_LAPI_URL: http://crowdsec:8080
+      CROWDSEC_APPSEC_URL: http://crowdsec:7422
       CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
       IPGUARD_URL: http://ipguard:8100
       IPGUARD_ENABLED: 'true'
@@ -173,7 +175,7 @@ services:
     image: crowdsecurity/crowdsec:v1.8.1
     restart: unless-stopped
     environment:
-      COLLECTIONS: 'crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/whitelist-good-actors'
+      COLLECTIONS: 'crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/whitelist-good-actors crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/appsec-bot-challenge'
       # Must match the group that owns /var/log/nginx/*.log on the host.
       GID: ${CROWDSEC_GID:-4}
       TZ: ${TZ:-UTC}
@@ -189,6 +191,7 @@ services:
     ports:
       # Host nginx bouncer and cscli connect here; never expose publicly.
       - '127.0.0.1:8080:8080'
+      - '127.0.0.1:7422:7422'
     networks: [internal]
 
 networks:

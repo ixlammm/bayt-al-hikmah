@@ -29,6 +29,16 @@ export const variables = defineEnvVars({
 		description: 'Bouncer API key for the app-level CrowdSec bouncer (empty disables it).',
 		schema: (value) => value ?? ''
 	},
+	CROWDSEC_APPSEC_URL: {
+		description:
+			'Base URL of the CrowdSec AppSec component (WAF + bot challenge). Empty disables AppSec.',
+		schema: (value) => (value ? value.replace(/\/$/, '') : '')
+	},
+	CROWDSEC_APPSEC_FAIL_OPEN: {
+		description:
+			'Allow requests through when CrowdSec AppSec is unreachable. Set false to fail closed.',
+		schema: (value) => boolean(value, true)
+	},
 	SECURITY_ACCESS_LOG: {
 		description:
 			'Optional file path where the hook appends nginx-combined access lines for CrowdSec (dev).',

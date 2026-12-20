@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 
 docker compose cp crowdsec/acquis.d/nginx.yaml crowdsec:/etc/crowdsec/acquis.d/nginx.yaml
 docker compose cp crowdsec/scenarios/kitabok-rate-limit-abuse.yaml crowdsec:/etc/crowdsec/scenarios/kitabok-rate-limit-abuse.yaml
+docker compose cp crowdsec/acquis.d/appsec.yaml crowdsec:/etc/crowdsec/acquis.d/appsec.yaml
+docker compose cp crowdsec/appsec-configs/kitabok-appsec-overlay.yaml crowdsec:/etc/crowdsec/appsec-configs/kitabok-appsec-overlay.yaml
 docker compose restart crowdsec
 
 echo "CrowdSec config installed. Check with:"
