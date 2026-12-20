@@ -1,6 +1,9 @@
 import {
 	CROWDSEC_BOUNCER_KEY,
 	CROWDSEC_LAPI_URL,
+	IPGUARD_ENABLED,
+	IPGUARD_FAIL_OPEN,
+	IPGUARD_URL,
 	SECURITY_ENABLED,
 	TRUST_PROXY
 } from '$app/env/private';
@@ -11,9 +14,15 @@ const crowdsec =
 		? { lapiUrl: CROWDSEC_LAPI_URL, apiKey: CROWDSEC_BOUNCER_KEY }
 		: undefined;
 
-/** Per-IP rate limits plus CrowdSec decisions, applied before any route runs. */
+const ipguard =
+	IPGUARD_ENABLED && IPGUARD_URL
+		? { url: IPGUARD_URL, failOpen: IPGUARD_FAIL_OPEN }
+		: undefined;
+
+/** Per-IP rate limits, CrowdSec decisions and the ipguard check, applied before any route runs. */
 export const handle = createSecurityHandle({
 	enabled: SECURITY_ENABLED,
 	trustProxy: TRUST_PROXY,
-	crowdsec
+	crowdsec,
+	ipguard
 });

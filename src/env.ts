@@ -29,6 +29,19 @@ export const variables = defineEnvVars({
 		description: 'Bouncer API key for the app-level CrowdSec bouncer (empty disables it).',
 		schema: (value) => value ?? ''
 	},
+	IPGUARD_URL: {
+		description: 'Base URL of the ipguard IP check service (empty disables the guard).',
+		schema: (value) => (value ? value.replace(/\/$/, '') : 'http://127.0.0.1:8100')
+	},
+	IPGUARD_ENABLED: {
+		description: 'Check every request against ipguard (same network / Algeria allow list).',
+		schema: (value) => boolean(value, true)
+	},
+	IPGUARD_FAIL_OPEN: {
+		description:
+			'Allow requests when ipguard is unreachable. Set false to fail closed during an outage.',
+		schema: (value) => boolean(value, true)
+	},
 	FIREBASE_APP_CHECK_SITE_KEY: {
 		description:
 			'reCAPTCHA v3 site key for Firebase App Check. Empty leaves App Check off (public).',

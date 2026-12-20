@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { CrowdSecBouncer } from './crowdsec';
+import { evaluateIpGuard, isIpGuardExempt, type IpGuardConfig } from './ipguard';
 import { ipKey, isIp } from './ip';
 import { TokenBucketLimiter, type LimitRule } from './rate-limit';
 
@@ -15,6 +16,8 @@ export interface SecurityOptions {
 	 */
 	trustProxy: boolean;
 	crowdsec?: { lapiUrl: string; apiKey: string };
+	/** IP reputation / country guard. Omit to disable the check. */
+	ipguard?: IpGuardConfig;
 	limits?: Partial<Record<LimitName, LimitRule>>;
 	log?: (line: string) => void;
 }
@@ -142,6 +145,17 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 		if (shared.bouncer?.isBlocked(ip)) {
 			securityLog(log, event, ip, 403, 'crowdsec');
 			return deny('Forbidden.', 403, api);
+		}
+
+		if (options.ipguard && !isIpGuardExempt(event.url.pathname)) {
+			const decision = await evaluateIpGuard(event, { ...options.ipguard, log });
+			if (!decision.allowed) {
+				const detail = decision.verdict
+					? `ip=${decision.verdict.ip ?? ip} reasons=${decision.verdict.reasons?.join(',') || '-'}`
+					: `error=${decision.error ?? 'unavailable'}`;
+				securityLog(log, event, ip, 403, 'ipguard', detail);
+				return deny('Forbidden.', 403, api);
+			}
 		}
 
 		for (const name of classifyRequest(event.url.pathname, event.request.method)) {

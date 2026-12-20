@@ -5,8 +5,12 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
 	server: {
-		// Allow access through this machine's Tailscale name (`bun run dev:tailscale`).
-		allowedHosts: ['harpoon', '.ts.net']
+		// Keep the dev server on 5173 when it restarts: `tailscale serve` holds the
+		// wildcard address on the same port, which otherwise makes Vite fall back.
+		strictPort: true,
+		// Allow access through this machine's Tailscale name (`bun run dev:tailscale`)
+		// and the Cloudflare dev route (kitabok.cronnest.com).
+		allowedHosts: ['harpoon', '.ts.net', 'kitabok.cronnest.com']
 	},
 	plugins: [
 		tailwindcss(),

@@ -28,6 +28,9 @@ x-api-environment: &api-environment
   MODEL2VEC_URL: http://embeddings:8091
   MODEL2VEC_TOKEN: ${MODEL2VEC_TOKEN:?set MODEL2VEC_TOKEN in deploy/.env}
   MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}
+  IPGUARD_URL: http://ipguard:8100
+  IPGUARD_ENABLED: 'true'
+  IPGUARD_FAIL_OPEN: 'true'
 
 services:
   db:
@@ -95,6 +98,37 @@ services:
       MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}
     networks: [internal]
 
+  ipguard:
+    build:
+      context: ../../ipguard
+    restart: unless-stopped
+    environment:
+      IPGUARD_DB: /data/ipguard.sqlite
+      IPGUARD_DATA_DIR: /data
+      IPGUARD_HOST: 0.0.0.0
+      IPGUARD_PORT: '8100'
+      IPGUARD_ALLOWED_COUNTRIES: DZ
+      IPLOCATE_API_KEY: ${IPLOCATE_API_KEY:?set IPLOCATE_API_KEY in deploy/.env}
+      FLASHPROXY_LITE_PROXIES: ${FLASHPROXY_LITE_PROXIES}
+    volumes:
+      - ipguard-data:/data
+    networks: [internal]
+
+  ipguard-tor:
+    build:
+      context: ../../ipguard
+    restart: unless-stopped
+    command: ['bun', 'run', 'src/cli.ts', 'harvest:tor']
+    environment:
+      IPGUARD_DB: /data/ipguard.sqlite
+      IPGUARD_DATA_DIR: /data
+      TOR_EXIT_COUNTRY: dz
+    volumes:
+      - ipguard-data:/data
+    depends_on:
+      - ipguard
+    networks: [internal]
+
   app:
     build:
       context: ..
@@ -111,6 +145,9 @@ services:
       SECURITY_ENABLED: 'true'
       CROWDSEC_LAPI_URL: http://crowdsec:8080
       CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
+      IPGUARD_URL: http://ipguard:8100
+      IPGUARD_ENABLED: 'true'
+      IPGUARD_FAIL_OPEN: 'true'
       FIREBASE_API_KEY: ${FIREBASE_API_KEY}
       FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
@@ -122,6 +159,7 @@ services:
     depends_on:
       - api
       - crowdsec
+      - ipguard
     ports:
       - '127.0.0.1:3000:3000'
     networks: [internal]
@@ -154,3 +192,4 @@ volumes:
   api-storage:
   crowdsec-data:
   crowdsec-config:
+  ipguard-data:

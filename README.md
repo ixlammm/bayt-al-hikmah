@@ -60,14 +60,21 @@ mobile menu and account page read from it. Firebase is imported lazily, after th
 
 ## Abuse protection
 
-`src/hooks.server.ts` runs two checks before any route: a token-bucket rate limit per client IP and,
-when `CROWDSEC_LAPI_URL` and `CROWDSEC_BOUNCER_KEY` are set, the ban list from a CrowdSec local API.
-The limits are 600 requests/minute overall, 180 for pages, 60 for `/login` and `/register` (page
-loads), 120 for API reads and 30 for API writes, with assets under `/_app/` and `/fonts/` excluded.
-Rejections answer `429` with `Retry-After`; banned clients answer `403`. Each rejection is logged as
-a `kitabok-security ip=... status=... reason=...` line for log shippers.
+`src/hooks.server.ts` runs three checks before any route: the CrowdSec ban list when
+`CROWDSEC_LAPI_URL` and `CROWDSEC_BOUNCER_KEY` are set, the ipguard IP reputation/country guard
+(`IPGUARD_URL`, default `http://127.0.0.1:8100`, see `ipguard/`), and a token-bucket rate limit per
+client IP. ipguard allows private/same-network clients and Algerian IPs (via Cloudflare's
+`CF-Connecting-IP`/`CF-IPCountry`) that are not in the harvested proxy/Tor bad-IP lists; blocked
+requests answer `403` and `GET /api/ip-check` returns the verdict. The limits are 600 requests/minute
+overall, 180 for pages, 60 for `/login` and `/register` (page loads), 120 for API reads and 30 for
+API writes, with assets under `/_app/` and `/fonts/` excluded. Rate-limit rejections answer `429` with
+`Retry-After`. Each rejection is logged as a `kitabok-security ip=... status=... reason=...` line for
+log shippers.
 
 - `SECURITY_ENABLED=false` turns the hooks off for a local run.
+- `IPGUARD_ENABLED=false` or an empty `IPGUARD_URL` turns off the IP guard. `IPGUARD_FAIL_OPEN`
+  (default `true`) lets traffic through when the ipguard service is unreachable; set it to `false`
+  to fail closed.
 - `TRUST_PROXY=true` makes the hooks read `X-Real-IP`, `CF-Connecting-IP` and `X-Forwarded-For`.
   Only enable it behind your own nginx/Cloudflare; otherwise the headers are spoofable.
 - `CROWDSEC_LAPI_URL` / `CROWDSEC_BOUNCER_KEY` enable the app-level bouncer. Without them the rate
