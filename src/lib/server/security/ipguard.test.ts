@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { RequestEvent } from '@sveltejs/kit';
 import { createSecurityHandle } from './index';
-import { evaluateIpGuard, queryIpGuard } from './ipguard';
+import { evaluateIpGuard, isSensitiveRequest, queryIpGuard } from './ipguard';
 
 function event(path: string, headers: Record<string, string> = {}, ip = '127.0.0.1'): RequestEvent {
 	const url = new URL(path, 'http://kitabok.test');
@@ -61,8 +61,25 @@ describe('queryIpGuard', () => {
 	});
 });
 
+describe('isSensitiveRequest', () => {
+	test('marks registration and seller registration as sensitive', () => {
+		expect(isSensitiveRequest('/register', 'GET')).toBe(true);
+		expect(isSensitiveRequest('/register/', 'GET')).toBe(true);
+		expect(isSensitiveRequest('/api/store', 'POST')).toBe(true);
+		expect(isSensitiveRequest('/api/store/', 'PUT')).toBe(true);
+	});
+
+	test('keeps browsing, reads and other seller routes open for now', () => {
+		expect(isSensitiveRequest('/', 'GET')).toBe(false);
+		expect(isSensitiveRequest('/login', 'GET')).toBe(false);
+		expect(isSensitiveRequest('/api/store', 'GET')).toBe(false);
+		expect(isSensitiveRequest('/api/store/books', 'POST')).toBe(false);
+		expect(isSensitiveRequest('/api/site', 'GET')).toBe(false);
+	});
+});
+
 describe('ipguard in the security handle', () => {
-	test('returns 403 with an ipguard log line when denied', async () => {
+	test('returns 403 with an ipguard log line when a sensitive action is denied', async () => {
 		const lines: string[] = [];
 		const handle = createSecurityHandle({
 			enabled: true,
@@ -83,13 +100,72 @@ describe('ipguard in the security handle', () => {
 			log: (line) => lines.push(line)
 		});
 
-		const response = await handle({
-			event: event('/some-page', { 'cf-connecting-ip': '8.8.8.8', 'cf-ipcountry': 'US' }),
+		const register = await handle({
+			event: event('/register', { 'cf-connecting-ip': '8.8.8.8', 'cf-ipcountry': 'US' }),
 			resolve: async () => new Response('ok')
 		});
+		expect(register.status).toBe(403);
 
-		expect(response.status).toBe(403);
-		expect(lines.some((line) => line.includes('reason=ipguard'))).toBe(true);
+		const store = await handle({
+			event: event('/api/store', { 'cf-connecting-ip': '8.8.8.8', 'cf-ipcountry': 'US' }),
+			resolve: async () => new Response('ok')
+		});
+		expect(store.status).toBe(200);
+
+		const storePost = new Request('http://kitabok.test/api/store', {
+			method: 'POST',
+			headers: { 'cf-connecting-ip': '8.8.8.8', 'cf-ipcountry': 'US' }
+		});
+		const postEvent = {
+			url: new URL('http://kitabok.test/api/store'),
+			request: storePost,
+			getClientAddress: () => '127.0.0.1'
+		} as unknown as RequestEvent;
+		const deniedPost = await handle({ event: postEvent, resolve: async () => new Response('ok') });
+		expect(deniedPost.status).toBe(403);
+		expect(deniedPost.headers.get('content-type')).toContain('application/json');
+		expect(lines.filter((line) => line.includes('reason=ipguard')).length).toBe(2);
+	});
+
+	test('allows reading pages and store reads even when ipguard denies, without calling ipguard', async () => {
+		let calls = 0;
+		const handle = createSecurityHandle({
+			enabled: true,
+			trustProxy: false,
+			ipguard: {
+				url: 'http://ipguard:8100',
+				fetchImpl: (async () => {
+					calls++;
+					return new Response(
+						JSON.stringify({ allowed: false, reasons: ['deny:country_not_allowed:US'] }),
+						{ headers: { 'content-type': 'application/json' } }
+					);
+				}) as unknown as typeof fetch
+			},
+			log: () => {}
+		});
+
+		for (const [path, method] of [
+			['/', 'GET'],
+			['/login', 'GET'],
+			['/api/store', 'GET'],
+			['/api/store/books', 'POST']
+		]) {
+			const request = new Request(`http://kitabok.test${path}`, {
+				method,
+				headers: { 'cf-connecting-ip': '8.8.8.8', 'cf-ipcountry': 'US' }
+			});
+			const response = await handle({
+				event: {
+					url: new URL(request.url),
+					request,
+					getClientAddress: () => '127.0.0.1'
+				} as unknown as RequestEvent,
+				resolve: async () => new Response('ok')
+			});
+			expect(response.status).toBe(200);
+		}
+		expect(calls).toBe(0);
 	});
 
 	test('lets the diagnostic route through and forwards allowed requests', async () => {
@@ -125,7 +201,7 @@ describe('ipguard in the security handle', () => {
 			log: () => {}
 		});
 		const allowed = await allowedHandle({
-			event: event('/some-page'),
+			event: event('/register'),
 			resolve: async () => new Response('ok')
 		});
 		expect(allowed.status).toBe(200);

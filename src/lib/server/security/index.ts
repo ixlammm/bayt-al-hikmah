@@ -1,7 +1,12 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { CrowdSecBouncer } from './crowdsec';
-import { evaluateIpGuard, isIpGuardExempt, type IpGuardConfig } from './ipguard';
+import {
+	evaluateIpGuard,
+	isIpGuardExempt,
+	isSensitiveRequest,
+	type IpGuardConfig
+} from './ipguard';
 import { ipKey, isIp } from './ip';
 import { TokenBucketLimiter, type LimitRule } from './rate-limit';
 
@@ -147,7 +152,11 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 			return deny('Forbidden.', 403, api);
 		}
 
-		if (options.ipguard && !isIpGuardExempt(event.url.pathname)) {
+		if (
+			options.ipguard &&
+			isSensitiveRequest(event.url.pathname, event.request.method) &&
+			!isIpGuardExempt(event.url.pathname)
+		) {
 			const decision = await evaluateIpGuard(event, { ...options.ipguard, log });
 			if (!decision.allowed) {
 				const detail = decision.verdict

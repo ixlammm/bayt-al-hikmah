@@ -60,16 +60,18 @@ mobile menu and account page read from it. Firebase is imported lazily, after th
 
 ## Abuse protection
 
-`src/hooks.server.ts` runs three checks before any route: the CrowdSec ban list when
-`CROWDSEC_LAPI_URL` and `CROWDSEC_BOUNCER_KEY` are set, the ipguard IP reputation/country guard
-(`IPGUARD_URL`, default `http://127.0.0.1:8100`, see `ipguard/`), and a token-bucket rate limit per
-client IP. ipguard allows private/same-network clients and Algerian IPs (via Cloudflare's
-`CF-Connecting-IP`/`CF-IPCountry`) that are not in the harvested proxy/Tor bad-IP lists; blocked
-requests answer `403` and `GET /api/ip-check` returns the verdict. The limits are 600 requests/minute
-overall, 180 for pages, 60 for `/login` and `/register` (page loads), 120 for API reads and 30 for
-API writes, with assets under `/_app/` and `/fonts/` excluded. Rate-limit rejections answer `429` with
-`Retry-After`. Each rejection is logged as a `kitabok-security ip=... status=... reason=...` line for
-log shippers.
+`src/hooks.server.ts` runs security checks before any route: the CrowdSec ban list when
+`CROWDSEC_LAPI_URL` and `CROWDSEC_BOUNCER_KEY` are set, the ipguard IP reputation/country guard on
+**sensitive actions only**, and a token-bucket rate limit per client IP. Browsing and read APIs stay
+open to every IP; ipguard is enforced on `/register` and `POST /api/store` (seller registration) and
+will cover future buying/checkout routes via `isSensitiveRequest` in
+`src/lib/server/security/ipguard.ts`. ipguard allows private/same-network clients and Algerian IPs
+(via Cloudflare's `CF-Connecting-IP`/`CF-IPCountry` and the ip-to-country database) that are not in
+the harvested proxy/Tor bad-IP lists; blocked sensitive requests answer `403` and `GET /api/ip-check`
+returns the verdict. The limits are 600 requests/minute overall, 180 for pages, 60 for `/login` and
+`/register` (page loads), 120 for API reads and 30 for API writes, with assets under `/_app/` and
+`/fonts/` excluded. Rate-limit rejections answer `429` with `Retry-After`. Each rejection is logged as
+a `kitabok-security ip=... status=... reason=...` line for log shippers.
 
 - `SECURITY_ENABLED=false` turns the hooks off for a local run.
 - `IPGUARD_ENABLED=false` or an empty `IPGUARD_URL` turns off the IP guard. `IPGUARD_FAIL_OPEN`
