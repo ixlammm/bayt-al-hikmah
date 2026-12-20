@@ -4,7 +4,7 @@ import type { PageServerLoad } from './$types';
 
 /** Loads the newest published books and category shelves for the home page. */
 export const load: PageServerLoad = async ({ fetch }) => {
-	const empty: HomePage = { books: [], shelves: [] };
+	const empty: HomePage = { hero: null, books: [], shelves: [] };
 
 	try {
 		const response = await fetch(`${API_URL}/api/home`, {
@@ -16,6 +16,7 @@ export const load: PageServerLoad = async ({ fetch }) => {
 		const data = (await response.json()) as Partial<HomePage>;
 		return {
 			home: {
+				hero: Array.isArray(data.hero) ? data.hero : null,
 				books: Array.isArray(data.books) ? data.books : [],
 				shelves: Array.isArray(data.shelves) ? data.shelves : []
 			}

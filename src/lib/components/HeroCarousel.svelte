@@ -2,15 +2,19 @@
 	import { onMount } from 'svelte';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
-	import { heroSlides } from '#lib/data/home';
+	import type { HeroSlide } from '#lib/data/home';
 	import { t } from '#lib/i18n';
+
+	let { slides }: { slides: HeroSlide[] } = $props();
 
 	let index = $state(0);
 	let paused = $state(false);
 
 	onMount(() => {
+		if (slides.length < 2) return;
+
 		const timer = setInterval(() => {
-			if (!paused) index = (index + 1) % heroSlides.length;
+			if (!paused) index = (index + 1) % slides.length;
 		}, 7000);
 		return () => clearInterval(timer);
 	});
@@ -54,11 +58,11 @@
 <div class="w-full lg:px-6 lg:py-2">
 	<div class="overflow-hidden lg:rounded-xl" aria-roledescription="carousel" aria-label={t('hero.carousel')}>
 		<div class="flex transition-transform duration-500 ease-out" style="transform: translate3d({index * 100}%, 0, 0);">
-			{#each heroSlides as slide, i}
+			{#each slides as slide, i}
 				{@const theme = themes[slide.theme]}
 				<div class="min-w-0 flex-[0_0_100%]" aria-hidden={i !== index}>
 					<a
-						href="#"
+						href={slide.href || '#'}
 						class="relative block h-[230px] overflow-hidden sm:h-[300px] lg:h-[358px]"
 						style="background: {theme.bg}"
 						tabindex={i === index ? 0 : -1}
@@ -106,7 +110,7 @@
 											alt={t('hero.bookCoverAlt', { title: book.title })}
 											loading={i === 0 ? 'eager' : 'lazy'}
 											class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
-											style="transform: rotate({turns[bi]}); z-index: {4 - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
+											style="transform: rotate({turns[bi % turns.length]}); z-index: {4 - (bi % turns.length)}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
 										/>
 									{/each}
 								</div>
@@ -120,7 +124,7 @@
 
 	<div class="flex items-center justify-center gap-3 pt-4 pb-4">
 		<div class="flex items-center gap-2">
-			{#each heroSlides as _, i}
+			{#each slides as _, i}
 				<button
 					type="button"
 					aria-label={t('hero.goToSlide', { index: i + 1 })}

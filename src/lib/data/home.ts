@@ -17,6 +17,7 @@ export type HeroSlide = {
 	subtitle: string;
 	note?: string;
 	cta: string;
+	href?: string;
 	books: Book[];
 };
 

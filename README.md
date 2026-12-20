@@ -180,7 +180,8 @@ adapter-node's default body limit too (`BODY_SIZE_LIMIT=50M`).
 - Rotating top banner and desktop mega-menu fed by the Laravel CMS, with local fallback content
 - Sticky header with search, bookstore/sign-in/cart actions
 - Full-screen mobile menu (Bits UI `Dialog` + `Accordion`)
-- Autoplaying hero carousel with dots and pause control
+- Autoplaying hero carousel with dots and pause control, managed from the admin **Hero cards**
+  section (text, theme, link and shelf book images, including uploaded covers)
 - Featured list cards, sponsored slots, a seller call-to-action banner, and horizontally scrollable
   book-list shelves with working scroll arrows and a "Load More" reveal
 - Mission dialog (Bits UI `Dialog`), footer with expandable link columns, newsletter, placeholder

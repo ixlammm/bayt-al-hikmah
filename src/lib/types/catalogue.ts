@@ -109,7 +109,25 @@ export type HomeShelf = {
 	books: CategoryBook[];
 };
 
+export type HeroSlideBook = {
+	title: string;
+	image: string | null;
+};
+
+export type HeroSlideData = {
+	id: number;
+	theme: 'sage' | 'festive' | 'winter';
+	eyebrow: string | null;
+	title: string;
+	subtitle: string | null;
+	note: string | null;
+	cta: string | null;
+	href: string;
+	books: HeroSlideBook[];
+};
+
 export type HomePage = {
+	hero: HeroSlideData[] | null;
 	books: CategoryBook[];
 	shelves: HomeShelf[];
 };

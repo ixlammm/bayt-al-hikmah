@@ -7,7 +7,13 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import SellerBanner from '#lib/components/SellerBanner.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
-	import { featuredLists, sponsoredTitles, listRows } from '#lib/data/home';
+	import {
+		featuredLists,
+		sponsoredTitles,
+		listRows,
+		heroSlides as fallbackHeroSlides,
+		type HeroSlide
+	} from '#lib/data/home';
 	import { t } from '#lib/i18n';
 	import type { PageData } from './$types';
 
@@ -16,6 +22,22 @@
 	let visibleCount = $state(10);
 	const visibleRows = $derived(listRows.slice(0, visibleCount));
 	const home = $derived(data.home);
+	const hero = $derived<HeroSlide[]>(
+		data.home.hero === null
+			? fallbackHeroSlides
+			: data.home.hero.map((slide) => ({
+					theme: slide.theme,
+					eyebrow: slide.eyebrow ?? '',
+					title: slide.title,
+					subtitle: slide.subtitle ?? '',
+					note: slide.note ?? undefined,
+					cta: slide.cta ?? '',
+					href: slide.href || '#',
+					books: slide.books.flatMap((book) =>
+						book.image ? [{ title: book.title, image: book.image }] : []
+					)
+				}))
+	);
 </script>
 
 <svelte:head>
@@ -24,7 +46,9 @@
 </svelte:head>
 
 <main class="w-full flex-grow">
-	<HeroCarousel />
+	{#if hero.length}
+		<HeroCarousel slides={hero} />
+	{/if}
 
 	<div
 		class="flex w-full flex-shrink-0 flex-col items-center overflow-x-clip lg:mx-auto lg:min-h-screen lg:max-w-[1314px] lg:gap-6 lg:p-6 lg:px-8 lg:pt-3"
