@@ -36,20 +36,18 @@
 		{#if href}
 			<a {href} class="absolute inset-0 z-10 rounded" aria-label={alt}></a>
 		{/if}
-		<span class="relative block">
+		<span class="relative block h-[240px] w-[160px] max-w-full">
 			<img
 				{src}
 				alt={alt}
-				width="167"
-				height="250"
+				width="160"
+				height="240"
 				loading="lazy"
 				class={cn(
-					'max-h-[250px] w-auto rounded-book transition-transform duration-200 ease-in-out',
+					'h-full w-full rounded-book object-cover transition-transform duration-200 ease-in-out',
 					hover && href && 'group-hover/cover:scale-[1.025]'
 				)}
 			/>
-			<span class="pointer-events-none absolute start-0 top-0 h-full w-[11px] rounded-book bg-gradient-to-r from-black/15 to-transparent"></span>
-			<span class="pointer-events-none absolute end-0 top-0 h-full w-[11px] rounded-book bg-gradient-to-l from-black/15 to-transparent"></span>
 		</span>
 		{#if badge}
 			<span class="absolute start-2 top-2 z-20">
@@ -67,10 +65,8 @@
 			{src}
 			alt={alt}
 			loading="lazy"
-			class="h-44 w-auto rounded-book shadow-cover lg:h-56"
+			class="h-44 w-[118px] rounded-book object-cover shadow-cover lg:h-56 lg:w-[150px]"
 		/>
-		<span class="pointer-events-none absolute start-0 top-0 h-full w-[11px] rounded-book bg-gradient-to-r from-black/15 to-transparent"></span>
-		<span class="pointer-events-none absolute end-0 top-0 h-full w-[11px] rounded-book bg-gradient-to-l from-black/15 to-transparent"></span>
 		{#if badge}
 			<span class="absolute start-1.5 top-1.5">
 				<Badge tone="sale">{badge}</Badge>
