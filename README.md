@@ -62,7 +62,13 @@ mobile menu and account page read from it. Firebase is imported lazily, after th
 
 `src/hooks.server.ts` runs security checks before any route: the CrowdSec ban list when
 `CROWDSEC_LAPI_URL` and `CROWDSEC_BOUNCER_KEY` are set, the ipguard IP reputation/country guard on
-**sensitive actions only**, and a token-bucket rate limit per client IP. Browsing and read APIs stay
+**sensitive actions only**, and a token-bucket rate limit per client IP. The local dev stack includes
+CrowdSec (`bun run dev:crowdsec`, `compose.crowdsec.dev.yml`): its LAPI listens on
+`127.0.0.1:18080`, the `app` bouncer key is `dev-crowdsec-bouncer-key`, and the security hook appends
+nginx-combined access lines to `SECURITY_ACCESS_LOG=.dev-logs/access.log` so the same CrowdSec
+parsers and the `kitabok/rate-limit-abuse` scenario run without nginx. Production uses the nginx log
+path and the deploy compose stack instead; both write alerts/decisions shown in the Laravel
+CrowdSec monitoring dashboard (`/admin/advanced/crowdsec`). Browsing and read APIs stay
 open to every IP; ipguard is enforced on `/register` and `POST /api/store` (seller registration) and
 will cover future buying/checkout routes via `isSensitiveRequest` in
 `src/lib/server/security/ipguard.ts`. ipguard allows private/same-network clients and Algerian IPs

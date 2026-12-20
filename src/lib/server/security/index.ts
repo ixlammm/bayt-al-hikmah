@@ -1,3 +1,5 @@
+import { appendFile, mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { CrowdSecBouncer } from './crowdsec';
@@ -23,6 +25,8 @@ export interface SecurityOptions {
 	crowdsec?: { lapiUrl: string; apiKey: string };
 	/** IP reputation / country guard. Omit to disable the check. */
 	ipguard?: IpGuardConfig;
+	/** Optional file for nginx-combined access lines read by a local CrowdSec engine. */
+	accessLog?: string;
 	limits?: Partial<Record<LimitName, LimitRule>>;
 	log?: (line: string) => void;
 }
@@ -130,6 +134,34 @@ function deny(message: string, status: number, api: boolean, retryAfter?: number
 	return new Response(api ? JSON.stringify({ message }) : message, { status, headers });
 }
 
+
+const preparedLogFiles = new Set<string>();
+
+function accessLogLine(event: RequestEvent, ip: string, status: number): string {
+	const now = new Date();
+	const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	const pad = (value: number) => String(value).padStart(2, '0');
+	const stamp =
+		`${pad(now.getUTCDate())}/${months[now.getUTCMonth()]}/${now.getUTCFullYear()}:` +
+		`${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} +0000`;
+	const clean = (value: string) => value.replace(/[\r\n"]/g, ' ').slice(0, 400);
+	const uri = clean(`${event.url.pathname}${event.url.search}`);
+	const method = clean(event.request.method);
+	const referer = clean(event.request.headers.get('referer') ?? '-');
+	const ua = clean(event.request.headers.get('user-agent') ?? '-');
+	return `${ip} - - [${stamp}] "${method} ${uri} HTTP/1.1" ${status} 0 "${referer}" "${ua}"\n`;
+}
+
+function appendAccessLog(file: string, line: string): void {
+	void (async () => {
+		if (!preparedLogFiles.has(file)) {
+			await mkdir(dirname(file), { recursive: true });
+			preparedLogFiles.add(file);
+		}
+		await appendFile(file, line, 'utf8');
+	})().catch(() => {});
+}
+
 /** Builds the SvelteKit `handle` hook that enforces the local decisions and limits. */
 export function createSecurityHandle(options: SecurityOptions): Handle {
 	const log = options.log ?? ((line) => console.warn(line));
@@ -146,9 +178,13 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 
 		const api = event.url.pathname === '/api' || event.url.pathname.startsWith('/api/');
 		const ip = resolveClientIp(event, options.trustProxy);
+		const writeAccess = (status: number) => {
+			if (options.accessLog) appendAccessLog(options.accessLog, accessLogLine(event, ip, status));
+		};
 
 		if (shared.bouncer?.isBlocked(ip)) {
 			securityLog(log, event, ip, 403, 'crowdsec');
+			writeAccess(403);
 			return deny('Forbidden.', 403, api);
 		}
 
@@ -163,6 +199,7 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 					? `ip=${decision.verdict.ip ?? ip} reasons=${decision.verdict.reasons?.join(',') || '-'}`
 					: `error=${decision.error ?? 'unavailable'}`;
 				securityLog(log, event, ip, 403, 'ipguard', detail);
+				writeAccess(403);
 				return deny('Forbidden.', 403, api);
 			}
 		}
@@ -172,10 +209,13 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 			if (result.allowed) continue;
 
 			securityLog(log, event, ip, 429, 'rate_limit', `limit=${name}`);
+			writeAccess(429);
 			return deny('Too many requests.', 429, api, result.retryAfterSeconds);
 		}
 
-		return resolve(event);
+		const response = await resolve(event);
+		writeAccess(response.status);
+		return response;
 	};
 }
 

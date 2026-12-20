@@ -46,6 +46,8 @@ Fill in:
 - `APP_KEY` — `docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"`
 - `POSTGRES_PASSWORD`, `ADMIN_PASSWORD`
 - `CROWDSEC_APP_BOUNCER_KEY` — `openssl rand -hex 32`
+- `CROWDSEC_MONITOR_USERNAME` / `CROWDSEC_MONITOR_PASSWORD` — machine credentials for the Laravel
+  CrowdSec dashboard (generate with `openssl rand -hex 24`)
 - `TGSCRAPER_TOKEN` — `openssl rand -hex 32`
 - `MODEL2VEC_TOKEN` — `openssl rand -hex 32`, protects the internal embedding endpoint
 - `GEMINI_API_KEY` — from Google AI Studio, used for extraction and author verification

@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { RequestEvent } from '@sveltejs/kit';
 import {
 	classifyRequest,
@@ -110,4 +113,24 @@ describe('createSecurityHandle', () => {
 		expect(blocked.status).toBe(429);
 		expect(blocked.headers.get('content-type')).toContain('application/json');
 	});
+	test('appends nginx-combined access lines when accessLog is configured', async () => {
+		const file = join(tmpdir(), `kitabok-access-${Date.now()}-${Math.random()}.log`);
+		const handle = createSecurityHandle({
+			enabled: true,
+			trustProxy: false,
+			accessLog: file,
+			log: () => {}
+		});
+
+		await handle({
+			event: event('/hello?x=1', { headers: { 'user-agent': 'test-agent' } }),
+			resolve: async () => new Response('ok', { status: 201 })
+		});
+		await Bun.sleep(20);
+
+		const text = await Bun.file(file).text();
+		expect(text).toContain('"GET /hello?x=1 HTTP/1.1" 201 0 "-" "test-agent"');
+		await unlink(file);
+	});
 });
+

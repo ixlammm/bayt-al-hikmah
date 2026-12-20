@@ -4,6 +4,7 @@ import {
 	IPGUARD_ENABLED,
 	IPGUARD_FAIL_OPEN,
 	IPGUARD_URL,
+	SECURITY_ACCESS_LOG,
 	SECURITY_ENABLED,
 	TRUST_PROXY
 } from '$app/env/private';
@@ -24,5 +25,6 @@ export const handle = createSecurityHandle({
 	enabled: SECURITY_ENABLED,
 	trustProxy: TRUST_PROXY,
 	crowdsec,
-	ipguard
+	ipguard,
+	accessLog: SECURITY_ACCESS_LOG || undefined
 });

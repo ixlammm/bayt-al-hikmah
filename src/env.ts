@@ -29,6 +29,11 @@ export const variables = defineEnvVars({
 		description: 'Bouncer API key for the app-level CrowdSec bouncer (empty disables it).',
 		schema: (value) => value ?? ''
 	},
+	SECURITY_ACCESS_LOG: {
+		description:
+			'Optional file path where the hook appends nginx-combined access lines for CrowdSec (dev).',
+		schema: (value) => value ?? ''
+	},
 	IPGUARD_URL: {
 		description: 'Base URL of the ipguard IP check service (empty disables the guard).',
 		schema: (value) => (value ? value.replace(/\/$/, '') : 'http://127.0.0.1:8100')

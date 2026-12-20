@@ -31,6 +31,10 @@ x-api-environment: &api-environment
   IPGUARD_URL: http://ipguard:8100
   IPGUARD_ENABLED: 'true'
   IPGUARD_FAIL_OPEN: 'true'
+  CROWDSEC_LAPI_URL: http://crowdsec:8080
+  CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
+  CROWDSEC_MONITOR_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
+  CROWDSEC_MONITOR_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:?set CROWDSEC_MONITOR_PASSWORD in deploy/.env}
 
 services:
   db:
@@ -173,8 +177,11 @@ services:
       # Must match the group that owns /var/log/nginx/*.log on the host.
       GID: ${CROWDSEC_GID:-4}
       TZ: ${TZ:-UTC}
-      # Creates the bouncer key used by the SvelteKit app on first start.
+      # Creates the bouncer key used by the SvelteKit app and Laravel on first start.
       BOUNCER_KEY_app: ${CROWDSEC_APP_BOUNCER_KEY}
+      # Machine account used by the Laravel dashboard to read alerts.
+      AGENT_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
+      AGENT_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:?set CROWDSEC_MONITOR_PASSWORD in deploy/.env}
     volumes:
       - crowdsec-data:/var/lib/crowdsec/data
       - crowdsec-config:/etc/crowdsec

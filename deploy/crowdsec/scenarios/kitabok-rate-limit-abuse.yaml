@@ -19,4 +19,3 @@ labels:
     - attack.T1595
   behavior: 'http:bruteforce'
   label: 'Rate limit abuse'
-remediation: true

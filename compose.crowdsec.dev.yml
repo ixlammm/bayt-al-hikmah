@@ -1,0 +1,23 @@
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.1
+    restart: unless-stopped
+    environment:
+      COLLECTIONS: 'crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/whitelist-good-actors'
+      TZ: UTC
+      BOUNCER_KEY_app: ${CROWDSEC_BOUNCER_KEY:-dev-crowdsec-bouncer-key}
+      AGENT_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
+      AGENT_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:-dev-crowdsec-monitor-password}
+    volumes:
+      - crowdsec-data:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+      - ./.dev-logs:/var/log/kitabok:ro
+      - ./deploy/crowdsec/acquis.d/kitabok-dev.yaml:/etc/crowdsec/acquis.d/kitabok-dev.yaml:ro
+      - ./deploy/crowdsec/scenarios/kitabok-rate-limit-abuse.yaml:/etc/crowdsec/scenarios/kitabok-rate-limit-abuse.yaml:ro
+    ports:
+      # The app bouncer, Laravel dashboard and cscli connect here; never expose publicly.
+      - '127.0.0.1:18080:8080'
+
+volumes:
+  crowdsec-data:
+  crowdsec-config:
