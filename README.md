@@ -151,7 +151,10 @@ bouncer decision list cached for ~30s; fails open when LAPI is unreachable).
 Sensitive actions go through `App\Http\Middleware\EnsureIpIsAllowed` (alias `ipguard`), which asks
 the ipguard service (`IPGUARD_URL`, see `../ipguard/`) using the request's Cloudflare headers
 (`CF-Connecting-IP`, `CF-IPCountry`). Only private/same-network IPs and Algerian IPs that are not in
-the harvested proxy/Tor bad-IP lists are allowed. Right now this covers the whole `/admin` area and
+blocked ASNs (Cloudflare and dedicated Algerian hosting providers HOSTARTS/AYRADE by default) or the harvested proxy/Tor bad-IP lists are allowed. In local
+dev (`APP_ENV=local` with `IPGUARD_ALLOW_BLOCKED_IN_DEV=true`) denied IPs are let through so the
+dashboard can be inspected, but the current-connection panel still shows the Denied verdict and
+reasons; production keeps blocking. Right now this covers the whole `/admin` area and
 seller registration (`POST /api/store`, guarded before Firebase auth); public reads
 (`GET /api/site`, categories) and the other seller routes stay open. Future buying/checkout routes
 should add the `ipguard` middleware. `GET /api/ip-check` returns the current request's verdict

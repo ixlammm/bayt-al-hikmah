@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -141,6 +142,57 @@ class IpGuardTest extends TestCase
             ->get('/admin/login')
             ->assertOk()
             ->assertSee('Sign in');
+    }
+
+    public function test_local_dev_allows_blocked_ips_while_dashboard_still_shows_denied(): void
+    {
+        $this->app['env'] = 'local';
+        config(['ipguard.allow_blocked_in_dev' => true]);
+
+        Http::fake([
+            'http://ipguard.test/v1/stats' => Http::response([
+                'ok' => true,
+                'stats' => [
+                    'badIps' => ['active' => 0, 'total' => 0],
+                    'torSeen' => 0,
+                    'proxyUsageToday' => ['bytes' => 0],
+                    'proxyDailyLimit' => ['limitBytes' => 0],
+                ],
+            ]),
+            'http://ipguard.test/v1/check*' => Http::response($this->deniedVerdict()),
+        ]);
+
+        $admin = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
+            ->get('/admin/advanced')
+            ->assertOk()
+            ->assertSee('Current connection')
+            ->assertSee('8.8.8.8')
+            ->assertSee('Denied')
+            ->assertSee('deny:country_not_allowed:US');
+    }
+
+    public function test_local_dev_bypass_can_be_disabled_and_is_ignored_outside_local(): void
+    {
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->deniedVerdict())]);
+
+        config(['ipguard.allow_blocked_in_dev' => true]);
+        $this->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
+            ->get('/admin/login')
+            ->assertForbidden();
+
+        $this->app['env'] = 'local';
+        config(['ipguard.allow_blocked_in_dev' => false]);
+        $this->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
+            ->get('/admin/login')
+            ->assertForbidden();
+
+        config(['ipguard.allow_blocked_in_dev' => true]);
+        $this->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
+            ->get('/admin/login')
+            ->assertOk();
     }
 
     public function test_outage_fails_open_by_default(): void

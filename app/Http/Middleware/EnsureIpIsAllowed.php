@@ -41,11 +41,18 @@ class EnsureIpIsAllowed
         }
 
         $reasons = is_array($verdict['reasons'] ?? null) ? $verdict['reasons'] : [];
-        Log::info('ipguard denied request', [
+        $devBypass = app()->environment('local')
+            && (bool) config('ipguard.allow_blocked_in_dev', false);
+
+        Log::info($devBypass ? 'ipguard denied request allowed in local dev' : 'ipguard denied request', [
             'path' => $request->path(),
             'ip' => $verdict['ip'] ?? $request->ip(),
             'reasons' => $reasons,
         ]);
+
+        if ($devBypass) {
+            return $next($request);
+        }
 
         return $this->deny('Forbidden.', 403, $reasons);
     }
