@@ -77,12 +77,74 @@ class AdvancedController extends Controller
             }
         }
 
+        $connection = $this->describeConnection($request);
+        $connectionVerdict = null;
+        $connectionError = null;
+        if ($user->hasPermission('ipguard')) {
+            if ($ipguardError !== null) {
+                $connectionError = $ipguardError;
+            } else {
+                try {
+                    $connectionVerdict = $this->ipguard->check($request);
+                } catch (Throwable $exception) {
+                    $connectionError = __('admin.ipguard.unavailable', ['message' => $exception->getMessage()]);
+                }
+            }
+        }
+
         return view('admin.advanced.index', [
             'userStats' => $userStats,
             'ipguardStats' => $ipguardStats,
             'ipguardError' => $ipguardError,
             'crowdsecStats' => $crowdsecStats,
             'crowdsecError' => $crowdsecError,
+            'connection' => $connection,
+            'connectionVerdict' => $connectionVerdict,
+            'connectionError' => $connectionError,
         ]);
+    }
+
+    /**
+     * Describes the IP and proxy headers of the current admin request, using the
+     * same precedence as the security middleware (Cloudflare first).
+     *
+     * @return array{ip: string, source: ?string, cfConnectingIp: ?string, cfCountry: ?string, remoteIp: ?string}
+     */
+    private function describeConnection(Request $request): array
+    {
+        $remoteIp = $request->ip();
+        $ip = is_string($remoteIp) && $remoteIp !== '' ? $remoteIp : '0.0.0.0';
+        $source = null;
+
+        foreach (['CF-Connecting-IP', 'X-Client-IP', 'X-Real-IP'] as $header) {
+            $value = $request->header($header);
+            if (is_string($value) && filter_var(trim($value), FILTER_VALIDATE_IP) !== false) {
+                $ip = trim($value);
+                $source = $header;
+                break;
+            }
+        }
+
+        if ($source === null) {
+            $forwarded = $request->header('X-Forwarded-For');
+            if (is_string($forwarded)) {
+                $first = trim(explode(',', $forwarded)[0]);
+                if (filter_var($first, FILTER_VALIDATE_IP) !== false) {
+                    $ip = $first;
+                    $source = 'X-Forwarded-For';
+                }
+            }
+        }
+
+        $cfConnecting = trim((string) $request->header('CF-Connecting-IP', ''));
+        $cfCountry = strtoupper(trim((string) $request->header('CF-IPCountry', '')));
+
+        return [
+            'ip' => $ip,
+            'source' => $source,
+            'cfConnectingIp' => $cfConnecting !== '' ? $cfConnecting : null,
+            'cfCountry' => $cfCountry !== '' ? $cfCountry : null,
+            'remoteIp' => is_string($remoteIp) && $remoteIp !== '' ? $remoteIp : null,
+        ];
     }
 }

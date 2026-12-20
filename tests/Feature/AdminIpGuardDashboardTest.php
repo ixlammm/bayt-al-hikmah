@@ -130,6 +130,19 @@ class AdminIpGuardDashboardTest extends TestCase
         Http::fake([
             'http://ipguard.test/v1/stats' => Http::response($this->statsPayload()),
             'http://ipguard.test/v1/ips*' => Http::response($this->listPayload()),
+            'http://ipguard.test/v1/check*' => Http::response([
+                'allowed' => true,
+                'ip' => '203.0.113.50',
+                'reasons' => ['allow:country:DZ'],
+                'country' => ['cf' => 'DZ', 'db' => 'DZ', 'dbName' => 'Algeria', 'allowed' => true, 'blockedCountries' => []],
+                'asn' => null,
+                'bad' => [],
+                'torSeen' => false,
+                'sameNetwork' => false,
+                'privateNetwork' => false,
+                'network' => ['private' => false, 'trustedCidr' => null, 'trustedAsn' => null],
+                'checkedAt' => time() * 1000,
+            ]),
         ]);
 
         $ipMember = User::factory()->member(['ipguard'])->create();
@@ -152,6 +165,90 @@ class AdminIpGuardDashboardTest extends TestCase
             ->assertSee('Users & permissions')
             ->assertSee('Open IP reputation')
             ->assertSee('Active bad IPs');
+    }
+
+    public function test_advanced_dashboard_shows_current_connection_data_and_ipguard_verdict(): void
+    {
+        $now = time();
+        Http::fake([
+            'http://ipguard.test/v1/stats' => Http::response($this->statsPayload()),
+            'http://ipguard.test/v1/check*' => Http::response([
+                'allowed' => false,
+                'ip' => '105.100.94.11',
+                'reasons' => ['deny:bad_ip:flashproxy-lite', 'deny:country:country_mismatch:DZ/US'],
+                'country' => [
+                    'cf' => 'DZ',
+                    'db' => 'US',
+                    'dbName' => 'United States',
+                    'allowed' => false,
+                    'blockedCountries' => ['US'],
+                ],
+                'asn' => [
+                    'asn' => 36947,
+                    'name' => 'ALGTEL-AS',
+                    'org' => 'Telecom Algeria',
+                    'domain' => 'djaweb.dz',
+                    'countryCode' => 'DZ',
+                ],
+                'bad' => ['flashproxy-lite'],
+                'torSeen' => false,
+                'sameNetwork' => false,
+                'privateNetwork' => false,
+                'network' => ['private' => false, 'trustedCidr' => null, 'trustedAsn' => null],
+                'checkedAt' => $now * 1000,
+            ]),
+        ]);
+
+        $admin = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->withHeaders([
+                'CF-Connecting-IP' => '105.100.94.11',
+                'CF-IPCountry' => 'DZ',
+            ])
+            ->get('/admin/advanced')
+            ->assertOk()
+            ->assertSee('Current connection')
+            ->assertSee('105.100.94.11')
+            ->assertSee('via CF-Connecting-IP')
+            ->assertSee('CF-IPCountry')
+            ->assertSee('DZ')
+            ->assertSee('United States')
+            ->assertSee('Denied')
+            ->assertSee('Telecom Algeria')
+            ->assertSee('AS36947')
+            ->assertSee('FlashProxy Lite')
+            ->assertSee('deny:bad_ip:flashproxy-lite')
+            ->assertSee(route('admin.ipguard.show', ['ip' => '105.100.94.11', 'country' => 'DZ']), false);
+
+        Http::assertSent(function (ClientRequest $request) {
+            return str_contains($request->url(), 'http://ipguard.test/v1/check')
+                && $request->hasHeader('CF-Connecting-IP', '105.100.94.11')
+                && $request->hasHeader('CF-IPCountry', 'DZ');
+        });
+    }
+
+    public function test_advanced_dashboard_shows_connection_headers_without_calling_ipguard_for_other_members(): void
+    {
+        Http::fake([
+            'http://ipguard.test/v1/check*' => Http::response(['allowed' => false], 500),
+        ]);
+
+        $member = User::factory()->member(['users'])->create();
+
+        $this->actingAs($member)
+            ->withHeaders([
+                'CF-Connecting-IP' => '203.0.113.9',
+                'CF-IPCountry' => 'DZ',
+            ])
+            ->get('/admin/advanced')
+            ->assertOk()
+            ->assertSee('Current connection')
+            ->assertSee('203.0.113.9')
+            ->assertSee('DZ')
+            ->assertDontSee('Inspect IP');
+
+        Http::assertNotSent(fn (ClientRequest $request) => str_contains($request->url(), '/v1/check'));
     }
 
     public function test_ip_dashboard_lists_ips_with_stats_filters_and_lookup(): void
