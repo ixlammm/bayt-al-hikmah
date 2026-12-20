@@ -16,10 +16,15 @@ Route::get('categories/{slug}', CategoryController::class)->name('api.categories
 // Diagnostic: the current request's ipguard verdict (uses the Cloudflare headers).
 Route::get('ip-check', IpCheckController::class)->name('api.ip-check');
 
+// Seller registration (creating or completing a store) is a sensitive action:
+// the ipguard check runs before the Firebase auth check.
+Route::post('store', [StoreController::class, 'store'])
+    ->middleware(['ipguard', 'firebase'])
+    ->name('api.store.store');
+
 // The signed-in seller's store, authenticated with a Firebase ID token.
 Route::middleware('firebase')->group(function () {
     Route::get('store', [StoreController::class, 'show'])->name('api.store.show');
-    Route::post('store', [StoreController::class, 'store'])->name('api.store.store');
 
     Route::get('store/books', [StoreBookController::class, 'index'])->name('api.store.books.index');
     Route::get('store/books/meta', [StoreBookController::class, 'meta'])->name('api.store.books.meta');

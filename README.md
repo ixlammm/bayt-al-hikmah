@@ -125,14 +125,17 @@ Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a`
 
 ## API
 
-Every route goes through `App\Http\Middleware\EnsureIpIsAllowed`, which asks the ipguard service
-(`IPGUARD_URL`, see `../ipguard/`) using the request's Cloudflare headers (`CF-Connecting-IP`,
-`CF-IPCountry`). Only private/same-network IPs and Algerian IPs that are not in the harvested
-proxy/Tor bad-IP lists are allowed. `GET /api/ip-check` is exempt and returns the current request's
-verdict (`?ip=` / `?country=` override for diagnostics). If ipguard is unreachable the request is
-allowed unless `IPGUARD_FAIL_OPEN=false`; set `IPGUARD_ENABLED=false` or leave `IPGUARD_URL` empty to
-disable the guard. Origins allowed to call the API come from `FRONTEND_URLS`
-(comma-separated, see `config/cors.php`).
+Sensitive actions go through `App\Http\Middleware\EnsureIpIsAllowed` (alias `ipguard`), which asks
+the ipguard service (`IPGUARD_URL`, see `../ipguard/`) using the request's Cloudflare headers
+(`CF-Connecting-IP`, `CF-IPCountry`). Only private/same-network IPs and Algerian IPs that are not in
+the harvested proxy/Tor bad-IP lists are allowed. Right now this covers the whole `/admin` area and
+seller registration (`POST /api/store`, guarded before Firebase auth); public reads
+(`GET /api/site`, categories) and the other seller routes stay open. Future buying/checkout routes
+should add the `ipguard` middleware. `GET /api/ip-check` returns the current request's verdict
+(`?ip=` / `?country=` override for diagnostics). If ipguard is unreachable the request is allowed
+unless `IPGUARD_FAIL_OPEN=false`; set `IPGUARD_ENABLED=false` or leave `IPGUARD_URL` empty to disable
+the guard. Origins allowed to call the API come from `FRONTEND_URLS` (comma-separated, see
+`config/cors.php`).
 
 `GET /api/site`
 

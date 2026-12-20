@@ -22,15 +22,33 @@ class IpGuardTest extends TestCase
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function deniedVerdict(): array
+    {
+        return [
+            'allowed' => false,
+            'ip' => '8.8.8.8',
+            'reasons' => ['deny:country_not_allowed:US'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function allowedVerdict(): array
+    {
+        return [
+            'allowed' => true,
+            'ip' => '105.100.94.11',
+            'reasons' => ['allow:country:DZ'],
+        ];
+    }
+
     public function test_ip_check_endpoint_returns_the_verdict_and_forwards_cloudflare_headers(): void
     {
-        Http::fake([
-            'http://ipguard.test/v1/check*' => Http::response([
-                'allowed' => true,
-                'ip' => '105.100.94.11',
-                'reasons' => ['allow:country:DZ'],
-            ]),
-        ]);
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->allowedVerdict())]);
 
         $response = $this->withHeaders([
             'CF-Connecting-IP' => '105.100.94.11',
@@ -51,9 +69,7 @@ class IpGuardTest extends TestCase
 
     public function test_ip_check_endpoint_passes_diagnostic_overrides(): void
     {
-        Http::fake([
-            'http://ipguard.test/v1/check*' => Http::response(['allowed' => false, 'reasons' => ['deny:country_not_allowed:US']]),
-        ]);
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->deniedVerdict())]);
 
         $this->getJson('/api/ip-check?ip=8.8.8.8&country=US')->assertOk()->assertJsonPath('allowed', false);
 
@@ -63,13 +79,7 @@ class IpGuardTest extends TestCase
 
     public function test_the_diagnostic_endpoint_is_exempt_from_blocking(): void
     {
-        Http::fake([
-            'http://ipguard.test/v1/check*' => Http::response([
-                'allowed' => false,
-                'ip' => '8.8.8.8',
-                'reasons' => ['deny:country_not_allowed:US'],
-            ]),
-        ]);
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->deniedVerdict())]);
 
         $this->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
             ->getJson('/api/ip-check')
@@ -77,43 +87,70 @@ class IpGuardTest extends TestCase
             ->assertJsonPath('allowed', false);
     }
 
-    public function test_middleware_blocks_denied_requests(): void
+    public function test_public_reads_remain_open_to_blocked_ips_without_calling_ipguard(): void
     {
-        Http::fake([
-            'http://ipguard.test/v1/check*' => Http::response([
-                'allowed' => false,
-                'ip' => '8.8.8.8',
-                'reasons' => ['deny:country_not_allowed:US'],
-            ]),
-        ]);
+        Http::fake(['http://ipguard.test/*' => Http::response($this->deniedVerdict())]);
 
         $this->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
             ->getJson('/api/site')
+            ->assertOk();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_seller_registration_is_blocked_for_denied_ips_before_auth(): void
+    {
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->deniedVerdict())]);
+
+        $this->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
+            ->postJson('/api/store', ['name' => 'Store'])
             ->assertForbidden()
             ->assertJsonPath('message', 'Forbidden.')
             ->assertJsonPath('allowed', false)
             ->assertJsonPath('reasons.0', 'deny:country_not_allowed:US');
     }
 
-    public function test_middleware_allows_good_requests(): void
+    public function test_seller_registration_passes_ipguard_for_allowed_ips_then_hits_firebase_auth(): void
     {
-        Http::fake([
-            'http://ipguard.test/v1/check*' => Http::response([
-                'allowed' => true,
-                'reasons' => ['allow:country:DZ'],
-            ]),
-        ]);
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->allowedVerdict())]);
 
         $this->withHeaders(['CF-Connecting-IP' => '105.100.94.11', 'CF-IPCountry' => 'DZ'])
-            ->getJson('/api/site')
-            ->assertOk();
+            ->postJson('/api/store', ['name' => 'Store'])
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Unauthenticated.');
+
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), '/v1/check')
+            && $request->hasHeader('CF-IPCountry', 'DZ'));
+    }
+
+    public function test_admin_pages_are_blocked_for_denied_ips(): void
+    {
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->deniedVerdict())]);
+
+        $this->withHeaders(['CF-Connecting-IP' => '8.8.8.8', 'CF-IPCountry' => 'US'])
+            ->get('/admin/login')
+            ->assertForbidden()
+            ->assertSee('Forbidden.');
+    }
+
+    public function test_admin_pages_are_allowed_for_good_ips(): void
+    {
+        Http::fake(['http://ipguard.test/v1/check*' => Http::response($this->allowedVerdict())]);
+
+        $this->withHeaders(['CF-Connecting-IP' => '105.100.94.11', 'CF-IPCountry' => 'DZ'])
+            ->get('/admin/login')
+            ->assertOk()
+            ->assertSee('Sign in');
     }
 
     public function test_outage_fails_open_by_default(): void
     {
         Http::fake(['http://ipguard.test/*' => Http::response('down', 500)]);
 
-        $this->getJson('/api/site')->assertOk();
+        // Registration passes through the failed guard and reaches Firebase auth.
+        $this->postJson('/api/store', ['name' => 'Store'])->assertUnauthorized();
+        // Admin login renders normally.
+        $this->get('/admin/login')->assertOk();
     }
 
     public function test_outage_can_fail_closed(): void
@@ -121,9 +158,11 @@ class IpGuardTest extends TestCase
         config(['ipguard.fail_open' => false]);
         Http::fake(['http://ipguard.test/*' => Http::response('down', 500)]);
 
-        $this->getJson('/api/site')
+        $this->postJson('/api/store', ['name' => 'Store'])
             ->assertStatus(503)
             ->assertJsonPath('allowed', false);
+
+        $this->get('/admin/login')->assertStatus(503);
     }
 
     public function test_disabled_guard_skips_ipguard(): void
@@ -131,7 +170,8 @@ class IpGuardTest extends TestCase
         config(['ipguard.enabled' => false]);
         Http::fake();
 
-        $this->getJson('/api/site')->assertOk();
+        $this->postJson('/api/store', ['name' => 'Store'])->assertUnauthorized();
+        $this->get('/admin/login')->assertOk();
         Http::assertNothingSent();
     }
 }

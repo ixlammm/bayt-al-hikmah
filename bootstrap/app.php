@@ -19,10 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'firebase' => VerifyFirebaseToken::class,
+            'ipguard' => EnsureIpIsAllowed::class,
             'permission' => EnsurePermission::class,
             'admin.active' => EnsureAccountIsActive::class,
         ]);
-        $middleware->append(EnsureIpIsAllowed::class);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
