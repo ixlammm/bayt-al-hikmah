@@ -133,7 +133,9 @@ headers (real IP, URI, host, verb, user agent, HTTP version, cookie/body), relay
 responses (status, headers, cookies) and internal `/crowdsec-internal/challenge/*` paths, and blocks
 `ban`/invalid envelopes. The AppSec bot-detection collection provides the proof-of-work +
 device-fingerprint challenge; API paths are excluded from the challenge by CrowdSec's default
-config, while the overlay in `app/deploy/crowdsec/appsec-configs/` also exempts `/admin*` and `/up`.
+config, while the overlay in `app/deploy/crowdsec/appsec-configs/` exempts `/admin*`, `/up` and
+normal page requests without a challenge cookie (the SvelteKit frontend solves the challenge in a
+hidden iframe so browsing is never blocked).
 The monitoring page displays each alert's `score_reasons` (e.g. `cdp=100,headless_screen_resolution=50`).
 
 Administrators always have all advanced permissions.
