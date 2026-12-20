@@ -125,6 +125,17 @@ advanced tools. A button in the content dashboard header and the sidebar of the 
   `CROWDSEC_MONITOR_USERNAME` / `CROWDSEC_MONITOR_PASSWORD`; dev defaults match
   `app/compose.crowdsec.dev.yml` (LAPI on `127.0.0.1:18080`).
 
+CrowdSec AppSec forwarding is enabled by `CROWDSEC_APPSEC_URL` (dev
+`http://127.0.0.1:17422`, deploy `http://crowdsec:7422`) and uses the same bouncer key
+(`CROWDSEC_BOUNCER_KEY`) as `X-Crowdsec-Appsec-Api-Key`; `CROWDSEC_APPSEC_FAIL_OPEN` (default true)
+controls outage behaviour. `EnsureAppSec` forwards each request with the `X-Crowdsec-Appsec-*`
+headers (real IP, URI, host, verb, user agent, HTTP version, cookie/body), relays challenge
+responses (status, headers, cookies) and internal `/crowdsec-internal/challenge/*` paths, and blocks
+`ban`/invalid envelopes. The AppSec bot-detection collection provides the proof-of-work +
+device-fingerprint challenge; API paths are excluded from the challenge by CrowdSec's default
+config, while the overlay in `app/deploy/crowdsec/appsec-configs/` also exempts `/admin*` and `/up`.
+The monitoring page displays each alert's `score_reasons` (e.g. `cdp=100,headless_screen_resolution=50`).
+
 Administrators always have all advanced permissions.
 
 Inline HTML is restricted to `strong`, `b`, `em`, `i`, `u`, `span`, `br` and `a` by

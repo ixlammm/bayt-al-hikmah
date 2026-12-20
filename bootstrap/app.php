@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureAppSec;
 use App\Http\Middleware\EnsureIpIsAllowed;
 use App\Http\Middleware\EnsureNotCrowdSecBanned;
 use App\Http\Middleware\EnsurePermission;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.active' => EnsureAccountIsActive::class,
         ]);
         $middleware->append(EnsureNotCrowdSecBanned::class);
+        $middleware->append(EnsureAppSec::class);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })

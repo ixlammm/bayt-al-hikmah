@@ -67,6 +67,9 @@ class CrowdSecTest extends TestCase
                 'scenario' => 'kitabok/rate-limit-abuse',
                 'duration' => '4h',
             ]],
+            'meta' => [
+                ['key' => 'score_reasons', 'value' => '["cdp=100,utc_timezone=15"]'],
+            ],
         ];
     }
 
@@ -201,6 +204,7 @@ class CrowdSecTest extends TestCase
             ->assertSee('203.0.113.10')
             ->assertSee('kitabok/rate-limit-abuse')
             ->assertSee('Rate limit abuse')
+            ->assertSee('cdp=100,utc_timezone=15')
             ->assertSee('2026-12-20 18:00:00 UTC')
             ->assertSee('5');
 

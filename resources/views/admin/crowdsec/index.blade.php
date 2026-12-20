@@ -183,6 +183,9 @@
 									<td>
 										<div class="cell-main">{{ $alert['scenario'] ?: '—' }}</div>
 										<div class="cell-sub">{{ $alert['kind'] ?: '' }}@if ($alert['simulated']) · {{ __('admin.crowdsec.simulated') }}@endif</div>
+										@if (! empty($alert['meta']['score_reasons']))
+											<div class="cell-sub mono">{{ $alert['meta']['score_reasons'] }}</div>
+										@endif
 									</td>
 									<td class="cell-sub">{{ $alert['message'] ?: '—' }}</td>
 									<td class="cell-main">{{ $alert['eventsCount'] }}</td>

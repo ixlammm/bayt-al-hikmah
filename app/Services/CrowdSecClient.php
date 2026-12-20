@@ -116,6 +116,23 @@ class CrowdSecClient
                 continue;
             }
             $source = is_array($row['source'] ?? null) ? $row['source'] : [];
+            $meta = [];
+            foreach ((array) ($row['meta'] ?? []) as $item) {
+                if (! is_array($item) || ! isset($item['key'])) {
+                    continue;
+                }
+                $value = $item['value'] ?? '';
+                if (is_string($value)) {
+                    $decoded = json_decode($value, true);
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        $value = $decoded;
+                    }
+                }
+                if (is_array($value) && count($value) === 1) {
+                    $value = $value[0];
+                }
+                $meta[(string) $item['key']] = $value;
+            }
             $decisions = [];
             foreach ((array) ($row['decisions'] ?? []) as $decision) {
                 if (! is_array($decision)) {
@@ -142,6 +159,7 @@ class CrowdSecClient
                 'simulated' => (bool) ($row['simulated'] ?? false),
                 'remediation' => (bool) ($row['remediation'] ?? false),
                 'decisions' => $decisions,
+                'meta' => $meta,
             ];
         }
 

@@ -31,6 +31,7 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="IPGUARD_ENABLED" value="false"/>
         <env name="CROWDSEC_LAPI_URL" value=""/>
+        <env name="CROWDSEC_APPSEC_URL" value=""/>
         <env name="CROWDSEC_BOUNCER_KEY" value=""/>
         <env name="CROWDSEC_MONITOR_USERNAME" value=""/>
         <env name="CROWDSEC_MONITOR_PASSWORD" value=""/>
