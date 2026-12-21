@@ -41,20 +41,26 @@
 		viewAllLabel={viewAllLabel ?? label}
 		onPrev={() => scrollPhysical(1)}
 		onNext={() => scrollPhysical(-1)}
+		prevDisabled={books.length === 0}
+		nextDisabled={books.length === 0}
 	/>
 
-	<div class="relative flex w-full items-center">
-		<div
-			bind:this={scroller}
-			class="no-scrollbar flex w-full items-stretch gap-4 overflow-x-auto scroll-smooth py-3"
-		>
-			{#each books as book (book.id)}
-				<div class="flex w-[180px] shrink-0 sm:w-[210px] lg:w-[237px]">
-					<ul class="flex w-full">
-						<CatalogueBookCard {book} />
-					</ul>
-				</div>
-			{/each}
+	{#if books.length === 0}
+		<p class="py-6 text-sm text-muted">{t('category.emptyTitle')}</p>
+	{:else}
+		<div class="relative flex w-full items-center">
+			<div
+				bind:this={scroller}
+				class="no-scrollbar flex w-full items-stretch gap-4 overflow-x-auto scroll-smooth py-3"
+			>
+				{#each books as book (book.id)}
+					<div class="flex w-[180px] shrink-0 sm:w-[210px] lg:w-[237px]">
+						<ul class="flex w-full">
+							<CatalogueBookCard {book} />
+						</ul>
+					</div>
+				{/each}
+			</div>
 		</div>
-	</div>
+	{/if}
 </section>

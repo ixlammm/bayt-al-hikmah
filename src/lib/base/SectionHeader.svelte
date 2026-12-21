@@ -15,6 +15,8 @@
 		viewAllLabel,
 		onPrev,
 		onNext,
+		prevDisabled = false,
+		nextDisabled = false,
 		class: className
 	}: {
 		title: string;
@@ -26,6 +28,8 @@
 		viewAllLabel?: string;
 		onPrev?: () => void;
 		onNext?: () => void;
+		prevDisabled?: boolean;
+		nextDisabled?: boolean;
 		class?: string;
 	} = $props();
 
@@ -78,10 +82,20 @@
 			{/if}
 
 			{#if showArrows}
-				<IconButton label={t('base.previous')} onclick={onPrev} class="hidden lg:inline-flex">
+				<IconButton
+					label={t('base.previous')}
+					onclick={onPrev}
+					disabled={prevDisabled}
+					class="hidden lg:inline-flex"
+				>
 					<ChevronRight strokeWidth={1.5} />
 				</IconButton>
-				<IconButton label={t('base.next')} onclick={onNext} class="hidden lg:inline-flex">
+				<IconButton
+					label={t('base.next')}
+					onclick={onNext}
+					disabled={nextDisabled}
+					class="hidden lg:inline-flex"
+				>
 					<ChevronLeft strokeWidth={1.5} />
 				</IconButton>
 			{/if}
