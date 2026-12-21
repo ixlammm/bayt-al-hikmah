@@ -54,6 +54,21 @@ interface PendingChallenge {
 // to the visible branded loader (which is mainly for scripts without JS).
 const BACKGROUND_CHALLENGE_GRACE_MS = 90_000;
 const BACKGROUND_CHALLENGE_GRACE_REQUESTS = 12;
+const BACKGROUND_CHALLENGE_DATA_GRACE_REQUESTS = 120;
+
+/** SvelteKit client-side navigations fetch a route's data from this endpoint. */
+function isSvelteKitDataRequest(event: RequestEvent): boolean {
+	// SvelteKit normalises `event.url` to the page path; the raw request URL keeps
+	// the `/__data.json` suffix that identifies a client-side navigation payload.
+	const paths = [event.url.pathname];
+	try {
+		paths.push(new URL(event.request.url).pathname);
+	} catch {
+		// Fall back to the normalised URL if the request URL cannot be parsed.
+	}
+
+	return paths.some((path) => path === '/__data.json' || path.endsWith('/__data.json'));
+}
 
 interface SecurityState {
 	limiter: TokenBucketLimiter;
@@ -83,7 +98,8 @@ function allowBackgroundChallenge(event: RequestEvent, key: string, now: number)
 	}
 
 	const entry = shared.pendingChallenges.get(key);
-	const navigate = event.request.headers.get('sec-fetch-mode') === 'navigate';
+	const dataRequest = isSvelteKitDataRequest(event);
+	const navigate = event.request.headers.get('sec-fetch-mode') === 'navigate' || dataRequest;
 	if (
 		!entry ||
 		(navigate && !entry.navigate) ||
@@ -93,11 +109,11 @@ function allowBackgroundChallenge(event: RequestEvent, key: string, now: number)
 		return true;
 	}
 
-	if (
-		navigate &&
-		entry.navigate &&
-		entry.count < BACKGROUND_CHALLENGE_GRACE_REQUESTS
-	) {
+	const limit = dataRequest
+		? BACKGROUND_CHALLENGE_DATA_GRACE_REQUESTS
+		: BACKGROUND_CHALLENGE_GRACE_REQUESTS;
+
+	if (navigate && entry.navigate && entry.count < limit) {
 		entry.count += 1;
 		return true;
 	}
@@ -143,6 +159,7 @@ function isBackgroundChallengeCandidate(event: RequestEvent): boolean {
 	const path = event.url.pathname;
 	if (path === '/api' || path.startsWith('/api/')) return false;
 	if (path.startsWith('/crowdsec-internal/') || path === '/__crowdsec/check') return false;
+	if (isSvelteKitDataRequest(event)) return true;
 	if (isStaticAsset(path) || /\.[a-z0-9]{2,5}$/i.test(path)) return false;
 
 	const dest = event.request.headers.get('sec-fetch-dest');

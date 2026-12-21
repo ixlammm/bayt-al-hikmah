@@ -39,6 +39,47 @@ describe('classifyRequest', () => {
 		expect(classifyRequest('/api/store/books/cover.png', 'POST')).toEqual(['global', 'apiWrite']);
 	});
 
+	test('lets SvelteKit data requests through an AppSec challenge', async () => {
+		const handle = createSecurityHandle({
+			enabled: true,
+			trustProxy: false,
+			appsec: {
+				url: 'http://appsec.test',
+				apiKey: 'test-key',
+				fetchImpl: (async () =>
+					new Response(
+						JSON.stringify({
+							action: 'challenge',
+							http_status: 403,
+							user_body_content: '<html>challenge</html>',
+							user_headers: { 'content-type': 'text/html' },
+							user_cookies: []
+						}),
+						{ status: 403, headers: { 'content-type': 'application/json' } }
+					)) as unknown as typeof fetch
+			},
+			log: () => {}
+		});
+
+		// SvelteKit normalises event.url while request.url keeps the /__data.json suffix.
+		const normalizedUrl = new URL('/account/import', 'http://kitabok.test');
+		const dataEvent = {
+			url: normalizedUrl,
+			request: new Request('http://kitabok.test/account/import/__data.json', {
+				headers: { accept: '*/*' }
+			}),
+			getClientAddress: () => '192.0.2.1'
+		} as unknown as RequestEvent;
+		const resolve = async () =>
+			new Response('{"data":true}', { headers: { 'content-type': 'application/json' } });
+
+		for (let i = 0; i < 3; i += 1) {
+			const response = await handle({ event: dataEvent, resolve });
+			expect(response.status).toBe(200);
+			expect(await response.text()).toBe('{"data":true}');
+		}
+	});
+
 	test('charges the auth pages separately', () => {
 		expect(classifyRequest('/register', 'GET')).toEqual(['global', 'auth']);
 	});

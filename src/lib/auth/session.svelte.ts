@@ -128,6 +128,10 @@ function pushServerSession(user: User): Promise<boolean> {
 				}
 			});
 			if (!response.ok) return false;
+			const data = (await response.json().catch(() => null)) as {
+				user?: { uid?: string };
+			} | null;
+			if (data?.user?.uid !== user.uid) return false;
 			serverUserId = user.uid;
 			return true;
 		} catch {
