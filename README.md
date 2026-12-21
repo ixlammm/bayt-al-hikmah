@@ -73,9 +73,12 @@ dropdown groups and links, and an optional promo card shown beside the dropdown.
 **الشريط العلوي** — the messages above the header. They rotate every six seconds; each message can be
 active or hidden, reordered, edited with a live preview.
 
-**بطاقات الواجهة** — the home page hero carousel cards at `/admin/hero-slides`: theme, eyebrow,
-title, subtitle, button label, note, link, order and visibility, plus up to four shelf books per card.
-Each shelf book image can be uploaded, given by URL, or picked from a published catalogue book's cover.
+**بطاقات الواجهة** — the home page hero carousel cards at `/admin/hero-slides`, edited live on a
+storefront-shaped preview: switch, add, reorder, hide or delete slides, pick the theme, click any text
+part to edit it in place and edit the button link from its hover tool. Up to six shelf books per card
+can be added with +; click a book to change its colour, hover it to edit its title or drag the floating
+rotation handle to tilt it. Each book's image can be uploaded, given by URL, or picked from a published
+catalogue book's cover.
 
 **التصنيفات** — the book categories behind the storefront's `/<slug>` pages: Arabic display name,
 slug, description and order.

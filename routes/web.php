@@ -43,10 +43,12 @@ Route::prefix('admin')->middleware(EnsureIpIsAllowed::class)->name('admin.')->gr
             Route::put('topbar/data', [TopBarMessageController::class, 'save'])->name('topbar.save');
         });
 
-        Route::middleware('permission:hero')->group(function () {
-            Route::resource('hero-slides', HeroSlideController::class)
-                ->except(['show'])
-                ->parameters(['hero-slides' => 'heroSlide']);
+        Route::middleware('permission:hero')->prefix('hero-slides')->name('hero-slides.')->group(function () {
+            Route::get('/', [HeroSlideController::class, 'index'])->name('index');
+            Route::get('data', [HeroSlideController::class, 'data'])->name('data');
+            Route::put('data', [HeroSlideController::class, 'save'])->name('save');
+            Route::post('media', [HeroSlideController::class, 'upload'])->name('media');
+            Route::delete('media', [HeroSlideController::class, 'deleteMedia'])->name('media.destroy');
         });
 
         Route::middleware('permission:categories')->group(function () {

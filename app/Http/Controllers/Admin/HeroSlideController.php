@@ -5,98 +5,175 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\HeroSlide;
+use App\Models\HeroSlideBook;
 use App\Support\Media;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class HeroSlideController extends Controller
 {
     public function index(): View
     {
-        return view('admin.hero-slides.index', [
-            'slides' => HeroSlide::query()
-                ->with('books')
-                ->withCount('books')
-                ->ordered()
-                ->get(),
+        return view('admin.hero-slides.index');
+    }
+
+    public function data(): JsonResponse
+    {
+        return response()->json([
+            'slides' => $this->payload(),
+            'catalogueCovers' => $this->catalogueCovers(),
         ]);
     }
 
-    public function create(): View
+    public function save(Request $request): JsonResponse
     {
-        return view('admin.hero-slides.form', $this->formData(new HeroSlide([
-            'theme' => HeroSlide::THEMES[0],
-            'is_visible' => true,
-            'position' => (int) HeroSlide::query()->max('position') + 1,
-        ])));
-    }
+        $data = $request->validate([
+            'slides' => ['present', 'array'],
+            'slides.*.theme' => ['required', Rule::in(HeroSlide::THEMES)],
+            'slides.*.eyebrow' => ['nullable', 'string', 'max:150'],
+            'slides.*.title' => ['nullable', 'string', 'max:200'],
+            'slides.*.subtitle' => ['nullable', 'string', 'max:300'],
+            'slides.*.note' => ['nullable', 'string', 'max:150'],
+            'slides.*.cta' => ['nullable', 'string', 'max:100'],
+            'slides.*.href' => ['nullable', 'string', 'max:255'],
+            'slides.*.is_visible' => ['nullable', 'boolean'],
+            'slides.*.books' => ['nullable', 'array', 'max:'.HeroSlide::MAX_BOOKS],
+            'slides.*.books.*.title' => ['nullable', 'string', 'max:150'],
+            'slides.*.books.*.image' => ['nullable', 'string', 'max:500'],
+            'slides.*.books.*.color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'slides.*.books.*.rotation' => ['nullable', 'integer', 'min:-60', 'max:60'],
+        ]);
 
-    public function store(Request $request): RedirectResponse
-    {
-        $data = $this->validated($request);
+        foreach ($data['slides'] as $index => $slide) {
+            if (trim((string) ($slide['title'] ?? '')) === '') {
+                throw ValidationException::withMessages([
+                    "slides.$index.title" => __('admin.hero.title_required'),
+                ]);
+            }
+        }
 
-        $slide = DB::transaction(function () use ($data, $request) {
-            $slide = HeroSlide::query()->create($this->attributes($data));
-            $this->syncBooks($slide, $data['books'] ?? [], $request);
+        $oldImages = HeroSlideBook::query()->pluck('image')->filter()->all();
 
-            return $slide;
+        DB::transaction(function () use ($data) {
+            // The hero editor edits the whole carousel at once, so a save
+            // replaces the slides and their shelf books.
+            HeroSlide::query()->delete();
+
+            foreach ($data['slides'] as $position => $slide) {
+                $heroSlide = HeroSlide::query()->create([
+                    'theme' => $slide['theme'],
+                    'eyebrow' => $this->text($slide['eyebrow'] ?? null),
+                    'title' => trim((string) $slide['title']),
+                    'subtitle' => $this->text($slide['subtitle'] ?? null),
+                    'note' => $this->text($slide['note'] ?? null),
+                    'cta' => $this->text($slide['cta'] ?? null),
+                    'href' => $this->text($slide['href'] ?? null),
+                    'is_visible' => (bool) ($slide['is_visible'] ?? true),
+                    'position' => $position,
+                ]);
+
+                foreach ($slide['books'] ?? [] as $bookPosition => $book) {
+                    $heroSlide->books()->create([
+                        'title' => $this->text($book['title'] ?? null),
+                        'image' => $this->text($book['image'] ?? null),
+                        'color' => $book['color'] ?? '#e9ddcb',
+                        'rotation' => (int) ($book['rotation'] ?? 0),
+                        'position' => $bookPosition,
+                    ]);
+                }
+            }
         });
 
-        return redirect()
-            ->route('admin.hero-slides.index')
-            ->with('status', __('admin.flash.hero_created', ['title' => $slide->title]));
-    }
-
-    public function edit(HeroSlide $heroSlide): View
-    {
-        $heroSlide->load('books');
-
-        return view('admin.hero-slides.form', $this->formData($heroSlide));
-    }
-
-    public function update(Request $request, HeroSlide $heroSlide): RedirectResponse
-    {
-        $data = $this->validated($request);
-        $heroSlide->load('books');
-        $oldImages = $heroSlide->books->pluck('image')->filter()->all();
-
-        DB::transaction(function () use ($heroSlide, $data, $request) {
-            $heroSlide->update($this->attributes($data));
-            $this->syncBooks($heroSlide, $data['books'] ?? [], $request);
-        });
-
-        $newImages = $heroSlide->load('books')->books->pluck('image')->filter()->all();
+        $newImages = HeroSlideBook::query()->pluck('image')->filter()->all();
 
         foreach (array_diff($oldImages, $newImages) as $image) {
             Media::delete($image);
         }
 
-        return redirect()
-            ->route('admin.hero-slides.index')
-            ->with('status', __('admin.flash.hero_updated', ['title' => $heroSlide->title]));
+        return response()->json([
+            'slides' => $this->payload(),
+            'catalogueCovers' => $this->catalogueCovers(),
+            'saved_at' => now()->toIso8601String(),
+        ]);
     }
 
-    public function destroy(HeroSlide $heroSlide): RedirectResponse
+    public function upload(Request $request): JsonResponse
     {
-        $title = $heroSlide->title;
-        $heroSlide->load('books');
-        $heroSlide->books->each(fn ($book) => Media::delete($book->image));
-        $heroSlide->delete();
+        $data = $request->validate([
+            'image' => ['required', 'image', 'max:4096'],
+        ]);
 
-        return redirect()
-            ->route('admin.hero-slides.index')
-            ->with('status', __('admin.flash.hero_deleted', ['title' => $title]));
+        $path = $data['image']->store('hero', 'public');
+
+        return response()->json([
+            'path' => $path,
+            'url' => Media::url($path),
+        ], 201);
+    }
+
+    public function deleteMedia(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'path' => ['required', 'string', 'max:500', 'regex:#^hero/[A-Za-z0-9._-]+$#'],
+        ]);
+
+        if (! HeroSlideBook::query()->where('image', $data['path'])->exists()) {
+            Media::delete($data['path']);
+
+            return response()->json(['deleted' => true]);
+        }
+
+        return response()->json(['deleted' => false]);
+    }
+
+    private function text(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<int, array<string, mixed>>
      */
-    private function formData(HeroSlide $slide): array
+    private function payload(): array
     {
-        $catalogueCovers = Book::query()
+        return HeroSlide::query()
+            ->ordered()
+            ->with('books')
+            ->get()
+            ->map(fn (HeroSlide $slide) => [
+                'id' => $slide->id,
+                'theme' => $slide->theme,
+                'eyebrow' => $slide->eyebrow ?? '',
+                'title' => $slide->title,
+                'subtitle' => $slide->subtitle ?? '',
+                'note' => $slide->note ?? '',
+                'cta' => $slide->cta ?? '',
+                'href' => $slide->href ?? '',
+                'is_visible' => $slide->is_visible,
+                'books' => $slide->books->map(fn (HeroSlideBook $book) => [
+                    'id' => $book->id,
+                    'title' => $book->title ?? '',
+                    'image' => $book->image,
+                    'image_url' => Media::url($book->image),
+                    'color' => $book->color ?? '#e9ddcb',
+                    'rotation' => (int) $book->rotation,
+                ])->all(),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{title: string, image: string}>
+     */
+    private function catalogueCovers(): array
+    {
+        return Book::query()
             ->published()
             ->with('images')
             ->orderBy('title')
@@ -108,96 +185,5 @@ class HeroSlideController extends Controller
             ->filter(fn (array $cover) => filled($cover['image']))
             ->values()
             ->all();
-
-        return [
-            'slide' => $slide,
-            'themes' => HeroSlide::THEMES,
-            'catalogueCovers' => $catalogueCovers,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validated(Request $request): array
-    {
-        return $request->validate([
-            'theme' => ['required', Rule::in(HeroSlide::THEMES)],
-            'eyebrow' => ['nullable', 'string', 'max:150'],
-            'title' => ['required', 'string', 'max:200'],
-            'subtitle' => ['nullable', 'string', 'max:300'],
-            'note' => ['nullable', 'string', 'max:150'],
-            'cta' => ['nullable', 'string', 'max:100'],
-            'href' => ['nullable', 'string', 'max:255'],
-            'position' => ['nullable', 'integer', 'min:0', 'max:9999'],
-            'is_visible' => ['nullable', 'boolean'],
-            'books' => ['nullable', 'array', 'max:4'],
-            'books.*.id' => ['nullable', 'integer'],
-            'books.*.title' => ['nullable', 'string', 'max:150'],
-            'books.*.image_url' => ['nullable', 'string', 'max:500'],
-            'books.*.image_upload' => ['nullable', 'image', 'max:4096'],
-            'books.*.remove_image' => ['nullable', 'boolean'],
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    private function attributes(array $data): array
-    {
-        return [
-            'theme' => $data['theme'],
-            'eyebrow' => filled($data['eyebrow'] ?? null) ? trim($data['eyebrow']) : null,
-            'title' => trim($data['title']),
-            'subtitle' => filled($data['subtitle'] ?? null) ? trim($data['subtitle']) : null,
-            'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
-            'cta' => filled($data['cta'] ?? null) ? trim($data['cta']) : null,
-            'href' => filled($data['href'] ?? null) ? trim($data['href']) : null,
-            'is_visible' => (bool) ($data['is_visible'] ?? false),
-            'position' => (int) ($data['position'] ?? 0),
-        ];
-    }
-
-    /**
-     * Replaces the slide's shelf books with the submitted slots. Uploads win
-     * over the URL field, then a removed flag clears the image, otherwise the
-     * current image stays.
-     *
-     * @param  array<int, array<string, mixed>>  $books
-     */
-    private function syncBooks(HeroSlide $slide, array $books, Request $request): void
-    {
-        $existing = $slide->books()->get()->keyBy('id');
-        $uploads = $request->file('books', []);
-
-        $slide->books()->delete();
-
-        foreach ($books as $position => $book) {
-            $current = $existing->get((int) ($book['id'] ?? 0))?->image;
-            $upload = is_array($uploads) ? ($uploads[$position]['image_upload'] ?? null) : null;
-            $url = trim((string) ($book['image_url'] ?? ''));
-            $title = trim((string) ($book['title'] ?? ''));
-
-            if ($upload !== null) {
-                $image = $upload->store('hero', 'public');
-            } elseif ($url !== '') {
-                $image = $url;
-            } elseif ((bool) ($book['remove_image'] ?? false)) {
-                $image = null;
-            } else {
-                $image = $current;
-            }
-
-            if ($image === null && $title === '') {
-                continue;
-            }
-
-            $slide->books()->create([
-                'title' => $title === '' ? null : $title,
-                'image' => $image,
-                'position' => (int) $position,
-            ]);
-        }
     }
 }

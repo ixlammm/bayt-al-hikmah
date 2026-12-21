@@ -52,10 +52,15 @@ Sections:
   category's `/slug` page. `GET/PUT /admin/menu/data`.
 - **Top bar** (`/admin/topbar`) — rich text (Markdown via Vizel) with live preview, ordering and
   visibility. `GET/PUT /admin/topbar/data`. Markdown becomes sanitized inline HTML with CommonMark.
-- **Hero cards** (`/admin/hero-slides`) — the home page carousel cards: theme, texts, button, link,
-  ordering and visibility, plus up to four shelf books per card. Each shelf book can use an uploaded
-  image, an image URL, or a published catalogue book's cover. `GET /api/home` returns the visible
-  cards in order as `hero`.
+- **Hero cards** (`/admin/hero-slides`) — a live storefront preview of the home page carousel
+  (Svelte `HeroManager`, like the menu and top bar editors): switch/add/delete/reorder slides, toggle
+  visibility, pick the theme, click any copy part to edit it in place, edit the button link from its
+  hover tool, and manage up to six shelf books per card. Clicking a book opens its colour picker;
+  hovering a book reveals title editing and a draggable rotation handle; the + button adds a book.
+  Each book can also use an uploaded image (stored under `hero/`), an image URL, or a published
+  catalogue book's cover. `GET /admin/hero-slides/data`, `PUT /admin/hero-slides/data`,
+  `POST/DELETE /admin/hero-slides/media`. `GET /api/home` returns the visible cards in order as
+  `hero` with each book's title, image, colour and rotation.
 - **Categories** (`/admin/categories`) — the primary book categories, each with an Arabic display
   name, a slug used for its storefront page, description and order.
 - **Libraries** (`/admin/libraries`) — bookshops, publishers and sellers: picture, banner, physical

@@ -26,6 +26,8 @@ class HeroSlide extends Model
 
     public const THEMES = ['sage', 'festive', 'winter'];
 
+    public const MAX_BOOKS = 6;
+
     protected function casts(): array
     {
         return [

@@ -76,7 +76,7 @@ class StorefrontApiTest extends TestCase
             ->assertJsonCount(1, 'shelves.0.books');
     }
 
-    public function test_home_page_returns_visible_hero_slides_with_shelf_images(): void
+    public function test_home_page_returns_visible_hero_slides_with_shelf_books(): void
     {
         $visible = \App\Models\HeroSlide::factory()->create([
             'theme' => 'festive',
@@ -88,9 +88,17 @@ class StorefrontApiTest extends TestCase
         $visible->books()->create([
             'title' => 'كتاب 1',
             'image' => 'https://example.com/cover.jpg',
+            'color' => '#5c4a33',
+            'rotation' => -6,
             'position' => 0,
         ]);
-        $visible->books()->create(['title' => 'بدون صورة', 'image' => null, 'position' => 1]);
+        $visible->books()->create([
+            'title' => 'كتاب 2',
+            'image' => null,
+            'color' => '#e9ddcb',
+            'rotation' => 4,
+            'position' => 1,
+        ]);
         \App\Models\HeroSlide::factory()->create(['title' => 'مخفي', 'is_visible' => false, 'position' => 0]);
 
         $response = $this->getJson('/api/home')->assertOk();
@@ -99,9 +107,15 @@ class StorefrontApiTest extends TestCase
             ->assertJsonPath('hero.0.title', 'طلب العلم يبدأ بكتاب')
             ->assertJsonPath('hero.0.theme', 'festive')
             ->assertJsonPath('hero.0.href', '#')
-            ->assertJsonCount(1, 'hero.0.books')
+            ->assertJsonCount(2, 'hero.0.books')
             ->assertJsonPath('hero.0.books.0.title', 'كتاب 1')
-            ->assertJsonPath('hero.0.books.0.image', 'https://example.com/cover.jpg');
+            ->assertJsonPath('hero.0.books.0.image', 'https://example.com/cover.jpg')
+            ->assertJsonPath('hero.0.books.0.color', '#5c4a33')
+            ->assertJsonPath('hero.0.books.0.rotation', -6)
+            ->assertJsonPath('hero.0.books.1.title', 'كتاب 2')
+            ->assertJsonPath('hero.0.books.1.image', null)
+            ->assertJsonPath('hero.0.books.1.color', '#e9ddcb')
+            ->assertJsonPath('hero.0.books.1.rotation', 4);
     }
 
     public function test_book_page_returns_public_book_and_hides_unpublished(): void

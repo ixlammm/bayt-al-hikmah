@@ -36,10 +36,11 @@ class HomeController extends Controller
                 'cta' => $slide->cta,
                 'href' => filled($slide->href) ? $slide->href : '#',
                 'books' => $slide->books
-                    ->filter(fn (HeroSlideBook $book) => filled($book->image))
                     ->map(fn (HeroSlideBook $book) => [
                         'title' => (string) ($book->title ?? ''),
                         'image' => Media::url($book->image),
+                        'color' => $book->color ?? '#e9ddcb',
+                        'rotation' => (int) $book->rotation,
                     ])
                     ->values()
                     ->all(),

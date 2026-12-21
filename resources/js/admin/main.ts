@@ -19,6 +19,23 @@ if (menuElement) {
 	});
 }
 
+const heroElement = document.getElementById('hero-manager');
+
+if (heroElement) {
+	heroElement.querySelector('.manager-loading')?.remove();
+
+	import('./HeroManager.svelte').then(({ default: HeroManager }) => {
+		mount(HeroManager, {
+			target: heroElement,
+			props: {
+				dataUrl: heroElement.dataset.dataUrl ?? '',
+				saveUrl: heroElement.dataset.saveUrl ?? '',
+				mediaUrl: heroElement.dataset.mediaUrl ?? ''
+			}
+		});
+	});
+}
+
 const topBarElement = document.getElementById('top-bar-manager');
 
 if (topBarElement) {

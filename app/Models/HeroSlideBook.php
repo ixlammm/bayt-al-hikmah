@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['hero_slide_id', 'title', 'image', 'position'])]
+#[Fillable(['hero_slide_id', 'title', 'image', 'color', 'rotation', 'position'])]
 class HeroSlideBook extends Model
 {
     /** @use HasFactory<HeroSlideBookFactory> */
@@ -18,6 +18,7 @@ class HeroSlideBook extends Model
     {
         return [
             'position' => 'integer',
+            'rotation' => 'integer',
         ];
     }
 

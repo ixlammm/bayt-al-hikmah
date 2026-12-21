@@ -21,19 +21,7 @@ function csrfToken(): string {
 	return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 }
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
-	const response = await fetch(url, {
-		method,
-		credentials: 'same-origin',
-		headers: {
-			Accept: 'application/json',
-			'Content-Type': 'application/json',
-			'X-CSRF-TOKEN': csrfToken(),
-			'X-Requested-With': 'XMLHttpRequest'
-		},
-		body: body === undefined ? undefined : JSON.stringify(body)
-	});
-
+async function send<T>(response: Response): Promise<T> {
 	if (response.status === 401 || response.status === 419) {
 		throw new ApiError(t('common.sessionExpired'));
 	}
@@ -47,5 +35,37 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 	return data as T;
 }
 
+async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+	const response = await fetch(url, {
+		method,
+		credentials: 'same-origin',
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+			'X-CSRF-TOKEN': csrfToken(),
+			'X-Requested-With': 'XMLHttpRequest'
+		},
+		body: body === undefined ? undefined : JSON.stringify(body)
+	});
+
+	return send<T>(response);
+}
+
 export const apiGet = <T>(url: string) => request<T>('GET', url);
 export const apiPut = <T>(url: string, body: unknown) => request<T>('PUT', url, body);
+export const apiDelete = <T>(url: string, body: unknown) => request<T>('DELETE', url, body);
+
+export async function apiUpload<T>(url: string, form: FormData): Promise<T> {
+	const response = await fetch(url, {
+		method: 'POST',
+		credentials: 'same-origin',
+		headers: {
+			Accept: 'application/json',
+			'X-CSRF-TOKEN': csrfToken(),
+			'X-Requested-With': 'XMLHttpRequest'
+		},
+		body: form
+	});
+
+	return send<T>(response);
+}
