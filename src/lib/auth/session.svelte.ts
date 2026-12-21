@@ -1,12 +1,18 @@
 import { browser } from '$app/env';
 import type { User } from 'firebase/auth';
 import { codedError } from './errors';
+import { SESSION_HINT_COOKIE, type SessionHint } from './session-hint';
 import type { StoreProfile, StoreProfileInput } from './types';
 
 let currentUser = $state<User | null>(null);
 let currentStore = $state<StoreProfile | null>(null);
 let ready = $state(false);
 let watching = false;
+
+/** Last rendered name from the hint cookie, shown until Firebase resolves. */
+let hintSignedIn = $state(false);
+let hintName = $state('');
+let writtenHint = '';
 
 /** The store just written by this tab, so an older profile read cannot clobber it. */
 let savedLocally: { uid: string; store: StoreProfile } | null = null;
@@ -24,12 +30,55 @@ export const session = {
 		return ready;
 	},
 	get signedIn(): boolean {
-		return currentUser !== null;
+		return currentUser !== null || (!ready && hintSignedIn);
 	},
 	get displayName(): string {
-		return currentStore?.name || currentUser?.displayName || currentUser?.email || '';
+		return (
+			currentStore?.name ||
+			(ready ? '' : hintName) ||
+			currentUser?.displayName ||
+			currentUser?.email ||
+			''
+		);
 	}
 };
+
+function writeHintCookie(hint: SessionHint | null) {
+	const serialized = hint ? JSON.stringify(hint) : '';
+	if (serialized === writtenHint) return;
+	writtenHint = serialized;
+
+	if (!browser) return;
+
+	const secure = location.protocol === 'https:' ? '; Secure' : '';
+	document.cookie = hint
+		? `${SESSION_HINT_COOKIE}=${encodeURIComponent(serialized)}; Path=/; Max-Age=2592000; SameSite=Lax${secure}`
+		: `${SESSION_HINT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+}
+
+/** Mirrors the resolved account/store name into the hint cookie for the next page load. */
+function syncHint() {
+	if (!currentUser) {
+		if (browser) {
+			hintSignedIn = false;
+			hintName = '';
+		}
+		writeHintCookie(null);
+		return;
+	}
+
+	const name = currentStore?.name || currentUser.displayName || currentUser.email || '';
+	writeHintCookie(name ? { signedIn: true, name } : null);
+}
+
+/** Seeds the client state from the cookie the server rendered with, before hydration. */
+export function hydrateSession(hint: SessionHint | null) {
+	if (!browser || ready || currentUser || !hint) return;
+
+	hintSignedIn = true;
+	hintName = hint.name;
+	writtenHint = JSON.stringify(hint);
+}
 
 // Firebase is imported lazily so the first paint does not wait for the auth SDK bundle.
 async function authSdk() {
@@ -109,11 +158,13 @@ export function watchSession() {
 			}
 
 			ready = true;
+			syncHint();
 		});
 	})().catch(() => {
 		// Bad configuration or a blocked SDK must not leave the account page loading forever.
 		clearTimeout(fallback);
 		ready = true;
+		syncHint();
 	});
 }
 
@@ -123,6 +174,7 @@ export async function signInWithEmail(email: string, password: string) {
 	currentUser = credential.user;
 	ready = true;
 	await loadStore(credential.user);
+	syncHint();
 }
 
 export async function signInWithGoogle() {
@@ -134,6 +186,7 @@ export async function signInWithGoogle() {
 	currentUser = credential.user;
 	ready = true;
 	await loadStore(credential.user);
+	syncHint();
 }
 
 export async function sendResetEmail(email: string) {
@@ -157,6 +210,7 @@ export async function registerStore(
 	currentUser = credential.user;
 	currentStore = store;
 	ready = true;
+	syncHint();
 	return store;
 }
 
@@ -183,6 +237,7 @@ export async function registerStoreWithGoogle(input: StoreProfileInput): Promise
 	currentUser = user;
 	currentStore = store;
 	ready = true;
+	syncHint();
 	return store;
 }
 
@@ -194,6 +249,7 @@ export async function completeStoreProfile(input: StoreProfileInput): Promise<St
 	const store = await persistStore(user, input);
 	savedLocally = { uid: user.uid, store };
 	currentStore = store;
+	syncHint();
 	return store;
 }
 
@@ -204,6 +260,7 @@ export async function refreshStore(): Promise<StoreProfile | null> {
 
 	const store = await loadStore(user);
 	currentStore = store;
+	syncHint();
 	return store;
 }
 
@@ -214,4 +271,5 @@ export async function signOut() {
 	currentUser = null;
 	currentStore = null;
 	ready = true;
+	syncHint();
 }

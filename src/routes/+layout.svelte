@@ -1,13 +1,15 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import '../app.css';
 	import type { LayoutData } from './$types';
 	import { t } from '#lib/i18n';
 	import TopHat from '#lib/components/TopHat.svelte';
 	import Header from '#lib/components/Header.svelte';
-	import { watchSession } from '#lib/auth/session.svelte';
+	import { hydrateSession, watchSession } from '#lib/auth/session.svelte';
 
 	let { data, children }: { data: LayoutData; children: import('svelte').Snippet } = $props();
+
+	untrack(() => hydrateSession(data.sessionHint));
 
 	onMount(() => {
 		watchSession();
@@ -17,7 +19,7 @@
 </script>
 
 <TopHat messages={data.site.topBar} />
-<Header navItems={data.site.nav} />
+<Header navItems={data.site.nav} sessionHint={data.sessionHint} />
 
 {#if data.needsChallenge}
 	<iframe

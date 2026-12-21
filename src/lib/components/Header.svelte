@@ -10,9 +10,18 @@
 	import MissionDialog from './MissionDialog.svelte';
 	import { t } from '#lib/i18n';
 	import { session } from '#lib/auth/session.svelte';
+	import type { SessionHint } from '#lib/auth/session-hint';
 	import type { NavItem } from '#lib/types/site';
 
-	let { navItems }: { navItems: NavItem[] } = $props();
+	let { navItems, sessionHint = null }: { navItems: NavItem[]; sessionHint?: SessionHint | null } =
+		$props();
+
+	// Before Firebase resolves, render the cached hint so the server HTML and the
+	// first client render already show the account/store name.
+	let signedIn = $derived(session.signedIn || (!session.ready && sessionHint?.signedIn === true));
+	let displayName = $derived(
+		session.ready ? session.displayName : sessionHint?.name || session.displayName
+	);
 </script>
 
 <header class="sticky top-0 z-30 border-b border-gray-200 bg-white font-sans">
@@ -39,7 +48,7 @@
 							<Store class="h-6 w-6" strokeWidth={1.7} />
 							{t('header.browseStores')}
 						</a>
-						{#if session.signedIn}
+						{#if signedIn}
 							<a
 								href="/account"
 								class="flex min-w-0 shrink items-center gap-1 self-center"
@@ -49,7 +58,7 @@
 								<span
 									class="hidden max-w-32 truncate font-serif text-sm font-bold whitespace-nowrap text-[#333] lg:inline"
 								>
-									{session.displayName || t('header.account')}
+									{displayName || t('header.account')}
 								</span>
 							</a>
 						{:else}

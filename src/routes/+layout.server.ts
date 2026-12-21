@@ -2,6 +2,7 @@ import { API_URL, CROWDSEC_APPSEC_URL } from '$app/env/private';
 import { fallbackSiteContent } from '#lib/data/site';
 import type { LayoutServerLoad } from './$types';
 import type { SiteContent } from '#lib/types/site';
+import { SESSION_HINT_COOKIE, parseSessionHint } from '#lib/auth/session-hint';
 
 /** Loads the CMS-managed navigation and top bar, falling back to local defaults. */
 export const load: LayoutServerLoad = async ({ fetch, cookies, locals }) => {
@@ -26,6 +27,7 @@ export const load: LayoutServerLoad = async ({ fetch, cookies, locals }) => {
 
 	return {
 		site,
+		sessionHint: parseSessionHint(cookies.get(SESSION_HINT_COOKIE)),
 		needsChallenge:
 			Boolean(CROWDSEC_APPSEC_URL) &&
 			(locals.appsecChallenge === true || !cookies.get('__crowdsec_challenge'))
