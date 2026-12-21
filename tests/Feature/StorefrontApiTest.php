@@ -76,8 +76,13 @@ class StorefrontApiTest extends TestCase
             ->assertJsonCount(1, 'shelves.0.books');
     }
 
-    public function test_home_page_returns_visible_hero_slides_with_shelf_books(): void
+    public function test_home_page_returns_visible_hero_slides_with_real_shelf_books(): void
     {
+        $first = $this->book(['title' => 'تفسير القرآن العظيم'], ['ابن كثير']);
+        $first->images()->create(['path' => 'https://example.com/cover.jpg', 'position' => 0]);
+        $second = $this->book(['title' => 'صحيح البخاري']);
+        $draft = $this->book(['title' => 'مسودة', 'status' => Book::STATUS_DRAFT]);
+
         $visible = \App\Models\HeroSlide::factory()->create([
             'theme' => 'festive',
             'eyebrow' => 'لطلاب العلم',
@@ -86,18 +91,22 @@ class StorefrontApiTest extends TestCase
             'position' => 1,
         ]);
         $visible->books()->create([
-            'title' => 'كتاب 1',
-            'image' => 'https://example.com/cover.jpg',
+            'book_id' => $first->id,
             'color' => '#5c4a33',
             'rotation' => -6,
             'position' => 0,
         ]);
         $visible->books()->create([
-            'title' => 'كتاب 2',
-            'image' => null,
+            'book_id' => $second->id,
             'color' => '#e9ddcb',
             'rotation' => 4,
             'position' => 1,
+        ]);
+        $visible->books()->create([
+            'book_id' => $draft->id,
+            'color' => '#e9ddcb',
+            'rotation' => 0,
+            'position' => 2,
         ]);
         \App\Models\HeroSlide::factory()->create(['title' => 'مخفي', 'is_visible' => false, 'position' => 0]);
 
@@ -108,11 +117,15 @@ class StorefrontApiTest extends TestCase
             ->assertJsonPath('hero.0.theme', 'festive')
             ->assertJsonPath('hero.0.href', '#')
             ->assertJsonCount(2, 'hero.0.books')
-            ->assertJsonPath('hero.0.books.0.title', 'كتاب 1')
+            ->assertJsonPath('hero.0.books.0.id', $first->id)
+            ->assertJsonPath('hero.0.books.0.title', 'تفسير القرآن العظيم')
             ->assertJsonPath('hero.0.books.0.image', 'https://example.com/cover.jpg')
+            ->assertJsonPath('hero.0.books.0.href', '/books/'.$first->id)
+            ->assertJsonPath('hero.0.books.0.library.name', 'مكتبة المعارف')
             ->assertJsonPath('hero.0.books.0.color', '#5c4a33')
             ->assertJsonPath('hero.0.books.0.rotation', -6)
-            ->assertJsonPath('hero.0.books.1.title', 'كتاب 2')
+            ->assertJsonPath('hero.0.books.1.id', $second->id)
+            ->assertJsonPath('hero.0.books.1.title', 'صحيح البخاري')
             ->assertJsonPath('hero.0.books.1.image', null)
             ->assertJsonPath('hero.0.books.1.color', '#e9ddcb')
             ->assertJsonPath('hero.0.books.1.rotation', 4);

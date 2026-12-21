@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\HeroSlide;
+use App\Models\HeroSlideBook;
 use App\Models\Library;
 use App\Models\NavItem;
 use App\Models\NavLink;
@@ -102,6 +104,44 @@ class CatalogueSeeder extends Seeder
 
         if (Book::query()->doesntExist()) {
             $this->seedDemoCatalogue();
+        }
+
+        $this->seedHeroBooks();
+    }
+
+    /**
+     * On a fresh install the hero slides are created before the demo books,
+     * so point their empty shelves at real published books afterwards.
+     */
+    private function seedHeroBooks(): void
+    {
+        if (HeroSlideBook::query()->exists()) {
+            return;
+        }
+
+        $slides = HeroSlide::query()->ordered()->get();
+        $books = Book::query()->published()->orderByDesc('id')->limit(24)->get();
+
+        if ($slides->isEmpty() || $books->isEmpty()) {
+            return;
+        }
+
+        $colors = ['#e9ddcb', '#d8c7ae', '#f1e7d8', '#cbb79d'];
+        $turns = [-6, 3, -3, 6];
+
+        foreach ($slides as $slideIndex => $slide) {
+            $count = min(4, $books->count());
+
+            for ($slot = 0; $slot < $count; $slot++) {
+                $book = $books->get(($slideIndex * 4 + $slot) % $books->count());
+
+                $slide->books()->create([
+                    'book_id' => $book->id,
+                    'color' => $colors[$slot % count($colors)],
+                    'rotation' => $turns[$slot % count($turns)],
+                    'position' => $slot,
+                ]);
+            }
         }
     }
 

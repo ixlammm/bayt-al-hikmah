@@ -47,8 +47,7 @@ Route::prefix('admin')->middleware(EnsureIpIsAllowed::class)->name('admin.')->gr
             Route::get('/', [HeroSlideController::class, 'index'])->name('index');
             Route::get('data', [HeroSlideController::class, 'data'])->name('data');
             Route::put('data', [HeroSlideController::class, 'save'])->name('save');
-            Route::post('media', [HeroSlideController::class, 'upload'])->name('media');
-            Route::delete('media', [HeroSlideController::class, 'deleteMedia'])->name('media.destroy');
+            Route::get('books', [HeroSlideController::class, 'books'])->name('books');
         });
 
         Route::middleware('permission:categories')->group(function () {

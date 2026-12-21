@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Book;
 use App\Models\HeroSlide;
 use App\Models\HeroSlideBook;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -15,8 +16,7 @@ class HeroSlideBookFactory extends Factory
     {
         return [
             'hero_slide_id' => HeroSlide::factory(),
-            'title' => $this->faker->optional()->words(2, true),
-            'image' => 'https://placehold.co/300x450/e9ddcb/5c4a33?text=Book',
+            'book_id' => Book::factory(),
             'color' => '#e9ddcb',
             'rotation' => 0,
             'position' => 0,

@@ -55,12 +55,13 @@ Sections:
 - **Hero cards** (`/admin/hero-slides`) — a live storefront preview of the home page carousel
   (Svelte `HeroManager`, like the menu and top bar editors): switch/add/delete/reorder slides, toggle
   visibility, pick the theme, click any copy part to edit it in place, edit the button link from its
-  hover tool, and manage up to six shelf books per card. Clicking a book opens its colour picker;
-  hovering a book reveals title editing and a draggable rotation handle; the + button adds a book.
-  Each book can also use an uploaded image (stored under `hero/`), an image URL, or a published
-  catalogue book's cover. `GET /admin/hero-slides/data`, `PUT /admin/hero-slides/data`,
-  `POST/DELETE /admin/hero-slides/media`. `GET /api/home` returns the visible cards in order as
-  `hero` with each book's title, image, colour and rotation.
+  hover tool, and manage up to six shelf books per card. Each shelf book is a reference
+  (`hero_slide_books.book_id`) to a published catalogue book: clicking a book or + opens a searchable
+  picker popup showing each book's cover, title and shop name (`GET /admin/hero-slides/books?q=`);
+  hovering a book reveals a draggable rotation handle, and the selected-book panel edits its fallback
+  colour. Save with `GET/PUT /admin/hero-slides/data` sending `book_id`, colour and rotation.
+  `GET /api/home` returns visible cards as `hero`, each shelf book carrying its id, title, cover,
+  shop, `/books/{id}` link, colour and rotation; unpublished or deleted books are hidden.
 - **Categories** (`/admin/categories`) — the primary book categories, each with an Arabic display
   name, a slug used for its storefront page, description and order.
 - **Libraries** (`/admin/libraries`) — bookshops, publishers and sellers: picture, banner, physical
@@ -232,7 +233,7 @@ compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
 ## Layout
 
 - `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage,HeroSlide,HeroSlideBook}.php` — ordered via a
-  `position` column; hero shelf book images live on the public disk under `hero/` (or are URLs)
+  `position` column; hero shelf rows reference real `books` (cascade delete) plus colour and rotation
 - `app/Models/{Category,Book,BookImage,BookAuthor,BookIndexNode,Author,Library,LibraryLink}.php` — the
   catalogue; a book belongs to one library, has one primary category (`category_id`), a
   `book_category` pivot for additional categories, a `book_authors` table of author lines (each a

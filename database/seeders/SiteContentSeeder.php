@@ -62,32 +62,11 @@ class SiteContentSeeder extends Seeder
             ],
         ];
 
-        $palettes = [
-            ['e9ddcb', '5c4a33'],
-            ['d8c7ae', '4a3a28'],
-            ['f1e7d8', '6b563d'],
-            ['cbb79d', '3d3022'],
-        ];
-        $colors = ['#e9ddcb', '#d8c7ae', '#f1e7d8', '#cbb79d'];
-        $turns = [-6, 3, -3, 6];
-
         foreach ($slides as $position => $slide) {
-            $heroSlide = HeroSlide::query()->create($slide + [
+            HeroSlide::query()->create($slide + [
                 'is_visible' => true,
                 'position' => $position,
             ]);
-
-            foreach ($palettes as $bookPosition => [$bg, $fg]) {
-                $number = $position * 4 + $bookPosition + 1;
-
-                $heroSlide->books()->create([
-                    'title' => 'كتاب '.$number,
-                    'image' => "https://placehold.co/300x450/{$bg}/{$fg}?text=Book+{$number}",
-                    'color' => $colors[$bookPosition],
-                    'rotation' => $turns[$bookPosition],
-                    'position' => $bookPosition,
-                ]);
-            }
         }
     }
 

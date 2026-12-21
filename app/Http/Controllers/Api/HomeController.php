@@ -24,7 +24,7 @@ class HomeController extends Controller
         $hero = HeroSlide::query()
             ->visible()
             ->ordered()
-            ->with('books')
+            ->with(['books.book.library', 'books.book.images'])
             ->get()
             ->map(fn (HeroSlide $slide) => [
                 'id' => $slide->id,
@@ -36,9 +36,16 @@ class HomeController extends Controller
                 'cta' => $slide->cta,
                 'href' => filled($slide->href) ? $slide->href : '#',
                 'books' => $slide->books
+                    ->filter(fn (HeroSlideBook $book) => $book->book !== null && $book->book->status === Book::STATUS_PUBLISHED)
                     ->map(fn (HeroSlideBook $book) => [
-                        'title' => (string) ($book->title ?? ''),
-                        'image' => Media::url($book->image),
+                        'id' => $book->book->id,
+                        'title' => $book->book->title,
+                        'image' => Media::url($book->book->images->first()?->path),
+                        'library' => [
+                            'name' => $book->book->library?->name ?? '',
+                            'slug' => $book->book->library?->slug ?? '',
+                        ],
+                        'href' => '/books/'.$book->book->id,
                         'color' => $book->color ?? '#e9ddcb',
                         'rotation' => (int) $book->rotation,
                     ])

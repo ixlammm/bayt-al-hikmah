@@ -76,9 +76,10 @@ active or hidden, reordered, edited with a live preview.
 **بطاقات الواجهة** — the home page hero carousel cards at `/admin/hero-slides`, edited live on a
 storefront-shaped preview: switch, add, reorder, hide or delete slides, pick the theme, click any text
 part to edit it in place and edit the button link from its hover tool. Up to six shelf books per card
-can be added with +; click a book to change its colour, hover it to edit its title or drag the floating
-rotation handle to tilt it. Each book's image can be uploaded, given by URL, or picked from a published
-catalogue book's cover.
+can be added with +; each shelf book references a real published catalogue book. Clicking a book opens
+a searchable picker showing each book's cover, title and shop name; the cover, title and `/books/{id}`
+link on the storefront come from that book. Hover a book to drag its floating rotation handle, and use
+the selected-book panel to change its fallback colour.
 
 **التصنيفات** — the book categories behind the storefront's `/<slug>` pages: Arabic display name,
 slug, description and order.

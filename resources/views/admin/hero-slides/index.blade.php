@@ -18,7 +18,7 @@
 			id="hero-manager"
 			data-data-url="{{ route('admin.hero-slides.data') }}"
 			data-save-url="{{ route('admin.hero-slides.save') }}"
-			data-media-url="{{ route('admin.hero-slides.media') }}"
+			data-books-url="{{ route('admin.hero-slides.books') }}"
 		>
 			<div class="manager-loading">{{ __('admin.hero.loading') }}</div>
 		</div>

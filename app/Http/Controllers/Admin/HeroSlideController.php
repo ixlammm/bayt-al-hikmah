@@ -25,8 +25,40 @@ class HeroSlideController extends Controller
     {
         return response()->json([
             'slides' => $this->payload(),
-            'catalogueCovers' => $this->catalogueCovers(),
         ]);
+    }
+
+    /**
+     * Searchable published books for the shelf book picker popup.
+     */
+    public function books(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+
+        $books = Book::query()
+            ->published()
+            ->with(['library', 'images'])
+            ->when($query !== '', function ($builder) use ($query) {
+                $like = '%'.$query.'%';
+
+                $builder->where(function ($inner) use ($like) {
+                    $inner
+                        ->where('title', 'like', $like)
+                        ->orWhereHas('library', fn ($library) => $library->where('name', 'like', $like));
+                });
+            })
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get()
+            ->map(fn (Book $book) => [
+                'id' => $book->id,
+                'title' => $book->title,
+                'cover' => Media::url($book->images->first()?->path),
+                'shop' => $book->library?->name ?? '',
+            ])
+            ->all();
+
+        return response()->json(['books' => $books]);
     }
 
     public function save(Request $request): JsonResponse
@@ -42,8 +74,7 @@ class HeroSlideController extends Controller
             'slides.*.href' => ['nullable', 'string', 'max:255'],
             'slides.*.is_visible' => ['nullable', 'boolean'],
             'slides.*.books' => ['nullable', 'array', 'max:'.HeroSlide::MAX_BOOKS],
-            'slides.*.books.*.title' => ['nullable', 'string', 'max:150'],
-            'slides.*.books.*.image' => ['nullable', 'string', 'max:500'],
+            'slides.*.books.*.book_id' => ['required', 'integer', 'exists:books,id'],
             'slides.*.books.*.color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'slides.*.books.*.rotation' => ['nullable', 'integer', 'min:-60', 'max:60'],
         ]);
@@ -56,11 +87,9 @@ class HeroSlideController extends Controller
             }
         }
 
-        $oldImages = HeroSlideBook::query()->pluck('image')->filter()->all();
-
         DB::transaction(function () use ($data) {
             // The hero editor edits the whole carousel at once, so a save
-            // replaces the slides and their shelf books.
+            // replaces the slides and their shelf book references.
             HeroSlide::query()->delete();
 
             foreach ($data['slides'] as $position => $slide) {
@@ -78,8 +107,7 @@ class HeroSlideController extends Controller
 
                 foreach ($slide['books'] ?? [] as $bookPosition => $book) {
                     $heroSlide->books()->create([
-                        'title' => $this->text($book['title'] ?? null),
-                        'image' => $this->text($book['image'] ?? null),
+                        'book_id' => (int) $book['book_id'],
                         'color' => $book['color'] ?? '#e9ddcb',
                         'rotation' => (int) ($book['rotation'] ?? 0),
                         'position' => $bookPosition,
@@ -88,46 +116,10 @@ class HeroSlideController extends Controller
             }
         });
 
-        $newImages = HeroSlideBook::query()->pluck('image')->filter()->all();
-
-        foreach (array_diff($oldImages, $newImages) as $image) {
-            Media::delete($image);
-        }
-
         return response()->json([
             'slides' => $this->payload(),
-            'catalogueCovers' => $this->catalogueCovers(),
             'saved_at' => now()->toIso8601String(),
         ]);
-    }
-
-    public function upload(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'image' => ['required', 'image', 'max:4096'],
-        ]);
-
-        $path = $data['image']->store('hero', 'public');
-
-        return response()->json([
-            'path' => $path,
-            'url' => Media::url($path),
-        ], 201);
-    }
-
-    public function deleteMedia(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'path' => ['required', 'string', 'max:500', 'regex:#^hero/[A-Za-z0-9._-]+$#'],
-        ]);
-
-        if (! HeroSlideBook::query()->where('image', $data['path'])->exists()) {
-            Media::delete($data['path']);
-
-            return response()->json(['deleted' => true]);
-        }
-
-        return response()->json(['deleted' => false]);
     }
 
     private function text(?string $value): ?string
@@ -144,7 +136,7 @@ class HeroSlideController extends Controller
     {
         return HeroSlide::query()
             ->ordered()
-            ->with('books')
+            ->with(['books.book.library', 'books.book.images'])
             ->get()
             ->map(fn (HeroSlide $slide) => [
                 'id' => $slide->id,
@@ -156,34 +148,20 @@ class HeroSlideController extends Controller
                 'cta' => $slide->cta ?? '',
                 'href' => $slide->href ?? '',
                 'is_visible' => $slide->is_visible,
-                'books' => $slide->books->map(fn (HeroSlideBook $book) => [
-                    'id' => $book->id,
-                    'title' => $book->title ?? '',
-                    'image' => $book->image,
-                    'image_url' => Media::url($book->image),
-                    'color' => $book->color ?? '#e9ddcb',
-                    'rotation' => (int) $book->rotation,
-                ])->all(),
+                'books' => $slide->books
+                    ->filter(fn (HeroSlideBook $book) => $book->book !== null)
+                    ->map(fn (HeroSlideBook $book) => [
+                        'id' => $book->id,
+                        'book_id' => $book->book->id,
+                        'title' => $book->book->title,
+                        'image' => Media::url($book->book->images->first()?->path),
+                        'shop' => $book->book->library?->name ?? '',
+                        'color' => $book->color ?? '#e9ddcb',
+                        'rotation' => (int) $book->rotation,
+                    ])
+                    ->values()
+                    ->all(),
             ])
-            ->all();
-    }
-
-    /**
-     * @return array<int, array{title: string, image: string}>
-     */
-    private function catalogueCovers(): array
-    {
-        return Book::query()
-            ->published()
-            ->with('images')
-            ->orderBy('title')
-            ->get()
-            ->map(fn (Book $book) => [
-                'title' => $book->title,
-                'image' => Media::url($book->images->first()?->path),
-            ])
-            ->filter(fn (array $cover) => filled($cover['image']))
-            ->values()
             ->all();
     }
 }

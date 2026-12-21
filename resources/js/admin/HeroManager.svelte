@@ -1,26 +1,33 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ApiError, apiDelete, apiGet, apiPut, apiUpload } from './api';
+	import { ApiError, apiGet, apiPut } from './api';
 	import HeroEditableField from './HeroEditableField.svelte';
 	import { t, type MessageKey } from './i18n';
 
 	let {
 		dataUrl,
 		saveUrl,
-		mediaUrl
-	}: { dataUrl: string; saveUrl: string; mediaUrl: string } = $props();
+		booksUrl
+	}: { dataUrl: string; saveUrl: string; booksUrl: string } = $props();
 
 	type HeroTheme = 'sage' | 'festive' | 'winter';
 	type TextField = 'eyebrow' | 'title' | 'subtitle' | 'cta' | 'note' | 'href';
 
 	type BookNode = {
 		uid: string;
-		id: number | null;
+		bookId: number;
 		title: string;
-		image: string | null;
 		imageUrl: string | null;
+		shop: string;
 		color: string;
 		rotation: number;
+	};
+
+	type BookOption = {
+		id: number;
+		title: string;
+		cover: string | null;
+		shop: string;
 	};
 
 	type SlideNode = {
@@ -39,9 +46,10 @@
 
 	type PayloadBook = {
 		id?: number | null;
+		book_id?: number | null;
 		title?: string | null;
 		image?: string | null;
-		image_url?: string | null;
+		shop?: string | null;
 		color?: string | null;
 		rotation?: number | null;
 	};
@@ -59,10 +67,8 @@
 		books?: PayloadBook[];
 	};
 
-	type CatalogueCover = { title: string; image: string };
 	type DataResponse = {
 		slides: PayloadSlide[];
-		catalogueCovers?: CatalogueCover[];
 		saved_at?: string;
 	};
 
@@ -141,13 +147,9 @@
 	const uid = (prefix: string) => `${prefix}-${++sequence}`;
 
 	let slides = $state<SlideNode[]>([]);
-	let catalogueCovers = $state<CatalogueCover[]>([]);
 	let activeUid = $state<string | null>(null);
 	let selectedBookUid = $state<string | null>(null);
 	let editingField = $state<{ slideUid: string; field: TextField } | null>(null);
-	let editingBookTitleUid = $state<string | null>(null);
-	let colorBookUid = $state<string | null>(null);
-	let uploadingBookUid = $state<string | null>(null);
 	let rotationDrag = $state<{
 		uid: string;
 		centerX: number;
@@ -157,6 +159,14 @@
 		pointerId: number;
 	} | null>(null);
 
+	let picker = $state<{ mode: 'add' | 'replace'; bookUid: string | null } | null>(null);
+	let bookQuery = $state('');
+	let bookOptions = $state<BookOption[]>([]);
+	let booksLoading = $state(false);
+	let booksError = $state<string | null>(null);
+	let bookRequestId = 0;
+	let searchTimer: ReturnType<typeof setTimeout> | null = null;
+
 	let loading = $state(true);
 	let saving = $state(false);
 	let dirty = $state(false);
@@ -164,13 +174,16 @@
 	let error = $state<string | null>(null);
 
 	let bookElements: Record<string, HTMLElement> = {};
-	let newUploads = new Set<string>();
 
 	const active = $derived(slides.find((slide) => slide.uid === activeUid) ?? null);
-	const activeIndex = $derived(slides.findIndex((slide) => slide.uid === activeUid));
 	const selectedBook = $derived(active?.books.find((book) => book.uid === selectedBookUid) ?? null);
 	const theme = $derived(THEMES[active?.theme ?? 'sage']);
 	const visibleCount = $derived(slides.filter((slide) => slide.visible).length);
+	const currentBookId = $derived.by(() => {
+		if (!active || !picker || picker.mode !== 'replace') return null;
+
+		return active.books.find((book) => book.uid === picker?.bookUid)?.bookId ?? null;
+	});
 
 	onMount(load);
 
@@ -181,12 +194,10 @@
 		try {
 			const data = await apiGet<DataResponse>(dataUrl);
 			slides = fromPayload(data.slides ?? []);
-			catalogueCovers = data.catalogueCovers ?? [];
 			activeUid = slides[0]?.uid ?? null;
 			resetEditing();
 			dirty = false;
 			savedAt = null;
-			newUploads.clear();
 		} catch (cause) {
 			error = cause instanceof ApiError ? cause.first : t('hero.loadFailed');
 		} finally {
@@ -210,15 +221,21 @@
 			cta: slide.cta ?? '',
 			href: slide.href ?? '',
 			visible: slide.is_visible ?? true,
-			books: (slide.books ?? []).map((book) => ({
-				uid: uid('book'),
-				id: book.id ?? null,
-				title: book.title ?? '',
-				image: book.image ?? null,
-				imageUrl: book.image_url ?? book.image ?? null,
-				color: book.color ?? '#e9ddcb',
-				rotation: book.rotation ?? 0
-			}))
+			books: (slide.books ?? []).flatMap((book) =>
+				book.book_id
+					? [
+							{
+								uid: uid('book'),
+								bookId: book.book_id,
+								title: book.title ?? '',
+								imageUrl: book.image ?? null,
+								shop: book.shop ?? '',
+								color: book.color ?? '#e9ddcb',
+								rotation: book.rotation ?? 0
+							}
+						]
+					: []
+			)
 		}));
 	}
 
@@ -233,8 +250,7 @@
 			href: slide.href.trim(),
 			is_visible: slide.visible,
 			books: slide.books.map((book) => ({
-				title: book.title.trim(),
-				image: book.image,
+				book_id: book.bookId,
 				color: book.color,
 				rotation: Math.round(book.rotation)
 			}))
@@ -248,10 +264,9 @@
 
 	function resetEditing(): void {
 		editingField = null;
-		editingBookTitleUid = null;
-		colorBookUid = null;
 		selectedBookUid = null;
 		rotationDrag = null;
+		closePicker();
 	}
 
 	function findBook(bookUid: string): BookNode | null {
@@ -304,10 +319,6 @@
 
 		if (index < 0) return;
 
-		for (const book of slide.books) {
-			if (book.image && newUploads.has(book.image)) discardUpload(book.image);
-		}
-
 		slides.splice(index, 1);
 
 		if (activeUid === slide.uid) {
@@ -351,6 +362,7 @@
 	function startField(field: TextField): void {
 		if (!active) return;
 
+		closePicker();
 		editingField = { slideUid: active.uid, field };
 	}
 
@@ -365,66 +377,136 @@
 		markDirty();
 	}
 
+	/* Book picker popup. */
+
+	function openBookPicker(book: BookNode): void {
+		if (picker?.mode === 'replace' && picker.bookUid === book.uid) {
+			closePicker();
+
+			return;
+		}
+
+		startPicker('replace', book.uid);
+	}
+
+	function startPicker(mode: 'add' | 'replace', bookUid: string | null): void {
+		if (!active) return;
+		if (mode === 'add' && active.books.length >= MAX_BOOKS) return;
+
+		editingField = null;
+		rotationDrag = null;
+		selectedBookUid = bookUid;
+		picker = { mode, bookUid };
+		bookQuery = '';
+		bookOptions = [];
+		booksError = null;
+		loadBooks('');
+	}
+
+	function closePicker(): void {
+		bookRequestId += 1;
+
+		if (searchTimer) {
+			clearTimeout(searchTimer);
+			searchTimer = null;
+		}
+
+		picker = null;
+		bookQuery = '';
+		bookOptions = [];
+		booksError = null;
+		booksLoading = false;
+	}
+
+	async function loadBooks(query: string): Promise<void> {
+		const requestId = ++bookRequestId;
+		booksLoading = true;
+		booksError = null;
+
+		try {
+			const queryString = query === '' ? '' : `?q=${encodeURIComponent(query)}`;
+			const data = await apiGet<{ books: BookOption[] }>(`${booksUrl}${queryString}`);
+
+			if (requestId !== bookRequestId) return;
+
+			bookOptions = data.books ?? [];
+		} catch (cause) {
+			if (requestId !== bookRequestId) return;
+
+			bookOptions = [];
+			booksError = cause instanceof ApiError ? cause.first : t('hero.booksLoadFailed');
+		} finally {
+			if (requestId === bookRequestId) booksLoading = false;
+		}
+	}
+
+	function onBookQueryInput(value: string): void {
+		bookQuery = value;
+
+		if (searchTimer) clearTimeout(searchTimer);
+
+		searchTimer = setTimeout(() => {
+			searchTimer = null;
+			loadBooks(bookQuery.trim());
+		}, 220);
+	}
+
+	function chooseBook(option: BookOption): void {
+		if (!active || !picker) return;
+
+		if (picker.mode === 'add') {
+			if (active.books.length >= MAX_BOOKS) {
+				closePicker();
+
+				return;
+			}
+
+			const index = active.books.length;
+			const book: BookNode = {
+				uid: uid('book'),
+				bookId: option.id,
+				title: option.title,
+				imageUrl: option.cover,
+				shop: option.shop,
+				color: BOOK_COLORS[index % BOOK_COLORS.length],
+				rotation: TURNS[index % TURNS.length]
+			};
+
+			active.books.push(book);
+			selectedBookUid = book.uid;
+		} else {
+			const book = active.books.find((candidate) => candidate.uid === picker?.bookUid);
+
+			if (book) {
+				book.bookId = option.id;
+				book.title = option.title;
+				book.imageUrl = option.cover;
+				book.shop = option.shop;
+				selectedBookUid = book.uid;
+			}
+		}
+
+		markDirty();
+		closePicker();
+	}
+
 	/* Shelf books. */
 
 	function addBook(): void {
-		if (!active || active.books.length >= MAX_BOOKS) return;
-
-		const index = active.books.length;
-		const book: BookNode = {
-			uid: uid('book'),
-			id: null,
-			title: '',
-			image: null,
-			imageUrl: null,
-			color: BOOK_COLORS[index % BOOK_COLORS.length],
-			rotation: TURNS[index % TURNS.length]
-		};
-
-		active.books.push(book);
-		selectedBookUid = book.uid;
-		editingBookTitleUid = book.uid;
-		colorBookUid = null;
-		markDirty();
+		startPicker('add', null);
 	}
 
 	function removeBook(book: BookNode): void {
 		if (!active) return;
 
-		const name = book.title.trim() || t('hero.bookTitlePlaceholder');
-
-		if (!window.confirm(t('hero.deleteBookConfirm', { title: name }))) return;
-
-		if (book.image && newUploads.has(book.image)) discardUpload(book.image);
+		if (!window.confirm(t('hero.deleteBookConfirm', { title: book.title }))) return;
 
 		active.books = active.books.filter((candidate) => candidate.uid !== book.uid);
 
 		if (selectedBookUid === book.uid) selectedBookUid = null;
-		if (editingBookTitleUid === book.uid) editingBookTitleUid = null;
-		if (colorBookUid === book.uid) colorBookUid = null;
 		if (rotationDrag?.uid === book.uid) rotationDrag = null;
+		if (picker?.bookUid === book.uid) closePicker();
 
-		markDirty();
-	}
-
-	function openBookColor(book: BookNode): void {
-		selectedBookUid = book.uid;
-		editingBookTitleUid = null;
-		colorBookUid = colorBookUid === book.uid ? null : book.uid;
-	}
-
-	function startBookTitle(book: BookNode): void {
-		selectedBookUid = book.uid;
-		colorBookUid = null;
-		editingBookTitleUid = book.uid;
-	}
-
-	function finishBookTitle(): void {
-		editingBookTitleUid = null;
-	}
-
-	function updateBookTitle(book: BookNode, value: string): void {
-		book.title = value;
 		markDirty();
 	}
 
@@ -447,9 +529,9 @@
 		const centerX = rect.left + rect.width / 2;
 		const centerY = rect.top + rect.height / 2;
 
-		colorBookUid = null;
+		closePicker();
+		editingField = null;
 		selectedBookUid = book.uid;
-		editingBookTitleUid = null;
 		rotationDrag = {
 			uid: book.uid,
 			centerX,
@@ -495,80 +577,6 @@
 		};
 	}
 
-	/* Book cover images. */
-
-	function discardUpload(path: string): void {
-		newUploads.delete(path);
-
-		if (mediaUrl) {
-			apiDelete(mediaUrl, { path }).catch(() => {});
-		}
-	}
-
-	function replaceBookImage(book: BookNode, image: string | null, imageUrl: string | null): void {
-		if (book.image && book.image !== image && newUploads.has(book.image)) {
-			discardUpload(book.image);
-		}
-
-		book.image = image;
-		book.imageUrl = imageUrl;
-		markDirty();
-	}
-
-	function externalImageUrl(book: BookNode): string {
-		return book.image && /^https?:\/\//i.test(book.image) ? book.image : '';
-	}
-
-	function setBookImageUrl(book: BookNode, value: string): void {
-		const url = value.trim();
-
-		if (url === '') {
-			if (book.image && /^https?:\/\//i.test(book.image)) replaceBookImage(book, null, null);
-
-			return;
-		}
-
-		replaceBookImage(book, url, url);
-	}
-
-	async function uploadBookImage(book: BookNode, event: Event): Promise<void> {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-
-		if (!file || !mediaUrl) return;
-
-		const form = new FormData();
-		form.append('image', file);
-
-		uploadingBookUid = book.uid;
-		error = null;
-
-		try {
-			const result = await apiUpload<{ path: string; url: string }>(mediaUrl, form);
-
-			replaceBookImage(book, result.path, result.url);
-			newUploads.add(result.path);
-		} catch (cause) {
-			error = cause instanceof ApiError ? cause.first : t('hero.uploadFailed');
-		} finally {
-			uploadingBookUid = null;
-			input.value = '';
-		}
-	}
-
-	function pickCatalogueCover(book: BookNode, event: Event): void {
-		const select = event.currentTarget as HTMLSelectElement;
-		const image = select.value;
-
-		if (image) replaceBookImage(book, image, image);
-
-		select.value = '';
-	}
-
-	function removeBookImage(book: BookNode): void {
-		replaceBookImage(book, null, null);
-	}
-
 	function readableText(color: string): string {
 		let hex = color.replace('#', '');
 
@@ -592,28 +600,13 @@
 		node.select();
 	}
 
-	/* Window-level close and drag handling. */
-
-	function handleWindowPointerDown(event: PointerEvent): void {
-		if (!colorBookUid) return;
-
-		const target = event.target;
-
-		if (!(target instanceof Element)) return;
-		if (target.closest('.hero-color-pop') || target.closest('.hero-book')) return;
-
-		colorBookUid = null;
-	}
-
 	function handleWindowKeydown(event: KeyboardEvent): void {
 		if (event.key !== 'Escape') return;
 
 		if (rotationDrag) {
 			rotationDrag = null;
-		} else if (colorBookUid) {
-			colorBookUid = null;
-		} else if (editingBookTitleUid) {
-			editingBookTitleUid = null;
+		} else if (picker) {
+			closePicker();
 		} else if (editingField) {
 			editingField = null;
 		}
@@ -629,8 +622,8 @@
 		if (untitled) {
 			activeUid = untitled.uid;
 			editingField = { slideUid: untitled.uid, field: 'title' };
-			colorBookUid = null;
-			editingBookTitleUid = null;
+			rotationDrag = null;
+			closePicker();
 			error = t('hero.titleRequired');
 
 			return;
@@ -646,7 +639,6 @@
 			const data = await apiPut<DataResponse>(saveUrl, { slides: toPayload() });
 
 			slides = fromPayload(data.slides ?? []);
-			catalogueCovers = data.catalogueCovers ?? catalogueCovers;
 
 			const nextIndex = activeIndexBefore >= 0 ? Math.min(activeIndexBefore, slides.length - 1) : 0;
 			const nextActive = slides[nextIndex] ?? null;
@@ -655,10 +647,8 @@
 			selectedBookUid =
 				selectedBookIndex >= 0 ? (nextActive?.books[selectedBookIndex]?.uid ?? null) : null;
 			editingField = null;
-			editingBookTitleUid = null;
-			colorBookUid = null;
 			rotationDrag = null;
-			newUploads.clear();
+			closePicker();
 			dirty = false;
 			savedAt = data.saved_at ?? new Date().toISOString();
 		} catch (cause) {
@@ -670,10 +660,6 @@
 
 	function discard(): void {
 		if (dirty && !window.confirm(t('common.discard') + '?')) return;
-
-		for (const path of [...newUploads]) {
-			discardUpload(path);
-		}
 
 		load();
 	}
@@ -692,13 +678,7 @@
 	});
 </script>
 
-<svelte:window
-	onpointerdown={handleWindowPointerDown}
-	onpointermove={handleRotateMove}
-	onpointerup={handleRotateEnd}
-	onpointercancel={handleRotateEnd}
-	onkeydown={handleWindowKeydown}
-/>
+<svelte:window onpointermove={handleRotateMove} onpointerup={handleRotateEnd} onpointercancel={handleRotateEnd} onkeydown={handleWindowKeydown} />
 
 {#if loading}
 	<div class="manager-loading">{t('hero.loading')}</div>
@@ -856,19 +836,19 @@
 											<div
 												class="hero-book-wrap"
 												class:is-selected={selectedBookUid === book.uid}
-												class:is-editing={editingBookTitleUid === book.uid}
 												style="z-index: {active.books.length - bookIndex}"
 											>
 												<div class="hero-book-tools">
 													<button
 														type="button"
 														class="hero-tool"
-														title={t('hero.editBookTitle')}
-														aria-label={t('hero.editBookTitle')}
-														onclick={() => startBookTitle(book)}
+														title={t('hero.changeBook')}
+														aria-label={t('hero.changeBook')}
+														onclick={() => openBookPicker(book)}
 													>
 														<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-															<path d="m10.8 2.2 3 3L5.2 13.8l-3.5.5.5-3.5 8.6-8.6Z" />
+															<path d="M8 4.2c-1.2-1-3-1.4-5-1.4v8.6c2 0 3.8.4 5 1.4 1.2-1 3-1.4 5-1.4V2.8c-2 0-3.8.4-5 1.4Z" />
+															<path d="M8 4.2v8.6" />
 														</svg>
 													</button>
 													<button
@@ -898,81 +878,23 @@
 													</svg>
 												</button>
 
-												<div
+												<button
+													type="button"
 													class="hero-book"
-													role="button"
-													tabindex="0"
-													title={book.title}
+													title={book.shop ? `${book.title} — ${book.shop}` : book.title}
+													aria-label={t('hero.changeBook')}
 													style="background: {book.color}; transform: rotate({book.rotation}deg);"
 													use:trackBook={book.uid}
-													onclick={() => openBookColor(book)}
-													onkeydown={(event) => {
-														if (event.key === 'Enter' || event.key === ' ') {
-															event.preventDefault();
-															openBookColor(book);
-														}
-													}}
+													onclick={() => openBookPicker(book)}
 												>
 													{#if book.imageUrl}
 														<img src={book.imageUrl} alt={book.title} draggable="false" />
 													{:else}
 														<span class="hero-book-title" dir="auto" style="color: {readableText(book.color)}">
-															{book.title || t('hero.bookTitlePlaceholder')}
+															{book.title}
 														</span>
 													{/if}
-												</div>
-
-												{#if editingBookTitleUid === book.uid}
-													<div class="hero-book-title-editor">
-														<input
-															class="hero-book-title-input"
-															type="text"
-															dir="auto"
-															value={book.title}
-															placeholder={t('hero.bookTitlePlaceholder')}
-															aria-label={t('hero.bookTitle')}
-															maxlength="150"
-															use:focusInput
-															oninput={(event) => updateBookTitle(book, event.currentTarget.value)}
-															onkeydown={(event) => {
-																if (event.key === 'Enter' || event.key === 'Escape') {
-																	event.preventDefault();
-																	event.stopPropagation();
-																	finishBookTitle();
-																}
-															}}
-															onblur={finishBookTitle}
-														/>
-													</div>
-												{/if}
-
-												{#if colorBookUid === book.uid}
-													<div class="hero-color-pop" role="dialog" aria-label={t('hero.bookColor')}>
-														<div class="hero-color-pop-title">{t('hero.bookColor')}</div>
-														<div class="hero-color-grid">
-															{#each BOOK_COLORS as color (color)}
-																<button
-																	type="button"
-																	class="hero-swatch"
-																	class:is-active={book.color.toLowerCase() === color}
-																	style="background: {color}"
-																	title={t('hero.colorSwatch', { color })}
-																	aria-label={t('hero.colorSwatch', { color })}
-																	onclick={() => setBookColor(book, color)}
-																></button>
-															{/each}
-														</div>
-														<label class="hero-color-custom">
-															<span>{t('hero.customColor')}</span>
-															<input
-																type="color"
-																value={book.color}
-																aria-label={t('hero.customColor')}
-																oninput={(event) => setBookColor(book, event.currentTarget.value)}
-															/>
-														</label>
-													</div>
-												{/if}
+												</button>
 											</div>
 										{/each}
 
@@ -1008,6 +930,89 @@
 								></button>
 							{/each}
 						</div>
+
+						{#if picker}
+							<div
+								class="hero-picker-overlay"
+								role="presentation"
+								onclick={(event) => {
+									if (event.target === event.currentTarget) closePicker();
+								}}
+							>
+								<div class="hero-book-picker" role="dialog" aria-modal="true" aria-label={t('hero.bookPickerTitle')}>
+									<div class="hero-picker-head">
+										<div>
+											<div class="hero-picker-title">
+												{picker.mode === 'add' ? t('hero.chooseBook') : t('hero.changeBook')}
+											</div>
+											<div class="hero-picker-sub">{t('hero.bookPickerHelp')}</div>
+										</div>
+										<button
+											type="button"
+											class="hero-tool"
+											title={t('common.cancel')}
+											aria-label={t('common.cancel')}
+											onclick={closePicker}
+										>
+											✕
+										</button>
+									</div>
+
+									<div class="hero-picker-search">
+										<input
+											class="input"
+											type="search"
+											value={bookQuery}
+											placeholder={t('hero.searchBooksPlaceholder')}
+											aria-label={t('hero.searchBooks')}
+											use:focusInput
+											oninput={(event) => onBookQueryInput(event.currentTarget.value)}
+										/>
+									</div>
+
+									<div class="hero-picker-body">
+										{#if booksLoading}
+											<div class="hero-picker-state">{t('hero.loadingBooks')}</div>
+										{:else if booksError}
+											<div class="hero-picker-state is-error">{booksError}</div>
+										{:else if bookOptions.length === 0}
+											<div class="hero-picker-state">{t('hero.noBooksFound')}</div>
+										{:else}
+											<ul class="hero-picker-list">
+												{#each bookOptions as option, index (option.id)}
+													<li>
+														<button
+															type="button"
+															class="hero-picker-row"
+															class:is-current={currentBookId === option.id}
+															onclick={() => chooseBook(option)}
+														>
+															{#if option.cover}
+																<img class="hero-picker-thumb" src={option.cover} alt="" loading="lazy" />
+															{:else}
+																<span
+																	class="hero-picker-thumb hero-picker-thumb-empty"
+																	style="background: {BOOK_COLORS[(option.id + index) % BOOK_COLORS.length]}"
+																	aria-hidden="true"
+																>
+																	{option.title.slice(0, 1)}
+																</span>
+															{/if}
+															<span class="hero-picker-meta">
+																<span class="hero-picker-name" dir="auto">{option.title}</span>
+																{#if option.shop}
+																	<span class="hero-picker-shop" dir="auto">{option.shop}</span>
+																{/if}
+															</span>
+														</button>
+													</li>
+												{/each}
+											</ul>
+										{/if}
+									</div>
+								</div>
+							</div>
+						{/if}
 					</div>
 				{:else}
 					<div class="hero-empty">
@@ -1179,71 +1184,59 @@
 					{#if selectedBook}
 						{@const book = selectedBook}
 						<div class="form-stack">
-							<label class="field">
-								<span class="field-label">{t('hero.bookTitle')}</span>
-								<input
-									class="input"
-									type="text"
-									dir="auto"
-									maxlength="150"
-									value={book.title}
-									placeholder={t('hero.bookTitlePlaceholder')}
-									oninput={(event) => updateBookTitle(book, event.currentTarget.value)}
-								/>
-							</label>
-
-							<div class="field">
-								<span class="field-label">{t('hero.cover')}</span>
+							<div class="hero-selected-book">
 								{#if book.imageUrl}
-									<div class="hero-cover-preview">
-										<img class="thumb" src={book.imageUrl} alt="" />
-										<button type="button" class="btn btn-ghost btn-sm" onclick={() => removeBookImage(book)}>
-											{t('hero.removeImage')}
-										</button>
+									<img class="hero-book-cover" src={book.imageUrl} alt="" />
+								{:else}
+									<div
+										class="hero-book-cover hero-book-cover-fallback"
+										style="background: {book.color}; color: {readableText(book.color)}"
+									>
+										<span dir="auto">{book.title}</span>
 									</div>
 								{/if}
+								<div class="hero-selected-meta">
+									<div class="cell-main" dir="auto">{book.title}</div>
+									{#if book.shop}
+										<div class="cell-sub" dir="auto">{book.shop}</div>
+									{/if}
+								</div>
+							</div>
 
-								<label class="field">
-									<span class="field-label">{t('hero.imageUrl')}</span>
+							<div class="field">
+								<span class="field-label">{t('hero.bookColor')}</span>
+								<div class="hero-color-grid">
+									{#each BOOK_COLORS as color (color)}
+										<button
+											type="button"
+											class="hero-swatch"
+											class:is-active={book.color.toLowerCase() === color}
+											style="background: {color}"
+											title={t('hero.colorSwatch', { color })}
+											aria-label={t('hero.colorSwatch', { color })}
+											onclick={() => setBookColor(book, color)}
+										></button>
+									{/each}
+								</div>
+								<label class="hero-color-custom">
+									<span>{t('hero.customColor')}</span>
 									<input
-										class="input"
-										type="text"
-										dir="ltr"
-										maxlength="500"
-										value={externalImageUrl(book)}
-										placeholder="https://…"
-										onchange={(event) => setBookImageUrl(book, event.currentTarget.value)}
+										type="color"
+										value={book.color}
+										aria-label={t('hero.customColor')}
+										oninput={(event) => setBookColor(book, event.currentTarget.value)}
 									/>
 								</label>
+								<span class="field-hint">{t('hero.bookColorHelp')}</span>
+							</div>
 
-								<label class="field">
-									<span class="field-label">{t('hero.uploadImage')}</span>
-									<input
-										class="input"
-										type="file"
-										accept="image/*"
-										disabled={uploadingBookUid === book.uid}
-										onchange={(event) => uploadBookImage(book, event)}
-									/>
-								</label>
-
-								{#if uploadingBookUid === book.uid}
-									<span class="field-hint">{t('hero.uploading')}</span>
-								{/if}
-
-								{#if catalogueCovers.length > 0}
-									<label class="field">
-										<span class="field-label">{t('hero.catalogueCover')}</span>
-										<select class="input" value="" onchange={(event) => pickCatalogueCover(book, event)}>
-											<option value="">{t('hero.catalogueCoverPlaceholder')}</option>
-											{#each catalogueCovers as cover (cover.image + cover.title)}
-												<option value={cover.image}>{cover.title}</option>
-											{/each}
-										</select>
-									</label>
-								{/if}
-
-								<span class="field-hint">{t('hero.coverHelp')}</span>
+							<div class="hero-selected-actions">
+								<button type="button" class="btn btn-secondary btn-sm" onclick={() => startPicker('replace', book.uid)}>
+									{t('hero.changeBook')}
+								</button>
+								<button type="button" class="btn btn-danger btn-sm" onclick={() => removeBook(book)}>
+									{t('common.delete')}
+								</button>
 							</div>
 						</div>
 					{:else}

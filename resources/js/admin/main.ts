@@ -30,7 +30,7 @@ if (heroElement) {
 			props: {
 				dataUrl: heroElement.dataset.dataUrl ?? '',
 				saveUrl: heroElement.dataset.saveUrl ?? '',
-				mediaUrl: heroElement.dataset.mediaUrl ?? ''
+				booksUrl: heroElement.dataset.booksUrl ?? ''
 			}
 		});
 	});
