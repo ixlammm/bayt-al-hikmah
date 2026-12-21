@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * Storefront home page: the hero carousel cards, the newest published books
- * and a shelf per category that has published books.
+ * and a shelf for every category, including empty categories.
  */
 class HomeController extends Controller
 {
@@ -62,29 +62,32 @@ class HomeController extends Controller
             ->get();
 
         $categories = Category::query()
-            ->whereHas('books', fn ($query) => $query->where('status', Book::STATUS_PUBLISHED))
             ->withCount(['books' => fn ($query) => $query->where('status', Book::STATUS_PUBLISHED)])
             ->orderByDesc('books_count')
             ->orderBy('position')
-            ->limit(6)
+            ->orderBy('id')
             ->get();
 
         $shelves = $categories
             ->map(function (Category $category) use ($relations, $presenter) {
-                $categoryBooks = Book::query()
-                    ->published()
-                    ->where('category_id', $category->id)
-                    ->with($relations)
-                    ->orderByDesc('id')
-                    ->limit(12)
-                    ->get();
+                $booksCount = (int) $category->getAttribute('books_count');
+
+                $categoryBooks = $booksCount === 0
+                    ? collect()
+                    : Book::query()
+                        ->published()
+                        ->where('category_id', $category->id)
+                        ->with($relations)
+                        ->orderByDesc('id')
+                        ->limit(12)
+                        ->get();
 
                 return [
                     'category' => [
                         'name' => $category->name,
                         'slug' => $category->slug,
                         'description' => $category->description,
-                        'books_count' => (int) $category->getAttribute('books_count'),
+                        'books_count' => $booksCount,
                     ],
                     'books' => $categoryBooks
                         ->map(fn (Book $book) => $presenter->payload($book))
