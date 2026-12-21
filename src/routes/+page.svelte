@@ -60,14 +60,16 @@
 				{/if}
 
 				{#each home.shelves as shelf (shelf.category.slug)}
-					<div class="col-span-1 my-3 flex w-full flex-col px-4 lg:col-span-2 lg:my-0 lg:px-0">
-						<BookCardShelf
-							title={shelf.category.name}
-							titleHref={`/${shelf.category.slug}`}
-							viewAllHref={`/${shelf.category.slug}`}
-							books={shelf.books}
-						/>
-					</div>
+					{#if shelf.books.length}
+						<div class="col-span-1 my-3 flex w-full flex-col px-4 lg:col-span-2 lg:my-0 lg:px-0">
+							<BookCardShelf
+								title={shelf.category.name}
+								titleHref={`/${shelf.category.slug}`}
+								viewAllHref={`/${shelf.category.slug}`}
+								books={shelf.books}
+							/>
+						</div>
+					{/if}
 				{/each}
 
 				{#if home.books.length === 0 && home.shelves.length === 0}

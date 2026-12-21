@@ -183,8 +183,8 @@ adapter-node's default body limit too (`BODY_SIZE_LIMIT=50M`).
 - Autoplaying hero carousel with dots and pause control, managed from the admin **Hero cards**
   live editor (text, theme, link and shelf books referencing real catalogue books that link to their
   `/books/{id}` pages, with cover, title, shop, colour and rotation)
-- Catalogue-driven home shelves filled from the newest published books and every category, with
-  disabled arrows and a “no books yet” message on empty categories, plus a seller call-to-action banner
+- Catalogue-driven home shelves filled from the newest published books and categories that have
+  published books, plus a seller call-to-action banner and an empty state when no books are published
 - Mission dialog (Bits UI `Dialog`), footer with expandable link columns, newsletter, placeholder
   badges and cookie consent bar
 
