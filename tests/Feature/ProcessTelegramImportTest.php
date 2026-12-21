@@ -11,6 +11,7 @@ use App\Models\PointTransaction;
 use App\Models\TelegramImport;
 use App\Models\TelegramImportBook;
 use App\Services\Ai\AiClient;
+use App\Services\Covers\StoreCoverFinder;
 use App\Services\PointLedger;
 use App\Services\Telegram\AuthorMatcher;
 use App\Services\Telegram\BookExtractor;
@@ -173,6 +174,71 @@ class ProcessTelegramImportTest extends TestCase
         $this->assertSame([0, 1], TelegramImportBook::query()->orderBy('id')->pluck('book_index')->all());
     }
 
+    public function test_a_matched_store_cover_replaces_the_telegram_photo(): void
+    {
+        $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
+
+        $import = $this->queuedImport();
+        $this->runJob(
+            $import,
+            $this->fakeScraper([$this->posts()[0]]),
+            $this->lastFake,
+            function ($media, $jobImport, $candidate) {
+                $path = "imports/{$jobImport->id}/candidate-{$candidate->id}.jpg";
+                Storage::disk('public')->put($path, 'telegram-photo');
+
+                return $path;
+            },
+            function ($jobImport, $candidate) {
+                $this->assertSame('الاقتداء في معرفة الوقف والابتداء', $candidate->title);
+                $path = "imports/{$jobImport->id}/candidate-{$candidate->id}-store.jpg";
+                Storage::disk('public')->put($path, 'store-cover');
+
+                return [
+                    'path' => $path,
+                    'match' => [
+                        'store' => 'almohadith',
+                        'product_id' => '123',
+                        'inliers' => 40,
+                    ],
+                ];
+            },
+        );
+
+        $candidate = TelegramImportBook::query()->firstOrFail();
+
+        $this->assertSame("imports/{$import->id}/candidate-{$candidate->id}-store.jpg", $candidate->cover_path);
+        $this->assertSame('almohadith', $candidate->source_match['store']);
+        Storage::disk('public')->assertExists($candidate->cover_path);
+        Storage::disk('public')->assertMissing("imports/{$import->id}/candidate-{$candidate->id}.jpg");
+    }
+
+    public function test_a_missing_store_match_keeps_the_telegram_photo(): void
+    {
+        $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
+
+        $import = $this->queuedImport();
+        $this->runJob(
+            $import,
+            $this->fakeScraper([$this->posts()[0]]),
+            $this->lastFake,
+            function ($media, $jobImport, $candidate) {
+                $path = "imports/{$jobImport->id}/candidate-{$candidate->id}.jpg";
+                Storage::disk('public')->put($path, 'telegram-photo');
+
+                return $path;
+            },
+            fn () => null,
+        );
+
+        $candidate = TelegramImportBook::query()->firstOrFail();
+
+        $this->assertStringEndsWith('.jpg', $candidate->cover_path);
+        $this->assertStringNotContainsString('-store.', $candidate->cover_path);
+        $this->assertNull($candidate->source_match);
+        Storage::disk('public')->assertExists($candidate->cover_path);
+    }
+
     /** @var list<FakeAiClient> */
     private array $fakes = [];
 
@@ -272,14 +338,23 @@ class ProcessTelegramImportTest extends TestCase
         ];
     }
 
-    private function runJob(TelegramImport $import, TelegramScraper $scraper, FakeAiClient $fake): void
-    {
+    private function runJob(
+        TelegramImport $import,
+        TelegramScraper $scraper,
+        FakeAiClient $fake,
+        ?callable $downloadCover = null,
+        ?callable $findStoreCover = null,
+    ): void {
         $this->app->instance(TelegramScraper::class, $scraper);
         $this->app->instance(AiClient::class, $fake);
 
         $covers = Mockery::mock(CoverDownloader::class);
-        $covers->shouldReceive('download')->andReturn(null);
+        $covers->shouldReceive('download')->andReturnUsing($downloadCover ?? fn () => null);
         $this->app->instance(CoverDownloader::class, $covers);
+
+        $storeCovers = Mockery::mock(StoreCoverFinder::class);
+        $storeCovers->shouldReceive('find')->andReturnUsing($findStoreCover ?? fn () => null);
+        $this->app->instance(StoreCoverFinder::class, $storeCovers);
 
         $job = new ProcessTelegramImport($import->id);
         $job->handle(
@@ -289,6 +364,7 @@ class ProcessTelegramImportTest extends TestCase
             app(AuthorMatcher::class),
             app(PointLedger::class),
             app(CoverDownloader::class),
+            app(StoreCoverFinder::class),
         );
     }
 }

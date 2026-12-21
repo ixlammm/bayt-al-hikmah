@@ -409,6 +409,7 @@ class StoreImportController extends Controller
                 'slug' => $candidate->category->slug,
             ] : null,
             'cover' => Media::url($candidate->cover_path),
+            'source_match' => $candidate->source_match,
             'status' => $candidate->status,
             'book_id' => $candidate->book_id,
         ];

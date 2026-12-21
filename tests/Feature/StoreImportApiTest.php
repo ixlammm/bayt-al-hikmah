@@ -135,6 +135,7 @@ class StoreImportApiTest extends TestCase
             'publisher' => 'دار اللؤلؤة',
             'price' => 11500,
             'cover_path' => 'imports/'.$import->id.'/candidate-1.jpg',
+            'source_match' => ['store' => 'ibnaljawzi', 'product_id' => '42'],
             'author_matches' => [],
         ]);
         $skipped = TelegramImportBook::factory()->create([
@@ -170,6 +171,7 @@ class StoreImportApiTest extends TestCase
             ->assertJsonPath('books.0.publisher', 'دار اللؤلؤة')
             ->assertJsonPath('books.0.price', 11500)
             ->assertJsonPath('books.0.authors', ['ابن الجوزي', 'محقق آخر'])
+            ->assertJsonPath('import.candidates.0.source_match.store', 'ibnaljawzi')
             ->assertJsonPath('import.status', TelegramImport::STATUS_COMPLETED);
 
         $book = Book::query()->firstOrFail();

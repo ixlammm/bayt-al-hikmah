@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'category_id',
     'author_matches',
     'cover_path',
+    'source_match',
     'status',
     'book_id',
 ])]
@@ -50,6 +51,7 @@ class TelegramImportBook extends Model
             'volumes_count' => 'integer',
             'price' => 'integer',
             'author_matches' => 'array',
+            'source_match' => 'array',
         ];
     }
 

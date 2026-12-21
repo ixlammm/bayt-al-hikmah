@@ -1,0 +1,310 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Exceptions\CoverMatcherException;
+use App\Models\Library;
+use App\Models\TelegramImport;
+use App\Models\TelegramImportBook;
+use App\Services\Covers\CoverMatcher;
+use App\Services\Covers\HttpCoverMatcher;
+use App\Services\Covers\SallaStoreSearch;
+use App\Services\Covers\StoreCoverFinder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Mockery;
+use Tests\TestCase;
+
+class StoreCoverFinderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** 1x1 transparent PNG. */
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII=';
+
+    public function test_it_searches_both_salla_stores_and_takes_five_candidates_each(): void
+    {
+        config([
+            'covers.candidates_per_store' => 5,
+            'covers.stores' => [
+                ['key' => 'almohadith', 'store_identifier' => '1113378127', 'origin' => 'https://almohadith.com'],
+                ['key' => 'ibnaljawzi', 'store_identifier' => '551154196', 'origin' => 'https://ibnaljawzi.com'],
+            ],
+        ]);
+
+        $products = [];
+
+        for ($i = 1; $i <= 7; $i++) {
+            $products[] = [
+                'id' => (string) (1000 + $i),
+                'name' => 'كتاب '.$i,
+                'url' => 'https://store.test/p/'.$i,
+                'image' => ['url' => 'https://cdn.salla.sa/store/img-'.$i.'.jpg'],
+                'original_image' => 'https://cdn.salla.sa/store/orig-'.$i.'.jpg',
+                'price' => 100 + $i,
+                'currency' => 'SAR',
+            ];
+        }
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => function (Request $request) use ($products) {
+                if ($request->hasHeader('store-identifier', '1113378127')) {
+                    return Http::response(['data' => $products]);
+                }
+
+                return Http::response(['data' => array_map(
+                    fn (array $product) => [...$product, 'id' => 'b'.$product['id']],
+                    $products,
+                )]);
+            },
+        ]);
+
+        $candidates = app(SallaStoreSearch::class)->search('كتاب');
+
+        $this->assertCount(10, $candidates);
+        $this->assertSame(['almohadith:1001', 'almohadith:1002', 'almohadith:1003', 'almohadith:1004', 'almohadith:1005', 'ibnaljawzi:b1001', 'ibnaljawzi:b1002', 'ibnaljawzi:b1003', 'ibnaljawzi:b1004', 'ibnaljawzi:b1005'], array_column($candidates, 'id'));
+        $this->assertSame('https://cdn.salla.sa/store/img-1.jpg', $candidates[0]['image_url']);
+        $this->assertSame('https://cdn.salla.sa/store/orig-1.jpg', $candidates[0]['original_image']);
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request) => $request->hasHeader('store-identifier', '1113378127')
+            && $request->hasHeader('origin', 'https://almohadith.com')
+            && $request['source'] === 'search'
+            && $request['source_value'] === 'كتاب');
+        Http::assertSent(fn (Request $request) => $request->hasHeader('store-identifier', '551154196'));
+    }
+
+    public function test_a_failing_store_does_not_stop_the_other_store(): void
+    {
+        config([
+            'covers.candidates_per_store' => 5,
+            'covers.stores' => [
+                ['key' => 'almohadith', 'store_identifier' => '1113378127', 'origin' => 'https://almohadith.com'],
+                ['key' => 'ibnaljawzi', 'store_identifier' => '551154196', 'origin' => 'https://ibnaljawzi.com'],
+            ],
+        ]);
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => function (Request $request) {
+                if ($request->hasHeader('store-identifier', '1113378127')) {
+                    return Http::response('down', 500);
+                }
+
+                return Http::response(['data' => [[
+                    'id' => '42',
+                    'name' => 'كتاب',
+                    'url' => 'https://ibnaljawzi.com/p',
+                    'image' => ['url' => 'https://cdn.salla.sa/cover.jpg'],
+                    'original_image' => 'https://cdn.salla.sa/cover.jpg',
+                    'price' => 25,
+                    'currency' => 'SAR',
+                ]]]);
+            },
+        ]);
+
+        $candidates = app(SallaStoreSearch::class)->search('كتاب');
+
+        $this->assertCount(1, $candidates);
+        $this->assertSame('ibnaljawzi:42', $candidates[0]['id']);
+    }
+
+    public function test_it_saves_the_matched_store_cover_and_returns_match_metadata(): void
+    {
+        Storage::fake('public');
+
+        [$import, $candidate] = $this->candidate();
+        $photo = base64_decode(self::PNG);
+        Storage::disk('public')->put($candidate->cover_path, $photo);
+
+        config([
+            'covers.stores' => [
+                ['key' => 'almohadith', 'store_identifier' => '1113378127', 'origin' => 'https://almohadith.com'],
+                ['key' => 'ibnaljawzi', 'store_identifier' => '551154196', 'origin' => 'https://ibnaljawzi.com'],
+            ],
+        ]);
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => function (Request $request) {
+                if ($request->hasHeader('store-identifier', '1113378127')) {
+                    return Http::response(['data' => [[
+                        'id' => '10',
+                        'name' => 'عنوان آخر',
+                        'url' => 'https://almohadith.com/p10',
+                        'image' => ['url' => 'https://cdn.salla.sa/a.jpg'],
+                        'original_image' => 'https://cdn.salla.sa/a.jpg',
+                    ]]]);
+                }
+
+                return Http::response(['data' => [[
+                    'id' => '42',
+                    'name' => 'قلب الأدلة على الطوائف المضلة',
+                    'url' => 'https://ibnaljawzi.com/p42',
+                    'image' => ['url' => 'https://cdn.salla.sa/match.jpg'],
+                    'original_image' => 'https://cdn.salla.sa/original.jpg',
+                    'price' => 149.5,
+                    'currency' => 'SAR',
+                ]]]);
+            },
+            'https://cdn.salla.sa/*' => Http::response(base64_decode(self::PNG)),
+        ]);
+
+        $matcher = Mockery::mock(CoverMatcher::class);
+        $matcher->shouldReceive('bestMatch')->once()->withArgs(function (string $receivedPhoto, array $payload) use ($photo) {
+            return $receivedPhoto === $photo
+                && count($payload) === 2
+                && $payload[0]['id'] === 'almohadith:10'
+                && $payload[1]['id'] === 'ibnaljawzi:42'
+                && $payload[1]['image'] === base64_decode(self::PNG);
+        })->andReturn([
+            'id' => 'ibnaljawzi:42',
+            'score' => 120.5,
+            'inliers' => 80,
+            'good_matches' => 90,
+            'inlier_ratio' => 0.88,
+            'correlation' => 0.97,
+            'coverage' => 0.62,
+            'area_fraction' => 0.2,
+        ]);
+
+        $this->app->instance(CoverMatcher::class, $matcher);
+
+        $result = app(StoreCoverFinder::class)->find($import, $candidate);
+
+        $this->assertNotNull($result);
+        $this->assertSame("imports/{$import->id}/candidate-{$candidate->id}-store.png", $result['path']);
+        Storage::disk('public')->assertExists($result['path']);
+        $this->assertSame('ibnaljawzi', $result['match']['store']);
+        $this->assertSame('42', $result['match']['product_id']);
+        $this->assertSame('https://ibnaljawzi.com/p42', $result['match']['url']);
+        $this->assertSame('https://cdn.salla.sa/original.jpg', $result['match']['image_url']);
+        $this->assertSame(80, $result['match']['inliers']);
+        $this->assertSame(120.5, $result['match']['score']);
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://cdn.salla.sa/original.jpg');
+    }
+
+    public function test_it_returns_null_when_the_matcher_finds_nothing_or_fails(): void
+    {
+        Storage::fake('public');
+
+        [$import, $candidate] = $this->candidate();
+        Storage::disk('public')->put($candidate->cover_path, base64_decode(self::PNG));
+
+        config([
+            'covers.stores' => [
+                ['key' => 'ibnaljawzi', 'store_identifier' => '551154196', 'origin' => 'https://ibnaljawzi.com'],
+            ],
+        ]);
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => Http::response(['data' => [[
+                'id' => '42',
+                'name' => 'كتاب',
+                'image' => ['url' => 'https://cdn.salla.sa/match.jpg'],
+                'original_image' => 'https://cdn.salla.sa/match.jpg',
+            ]]]),
+            'https://cdn.salla.sa/*' => Http::response(base64_decode(self::PNG)),
+        ]);
+
+        $matcher = Mockery::mock(CoverMatcher::class);
+        $matcher->shouldReceive('bestMatch')->once()->andReturn(null);
+        $this->app->instance(CoverMatcher::class, $matcher);
+
+        $this->assertNull(app(StoreCoverFinder::class)->find($import, $candidate));
+
+        $matcher = Mockery::mock(CoverMatcher::class);
+        $matcher->shouldReceive('bestMatch')->once()->andThrow(CoverMatcherException::unavailable());
+        $this->app->instance(CoverMatcher::class, $matcher);
+
+        $this->assertNull(app(StoreCoverFinder::class)->find($import, $candidate));
+    }
+
+    public function test_http_matcher_sends_base64_images_and_validates_the_response(): void
+    {
+        config([
+            'covers.matcher_url' => 'http://covers.test',
+            'covers.matcher_token' => 'secret-token',
+        ]);
+
+        Http::fake([
+            'http://covers.test/match' => Http::response([
+                'best' => [
+                    'id' => 'ibnaljawzi:42',
+                    'score' => 99.5,
+                    'inliers' => 55,
+                    'good_matches' => 60,
+                    'inlier_ratio' => 0.92,
+                    'correlation' => 0.98,
+                    'coverage' => 0.5,
+                    'area_fraction' => 0.1,
+                ],
+            ]),
+        ]);
+
+        $result = app(HttpCoverMatcher::class)->bestMatch('photo-bytes', [
+            ['id' => 'almohadith:10', 'image' => 'candidate-1'],
+            ['id' => 'ibnaljawzi:42', 'image' => 'candidate-2'],
+        ]);
+
+        $this->assertSame('ibnaljawzi:42', $result['id']);
+        $this->assertSame(55, $result['inliers']);
+        $this->assertSame(99.5, $result['score']);
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'http://covers.test/match'
+            && $request->hasHeader('Authorization', 'Bearer secret-token')
+            && $request['photo'] === base64_encode('photo-bytes')
+            && $request['candidates'][0] === ['id' => 'almohadith:10', 'image' => base64_encode('candidate-1')]
+            && $request['candidates'][1] === ['id' => 'ibnaljawzi:42', 'image' => base64_encode('candidate-2')]);
+    }
+
+    public function test_http_matcher_returns_null_when_no_candidate_matches(): void
+    {
+        config([
+            'covers.matcher_url' => 'http://covers.test',
+            'covers.matcher_token' => 'secret-token',
+        ]);
+
+        Http::fake(['http://covers.test/match' => Http::response(['best' => null, 'matches' => []])]);
+
+        $this->assertNull(app(HttpCoverMatcher::class)->bestMatch('photo', [
+            ['id' => 's:1', 'image' => 'image'],
+        ]));
+    }
+
+    public function test_http_matcher_rejects_an_unknown_candidate_id(): void
+    {
+        config([
+            'covers.matcher_url' => 'http://covers.test',
+            'covers.matcher_token' => 'secret-token',
+        ]);
+
+        Http::fake(['http://covers.test/match' => Http::response(['best' => ['id' => 'unknown:1']])]);
+
+        $this->expectException(CoverMatcherException::class);
+
+        app(HttpCoverMatcher::class)->bestMatch('photo', [
+            ['id' => 's:1', 'image' => 'image'],
+        ]);
+    }
+
+    /** @return array{TelegramImport, TelegramImportBook} */
+    private function candidate(): array
+    {
+        $library = Library::factory()->create();
+        $import = TelegramImport::factory()->create([
+            'library_id' => $library->id,
+            'channel' => 'ilmsafi',
+            'status' => TelegramImport::STATUS_EXTRACTING,
+        ]);
+        $candidate = TelegramImportBook::factory()->create([
+            'telegram_import_id' => $import->id,
+            'library_id' => $library->id,
+            'title' => 'قلب الأدلة على الطوائف المضلة',
+            'cover_path' => "imports/{$import->id}/candidate-1.png",
+        ]);
+
+        return [$import, $candidate];
+    }
+}

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Services\Ai\AiClient;
 use App\Services\Ai\GeminiClient;
+use App\Services\Covers\CoverMatcher;
+use App\Services\Covers\HttpCoverMatcher;
 use App\Services\Embeddings\EmbeddingClient;
 use App\Services\Embeddings\Model2VecClient;
 use Illuminate\Support\ServiceProvider;
@@ -16,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AiClient::class, GeminiClient::class);
+        $this->app->bind(CoverMatcher::class, HttpCoverMatcher::class);
         $this->app->bind(EmbeddingClient::class, Model2VecClient::class);
     }
 

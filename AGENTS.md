@@ -230,7 +230,20 @@ idempotent and re-embeds authors from another model. Run
 `MODEL2VEC_URL`, `MODEL2VEC_TOKEN` and `MODEL2VEC_MODEL`. The queue
 needs a worker (`php artisan queue:work --tries=2 --timeout=300`); the deploy
 compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
-`TGSCRAPER_TOKEN` to `.env`.
+`TGSCRAPER_TOKEN`, plus `COVER_MATCHER_TOKEN` for the cover matcher, to `.env`.
+
+Cover matching: after downloading a book's Telegram photo, `ProcessTelegramImport`
+calls `App\Services\Covers\StoreCoverFinder`. It searches both partner Salla
+storefronts (`almohadith.com`, `ibnaljawzi.com`) through the shared
+`api.salla.dev/store/v1/products` endpoint, distinguished by the
+`store-identifier` header, and takes the first five products per store. It then
+asks the internal OpenCV service `covers/` to find one of those covers inside
+the Telegram photo (SIFT + RANSAC homography, robust to perspective, rotation
+and multi-book photos) through `App\Services\Covers\CoverMatcher`. On a match
+the searched store cover replaces the Telegram photo and the chosen product
+metadata is stored in `telegram_import_books.source_match`; otherwise the
+Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API
+uses `COVER_MATCHER_URL` and `COVER_MATCHER_TOKEN`.
 
 ## Layout
 

@@ -8,6 +8,7 @@ use App\Exceptions\TelegramScraperException;
 use App\Models\Book;
 use App\Models\TelegramImport;
 use App\Models\TelegramImportBook;
+use App\Services\Covers\StoreCoverFinder;
 use App\Services\PointLedger;
 use App\Services\Telegram\AuthorMatcher;
 use App\Services\Telegram\BookExtractor;
@@ -23,6 +24,7 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
@@ -55,6 +57,7 @@ class ProcessTelegramImport implements ShouldQueue
         AuthorMatcher $matcher,
         PointLedger $ledger,
         CoverDownloader $covers,
+        StoreCoverFinder $storeCovers,
     ): void {
         $import = TelegramImport::query()->with('library')->find($this->importId);
 
@@ -205,6 +208,22 @@ class ProcessTelegramImport implements ShouldQueue
 
             if ($cover !== null) {
                 $candidate->update(['cover_path' => $cover]);
+
+                // Look for the same cover in the partner stores and prefer
+                // that clean cover when the matching service finds it in the
+                // imported Telegram photo. Any failure keeps the Telegram photo.
+                $matched = $storeCovers->find($import, $candidate);
+
+                if ($matched !== null) {
+                    $candidate->update([
+                        'cover_path' => $matched['path'],
+                        'source_match' => $matched['match'],
+                    ]);
+
+                    if ($matched['path'] !== $cover) {
+                        Storage::disk('public')->delete($cover);
+                    }
+                }
             }
         }
 
