@@ -174,6 +174,31 @@ class ProcessTelegramImportTest extends TestCase
         $this->assertSame([0, 1], TelegramImportBook::query()->orderBy('id')->pluck('book_index')->all());
     }
 
+    public function test_candidates_are_persisted_as_each_extraction_batch_completes(): void
+    {
+        config(['ai.extraction_batch' => 1]);
+
+        $fake = new FakeAiClient;
+        $fake->queueJson(['results' => [
+            ['message_id' => 101, 'books' => [['title' => 'الكتاب الأول', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+        $fake->queueJson(['results' => [
+            ['message_id' => 102, 'books' => [['title' => 'الكتاب الثاني', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+
+        $counts = [];
+        $fake->afterResult = function () use (&$counts): void {
+            $counts[] = TelegramImportBook::query()->count();
+        };
+
+        $import = $this->queuedImport();
+        $this->runJob($import, $this->fakeScraper($this->posts()), $fake);
+
+        $this->assertSame([1, 2], $counts);
+        $this->assertSame(2, TelegramImportBook::query()->count());
+        $this->assertSame(TelegramImport::STATUS_REVIEW, $import->fresh()->status);
+    }
+
     public function test_a_matched_store_cover_replaces_the_telegram_photo(): void
     {
         $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
@@ -366,7 +391,7 @@ class ProcessTelegramImportTest extends TestCase
         $this->app->instance(CoverDownloader::class, $covers);
 
         $storeCovers = Mockery::mock(StoreCoverFinder::class);
-        $storeCovers->shouldReceive('findMany')->andReturnUsing(function ($jobImport, $candidates) use ($findStoreCover) {
+        $storeCovers->shouldReceive('findMany')->andReturnUsing(function ($jobImport, $candidates, $onChunk = null) use ($findStoreCover) {
             $results = [];
 
             foreach ($candidates as $candidate) {
@@ -375,6 +400,10 @@ class ProcessTelegramImportTest extends TestCase
                 if ($result !== null) {
                     $results[(int) $candidate->id] = $result;
                 }
+            }
+
+            if ($results !== [] && is_callable($onChunk)) {
+                $onChunk($results);
             }
 
             return $results;

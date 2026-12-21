@@ -100,8 +100,117 @@ class ProcessTelegramImport implements ShouldQueue
             return;
         }
 
+        $created = 0;
+        $failed = 0;
+        $limitReached = false;
+        $bookIndexes = [];
+        $createdItems = [];
+        $authorTargets = [];
+        $questions = [];
+
+        // Candidates are persisted as soon as their extraction batch arrives,
+        // so the review page can show and edit them while the rest of the
+        // import is still running.
+        $processExtractedBooks = function (array $batchBooks) use (
+            &$created,
+            &$failed,
+            &$limitReached,
+            &$bookIndexes,
+            &$createdItems,
+            &$authorTargets,
+            &$questions,
+            $capacity,
+            $cost,
+            $import,
+            $posts,
+            $ledger,
+        ): void {
+            foreach ($batchBooks as $messageId => $items) {
+                $messageId = (int) $messageId;
+
+                foreach ($items as $book) {
+                    if ($created >= $capacity) {
+                        $limitReached = true;
+
+                        return;
+                    }
+
+                    $bookIndex = $bookIndexes[$messageId] ?? 0;
+                    $bookIndexes[$messageId] = $bookIndex + 1;
+                    $post = $this->postFor($posts, $messageId);
+                    $authorNames = is_array($book['authors'] ?? null) ? $book['authors'] : [];
+                    $pendingAuthors = array_map(fn (string $name) => [
+                        'name' => $name,
+                        'status' => 'unmatched',
+                        'matched' => null,
+                        'candidates' => [],
+                    ], $authorNames);
+
+                    try {
+                        $candidate = DB::transaction(function () use ($import, $post, $book, $pendingAuthors, $cost, $ledger, $bookIndex) {
+                            $candidate = TelegramImportBook::query()->create([
+                                'telegram_import_id' => $import->id,
+                                'library_id' => $import->library_id,
+                                'channel' => $import->channel,
+                                'message_id' => $post['id'],
+                                'book_index' => $bookIndex,
+                                'message_url' => $post['url'] ?: null,
+                                'posted_at' => $post['date'] ? Carbon::parse($post['date']) : null,
+                                'source_text' => $post['text'],
+                                'title' => $book['title'],
+                                'volumes_count' => $book['volumes_count'],
+                                'paper_quality' => $book['paper_quality'],
+                                'verifier' => $book['verifier'],
+                                'publisher' => $book['publisher'],
+                                'price' => $book['price'] ?? null,
+                                'details' => $book['details'],
+                                'category_id' => $book['category_id'],
+                                'author_matches' => $pendingAuthors,
+                                'status' => TelegramImportBook::STATUS_EXTRACTED,
+                            ]);
+
+                            $ledger->spend(
+                                $import->library,
+                                $cost,
+                                PointReason::TelegramExtract,
+                                'telegram_import_book',
+                                $candidate->id,
+                                'Telegram import: '.$import->channel,
+                            );
+
+                            return $candidate;
+                        });
+                    } catch (InsufficientPoints) {
+                        $limitReached = true;
+
+                        return;
+                    } catch (Throwable) {
+                        $failed++;
+
+                        continue;
+                    }
+
+                    $created++;
+                    $import->increment('points_spent', $cost);
+                    $import->increment('books_found');
+                    $createdItems[] = [
+                        'candidate' => $candidate,
+                        'media' => is_array($post['media'] ?? null) ? $post['media'] : [],
+                    ];
+                    $authorTargets[] = [
+                        'candidate' => $candidate,
+                        'names' => $authorNames,
+                    ];
+
+                    foreach ($authorNames as $name) {
+                        $questions[] = ['name' => $name, 'title' => $book['title']];
+                    }
+                }
+            }
+        };
+
         try {
-            $extracted = $extractor->extract($posts);
+            $extracted = $extractor->extract($posts, $processExtractedBooks);
         } catch (Throwable $exception) {
             $this->stop($import, 'The posts could not be read right now.');
             report($exception);
@@ -109,109 +218,31 @@ class ProcessTelegramImport implements ShouldQueue
             return;
         }
 
-        $books = [];
+        $failed += count($extracted['failed']);
 
-        foreach ($extracted['books'] as $messageId => $items) {
-            foreach ($items as $book) {
-                if (count($books) >= $capacity) {
-                    break 2;
+        if ($authorTargets !== [] && $questions !== []) {
+            $matches = $matcher->matchMany($questions);
+            $matchPosition = 0;
+
+            foreach ($authorTargets as $target) {
+                $authorMatches = [];
+
+                foreach ($target['names'] as $name) {
+                    $authorMatches[] = $matches[$matchPosition++] ?? [
+                        'name' => $name,
+                        'status' => 'unmatched',
+                        'matched' => null,
+                        'candidates' => [],
+                    ];
                 }
 
-                $books[] = [
-                    'message_id' => (int) $messageId,
-                    'book' => $book,
-                ];
+                $target['candidate']->update(['author_matches' => $authorMatches]);
             }
-        }
-
-        $limitReached = $this->countBooks($extracted['books']) > $capacity;
-        $questions = [];
-
-        foreach ($books as $entry) {
-            foreach ($entry['book']['authors'] as $name) {
-                $questions[] = ['name' => $name, 'title' => $entry['book']['title']];
-            }
-        }
-
-        $matches = $questions === [] ? [] : $matcher->matchMany($questions);
-        $matchPosition = 0;
-        $created = 0;
-        $failed = count($extracted['failed']);
-        $bookIndexes = [];
-        $createdItems = [];
-
-        foreach ($books as $entry) {
-            $book = $entry['book'];
-            $authorMatches = [];
-            $messageId = (int) $entry['message_id'];
-            $bookIndex = $bookIndexes[$messageId] ?? 0;
-            $bookIndexes[$messageId] = $bookIndex + 1;
-
-            foreach ($book['authors'] as $name) {
-                $authorMatches[] = $matches[$matchPosition++] ?? [
-                    'name' => $name,
-                    'status' => 'unmatched',
-                    'matched' => null,
-                    'candidates' => [],
-                ];
-            }
-
-            $post = $this->postFor($posts, $messageId);
-
-            try {
-                $candidate = DB::transaction(function () use ($import, $post, $book, $authorMatches, $cost, $ledger, $bookIndex) {
-                    $candidate = TelegramImportBook::query()->create([
-                        'telegram_import_id' => $import->id,
-                        'library_id' => $import->library_id,
-                        'channel' => $import->channel,
-                        'message_id' => $post['id'],
-                        'book_index' => $bookIndex,
-                        'message_url' => $post['url'] ?: null,
-                        'posted_at' => $post['date'] ? Carbon::parse($post['date']) : null,
-                        'source_text' => $post['text'],
-                        'title' => $book['title'],
-                        'volumes_count' => $book['volumes_count'],
-                        'paper_quality' => $book['paper_quality'],
-                        'verifier' => $book['verifier'],
-                        'publisher' => $book['publisher'],
-                        'price' => $book['price'] ?? null,
-                        'details' => $book['details'],
-                        'category_id' => $book['category_id'],
-                        'author_matches' => $authorMatches,
-                        'status' => TelegramImportBook::STATUS_EXTRACTED,
-                    ]);
-
-                    $ledger->spend(
-                        $import->library,
-                        $cost,
-                        PointReason::TelegramExtract,
-                        'telegram_import_book',
-                        $candidate->id,
-                        'Telegram import: '.$import->channel,
-                    );
-
-                    return $candidate;
-                });
-            } catch (InsufficientPoints) {
-                $limitReached = true;
-                break;
-            } catch (Throwable $exception) {
-                $failed++;
-
-                continue;
-            }
-
-            $created++;
-            $import->increment('points_spent', $cost);
-            $import->increment('books_found');
-            $createdItems[] = [
-                'candidate' => $candidate,
-                'media' => is_array($post['media'] ?? null) ? $post['media'] : [],
-            ];
         }
 
         // Cover downloads and store matching are network-heavy: run them in
-        // parallel in batches instead of one book at a time.
+        // parallel in batches instead of one book at a time, updating each
+        // candidate as soon as its batch finishes.
         if ($createdItems !== []) {
             $coverPaths = $covers->downloadMany($import, $createdItems);
             $withCover = [];
@@ -229,25 +260,31 @@ class ProcessTelegramImport implements ShouldQueue
             }
 
             if ($withCover !== []) {
-                $matchedCovers = $storeCovers->findMany($import, $withCover);
+                $candidatesById = [];
 
                 foreach ($withCover as $candidate) {
-                    $matched = $matchedCovers[(int) $candidate->id] ?? null;
-
-                    if ($matched === null) {
-                        continue;
-                    }
-
-                    $telegramCover = $candidate->cover_path;
-                    $candidate->update([
-                        'cover_path' => $matched['path'],
-                        'source_match' => $matched['match'],
-                    ]);
-
-                    if (is_string($telegramCover) && $telegramCover !== '' && $telegramCover !== $matched['path']) {
-                        Storage::disk('public')->delete($telegramCover);
-                    }
+                    $candidatesById[(int) $candidate->id] = $candidate;
                 }
+
+                $storeCovers->findMany($import, $withCover, function (array $found) use ($candidatesById): void {
+                    foreach ($found as $candidateId => $matched) {
+                        $candidate = $candidatesById[(int) $candidateId] ?? null;
+
+                        if ($candidate === null) {
+                            continue;
+                        }
+
+                        $telegramCover = $candidate->cover_path;
+                        $candidate->update([
+                            'cover_path' => $matched['path'],
+                            'source_match' => $matched['match'],
+                        ]);
+
+                        if (is_string($telegramCover) && $telegramCover !== '' && $telegramCover !== $matched['path']) {
+                            Storage::disk('public')->delete($telegramCover);
+                        }
+                    }
+                });
             }
         }
 

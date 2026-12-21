@@ -18,9 +18,12 @@ interface AiClient
      * Each request is an array with `system`, `prompt` and `schema` keys.
      * The result has one entry per request in the same order: the decoded
      * JSON array on success, or an AiException instance for that request.
+     * When given, `$onResult` is called as soon as each request reaches its
+     * final outcome so the caller can persist it before slower requests finish.
      *
      * @param  list<array{system: string, prompt: string, schema: array<string, mixed>}>  $requests
+     * @param  (callable(int, array<string, mixed>|AiException): void)|null  $onResult
      * @return list<array<string, mixed>|AiException>
      */
-    public function generateJsonMany(array $requests): array;
+    public function generateJsonMany(array $requests, ?callable $onResult = null): array;
 }

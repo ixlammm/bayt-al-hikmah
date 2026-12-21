@@ -54,9 +54,10 @@ class StoreCoverFinder
 
     /**
      * @param  iterable<TelegramImportBook>  $candidates
+     * @param  (callable(array<int, array{path: string, match: array<string, mixed>}>): void)|null  $onChunk
      * @return array<int, array{path: string, match: array<string, mixed>}>
      */
-    public function findMany(TelegramImport $import, iterable $candidates): array
+    public function findMany(TelegramImport $import, iterable $candidates, ?callable $onChunk = null): array
     {
         $list = [];
 
@@ -128,7 +129,15 @@ class StoreCoverFinder
         $chunkSize = max(1, (int) config('covers.parallel_books', 4));
 
         foreach (array_chunk($work, $chunkSize, true) as $chunk) {
-            $results += $this->processChunk($import, $chunk);
+            $found = $this->processChunk($import, $chunk);
+
+            if ($found !== []) {
+                $results += $found;
+
+                if ($onChunk !== null) {
+                    $onChunk($found);
+                }
+            }
         }
 
         return $results;

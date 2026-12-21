@@ -4,9 +4,11 @@ namespace App\Services\Ai;
 
 use App\Exceptions\AiException;
 use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Promises\LazyPromise;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Gemini's generateContent and batchEmbedContents APIs with JSON-schema
@@ -36,7 +38,7 @@ class GeminiClient implements AiClient
         return $result;
     }
 
-    public function generateJsonMany(array $requests): array
+    public function generateJsonMany(array $requests, ?callable $onResult = null): array
     {
         $requests = array_values($requests);
 
@@ -47,7 +49,15 @@ class GeminiClient implements AiClient
         $key = (string) config('ai.gemini.key');
 
         if ($key === '') {
-            return array_map(fn () => AiException::invalidKey(), $requests);
+            $results = array_map(fn () => AiException::invalidKey(), $requests);
+
+            if ($onResult !== null) {
+                foreach ($results as $index => $result) {
+                    $onResult($index, $result);
+                }
+            }
+
+            return $results;
         }
 
         $model = (string) config('ai.gemini.chat_model');
@@ -64,7 +74,7 @@ class GeminiClient implements AiClient
         $attemptsLeft = [];
 
         foreach ($requests as $index => $request) {
-            $body = [
+            $remaining[$index] = [
                 'systemInstruction' => [
                     'parts' => [['text' => (string) ($request['system'] ?? '')]],
                 ],
@@ -79,10 +89,21 @@ class GeminiClient implements AiClient
                 ],
             ];
 
-            $remaining[$index] = $body;
             $attemptsLeft[$index] = $attempts;
             $results[$index] = null;
         }
+
+        $notify = function (int $index, array|AiException $result) use (&$results, $onResult): void {
+            $results[$index] = $result;
+
+            if ($onResult !== null) {
+                try {
+                    $onResult($index, $result);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+        };
 
         $wave = 0;
 
@@ -93,38 +114,48 @@ class GeminiClient implements AiClient
 
             foreach (array_chunk(array_keys($remaining), $concurrency) as $chunk) {
                 $this->reserveSlots(count($chunk), $perMinute);
+                $completed = [];
+                $captured = [];
 
                 try {
-                    $responses = Http::pool(function (Pool $pool) use ($chunk, $remaining, $url, $key) {
+                    $responses = Http::pool(function (Pool $pool) use ($chunk, $remaining, $url, $key, &$completed, &$captured, $notify) {
                         foreach ($chunk as $index) {
-                            $pool->as('r'.$index)
+                            $promise = $pool->as('r'.$index)
                                 ->withHeaders(['x-goog-api-key' => $key])
                                 ->acceptJson()
                                 ->timeout((int) config('ai.timeout', 90))
                                 ->post($url, $remaining[$index]);
+
+                            if ($promise instanceof LazyPromise) {
+                                $promise->then(
+                                    function ($response) use ($index, &$completed, &$captured, $notify) {
+                                        $captured[$index] = $response;
+
+                                        if ($response instanceof Response && $response->successful()) {
+                                            $completed[$index] = true;
+                                            $notify($index, $this->resultFromResponse($response));
+                                        }
+                                    },
+                                    function ($reason) use ($index, &$captured) {
+                                        $captured[$index] = $reason;
+                                    },
+                                );
+                            }
                         }
-                    });
-                } catch (\Throwable) {
+                    }, null);
+                } catch (Throwable) {
                     $responses = [];
                 }
 
                 foreach ($chunk as $index) {
-                    $response = $responses['r'.$index] ?? null;
+                    if (isset($completed[$index])) {
+                        continue;
+                    }
+
+                    $response = $captured[$index] ?? ($responses['r'.$index] ?? null);
 
                     if ($response instanceof Response && $response->successful()) {
-                        $payload = $response->json();
-
-                        if (! is_array($payload)) {
-                            $results[$index] = AiException::invalidResponse();
-
-                            continue;
-                        }
-
-                        try {
-                            $results[$index] = $this->parsePayload($payload);
-                        } catch (AiException $exception) {
-                            $results[$index] = $exception;
-                        }
+                        $notify($index, $this->resultFromResponse($response));
 
                         continue;
                     }
@@ -133,16 +164,28 @@ class GeminiClient implements AiClient
                         $status = $response->status();
 
                         if ($status === 401 || $status === 403) {
-                            $results[$index] = AiException::invalidKey();
+                            $notify($index, AiException::invalidKey());
 
                             continue;
                         }
 
                         if ($status === 429 || $status >= 500) {
+                            if ($status === 429) {
+                                $errorMessage = strtolower((string) $response->json('error.message'));
+
+                                if (str_contains($errorMessage, 'exceeded your current quota')
+                                    || str_contains($errorMessage, 'per day')
+                                    || str_contains($errorMessage, 'billing details')) {
+                                    $notify($index, AiException::unavailable());
+
+                                    continue;
+                                }
+                            }
+
                             $attemptsLeft[$index]--;
 
                             if ($attemptsLeft[$index] <= 0) {
-                                $results[$index] = AiException::unavailable();
+                                $notify($index, AiException::unavailable());
 
                                 continue;
                             }
@@ -163,7 +206,7 @@ class GeminiClient implements AiClient
                             'status' => $status,
                             'error' => mb_substr((string) $response->json('error.message'), 0, 300),
                         ]);
-                        $results[$index] = AiException::unavailable();
+                        $notify($index, AiException::unavailable());
 
                         continue;
                     }
@@ -172,7 +215,7 @@ class GeminiClient implements AiClient
                     $attemptsLeft[$index]--;
 
                     if ($attemptsLeft[$index] <= 0) {
-                        $results[$index] = AiException::unavailable();
+                        $notify($index, AiException::unavailable());
 
                         continue;
                     }
@@ -196,6 +239,21 @@ class GeminiClient implements AiClient
 
             return is_array($result) ? $result : AiException::invalidResponse();
         }, array_values($results));
+    }
+
+    private function resultFromResponse(Response $response): array|AiException
+    {
+        $payload = $response->json();
+
+        if (! is_array($payload)) {
+            return AiException::invalidResponse();
+        }
+
+        try {
+            return $this->parsePayload($payload);
+        } catch (AiException $exception) {
+            return $exception;
+        }
     }
 
     /**

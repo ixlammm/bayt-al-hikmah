@@ -63,15 +63,19 @@ class GeminiClientTest extends TestCase
             },
         ]);
 
+        $streamed = [];
         $results = app(AiClient::class)->generateJsonMany([
             ['system' => 's', 'prompt' => 'first', 'schema' => ['type' => 'OBJECT']],
             ['system' => 's', 'prompt' => 'second', 'schema' => ['type' => 'OBJECT']],
             ['system' => 's', 'prompt' => 'third', 'schema' => ['type' => 'OBJECT']],
-        ]);
+        ], function (int $index, array|\Throwable $result) use (&$streamed): void {
+            $streamed[$index] = is_array($result) ? ($result['echo'] ?? null) : null;
+        });
 
         $this->assertSame('first', $results[0]['echo']);
         $this->assertSame('second', $results[1]['echo']);
         $this->assertSame('third', $results[2]['echo']);
+        $this->assertSame([0 => 'first', 1 => 'second', 2 => 'third'], $streamed);
         Http::assertSentCount(3);
     }
 

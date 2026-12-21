@@ -23,6 +23,9 @@ class FakeAiClient implements AiClient
 
     public bool $fail = false;
 
+    /** @var (callable(int, mixed): void)|null */
+    public $afterResult = null;
+
     /** @param array<string, mixed> $response */
     public function queueJson(array $response): self
     {
@@ -43,12 +46,12 @@ class FakeAiClient implements AiClient
         return is_array($result) ? $result : [];
     }
 
-    public function generateJsonMany(array $requests): array
+    public function generateJsonMany(array $requests, ?callable $onResult = null): array
     {
         $this->manyCalls[] = count($requests);
         $results = [];
 
-        foreach ($requests as $request) {
+        foreach ($requests as $index => $request) {
             $this->calls[] = [
                 'system' => (string) ($request['system'] ?? ''),
                 'prompt' => (string) ($request['prompt'] ?? ''),
@@ -56,13 +59,21 @@ class FakeAiClient implements AiClient
             ];
 
             if ($this->fail) {
-                $results[] = AiException::unavailable();
-
-                continue;
+                $result = AiException::unavailable();
+            } else {
+                $response = array_shift($this->jsonResponses);
+                $result = is_array($response) ? $response : [];
             }
 
-            $response = array_shift($this->jsonResponses);
-            $results[] = is_array($response) ? $response : [];
+            $results[] = $result;
+
+            if ($onResult !== null) {
+                $onResult($index, $result);
+            }
+
+            if ($this->afterResult !== null) {
+                ($this->afterResult)($index, $result);
+            }
         }
 
         return $results;

@@ -19,9 +19,10 @@ class BookExtractor
 
     /**
      * @param  list<array{id: int, text: string}>  $posts
+     * @param  (callable(array<int, list<array<string, mixed>>>): void)|null  $onBatch  Called as soon as one batch is extracted.
      * @return array{books: array<int, list<array<string, mixed>>>, failed: list<int>}
      */
-    public function extract(array $posts): array
+    public function extract(array $posts, ?callable $onBatch = null): array
     {
         $books = [];
         $failed = [];
@@ -41,17 +42,29 @@ class BookExtractor
             'schema' => $schema,
         ], $batches);
 
-        $responses = $this->ai->generateJsonMany($requests);
+        $processed = [];
 
-        foreach ($batches as $batchIndex => $batch) {
-            $response = $responses[$batchIndex] ?? null;
+        $processBatch = function (int $batchIndex, mixed $response) use (
+            &$books,
+            &$failed,
+            &$processed,
+            $batches,
+            $categoryIds,
+            $onBatch,
+        ): void {
+            if (isset($processed[$batchIndex])) {
+                return;
+            }
+
+            $processed[$batchIndex] = true;
+            $batch = $batches[$batchIndex] ?? [];
 
             if (! is_array($response)) {
                 // A failed batch is never charged; the import reports those
                 // posts and keeps the successful batches.
                 $failed = array_merge($failed, array_map(fn (array $post) => $post['id'], $batch));
 
-                continue;
+                return;
             }
 
             $byMessage = [];
@@ -70,6 +83,8 @@ class BookExtractor
                 $byMessage[(int) $id] = is_array($result['books'] ?? null) ? $result['books'] : [];
             }
 
+            $batchBooks = [];
+
             foreach ($batch as $post) {
                 $id = (int) $post['id'];
 
@@ -79,8 +94,22 @@ class BookExtractor
                     continue;
                 }
 
-                $books[$id] = $this->normalizeBooks($byMessage[$id], $categoryIds);
+                $normalized = $this->normalizeBooks($byMessage[$id], $categoryIds);
+                $books[$id] = $normalized;
+                $batchBooks[$id] = $normalized;
             }
+
+            if ($onBatch !== null && $batchBooks !== []) {
+                $onBatch($batchBooks);
+            }
+        };
+
+        $responses = $this->ai->generateJsonMany($requests, function (int $index, mixed $result) use ($processBatch): void {
+            $processBatch($index, $result);
+        });
+
+        foreach (array_keys($batches) as $batchIndex) {
+            $processBatch($batchIndex, $responses[$batchIndex] ?? null);
         }
 
         return ['books' => $books, 'failed' => array_values(array_unique($failed))];

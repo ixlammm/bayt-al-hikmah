@@ -138,6 +138,30 @@ class BookExtractorTest extends TestCase
         $this->assertCount(2, $fake->calls);
     }
 
+    public function test_it_reports_each_extracted_batch_through_the_callback(): void
+    {
+        config(['ai.extraction_batch' => 1]);
+
+        $fake = new FakeAiClient;
+        $fake->queueJson(['results' => [
+            ['message_id' => 1, 'books' => [['title' => 'الكتاب الأول', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+        $fake->queueJson(['results' => [
+            ['message_id' => 2, 'books' => [['title' => 'الكتاب الثاني', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+        $this->app->instance(AiClient::class, $fake);
+
+        $seen = [];
+        app(BookExtractor::class)->extract(
+            [['id' => 1, 'text' => 'الأول'], ['id' => 2, 'text' => 'الثاني']],
+            function (array $batchBooks) use (&$seen): void {
+                $seen[] = array_keys($batchBooks);
+            },
+        );
+
+        $this->assertSame([[1], [2]], $seen);
+    }
+
     public function test_it_marks_a_missing_message_as_failed(): void
     {
         $fake = new FakeAiClient;

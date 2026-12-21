@@ -199,6 +199,26 @@ class StoreImportApiTest extends TestCase
         $this->assertSame(1, Book::query()->count());
     }
 
+    public function test_show_returns_candidates_while_the_import_is_still_extracting(): void
+    {
+        $import = TelegramImport::factory()->create([
+            'library_id' => $this->library->id,
+            'status' => TelegramImport::STATUS_EXTRACTING,
+            'books_found' => 1,
+        ]);
+        $candidate = TelegramImportBook::factory()->create([
+            'telegram_import_id' => $import->id,
+            'library_id' => $this->library->id,
+            'title' => 'كتاب ظهر أثناء الاستخراج',
+        ]);
+
+        $this->getJson('/api/store/imports/'.$import->id, $this->firebaseHeaders())
+            ->assertOk()
+            ->assertJsonPath('import.status', TelegramImport::STATUS_EXTRACTING)
+            ->assertJsonPath('import.candidates.0.id', $candidate->id)
+            ->assertJsonPath('import.candidates.0.title', 'كتاب ظهر أثناء الاستخراج');
+    }
+
     public function test_confirm_requires_a_category(): void
     {
         $import = TelegramImport::factory()->create([
