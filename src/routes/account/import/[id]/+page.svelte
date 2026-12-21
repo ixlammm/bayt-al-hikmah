@@ -181,19 +181,24 @@
 		points_balance: number;
 		telegram_book_cost: number;
 	}) {
+		if (!data?.import) return;
+
+		const nextCandidates =
+			data.import.status === 'review' && candidates.length === 0
+				? (data.import.candidates ?? []).map((candidate) => editable(candidate))
+				: candidates;
+		const nextCreatedBooks =
+			data.import.status === 'completed'
+				? (data.import.candidates ?? [])
+						.filter((candidate) => candidate.book_id !== null)
+						.map((candidate) => ({ id: candidate.book_id as number, title: candidate.title ?? '' }))
+				: createdBooks;
+
 		importData = data.import;
 		pointsBalance = data.points_balance;
 		cost = data.telegram_book_cost;
-
-		if (data.import.status === 'review' && candidates.length === 0) {
-			candidates = (data.import.candidates ?? []).map((candidate) => editable(candidate));
-		}
-
-		if (data.import.status === 'completed') {
-			createdBooks = (data.import.candidates ?? [])
-				.filter((candidate) => candidate.book_id !== null)
-				.map((candidate) => ({ id: candidate.book_id as number, title: candidate.title ?? '' }));
-		}
+		candidates = nextCandidates;
+		createdBooks = nextCreatedBooks;
 	}
 
 	function toggleDetails(id: number) {
@@ -338,7 +343,7 @@
 		if (data === appliedData) return;
 		appliedData = data;
 		error = data.failed ? t('imports.errors.loadFailed') : '';
-		hydrateFromServer(data.initial, data.meta);
+		if (data.initial || data.failed) hydrateFromServer(data.initial, data.meta);
 	});
 </script>
 
@@ -381,7 +386,11 @@
 			<Alert tone="error" class="mb-5">{error}</Alert>
 		{/if}
 
-		{#if importData}
+		{#if !importData && !error}
+			<div class="flex justify-center py-16 text-muted">
+				<Spinner size="lg" label={t('imports.loading')} />
+			</div>
+		{:else if importData}
 			{#if importData.error && importData.status !== 'review'}
 				<Alert tone="warning" class="mb-5">{importData.error}</Alert>
 			{/if}
