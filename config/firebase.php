@@ -22,4 +22,17 @@ return [
 
     'certificates_ttl' => (int) env('FIREBASE_CERTIFICATES_TTL', 3600),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Server-to-server requests
+    |--------------------------------------------------------------------------
+    |
+    | The SvelteKit server authenticates to this API on behalf of a signed-in
+    | seller with this shared secret plus the verified uid headers. Keeping it
+    | empty disables this path and only allows Firebase ID token bearer auth.
+    |
+    */
+
+    'internal_secret' => env('INTERNAL_API_SECRET', ''),
+
 ];

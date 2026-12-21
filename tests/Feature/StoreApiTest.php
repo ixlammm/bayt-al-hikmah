@@ -59,6 +59,28 @@ class StoreApiTest extends TestCase
         $this->assertSame('seller@example.com', $claims['email']);
     }
 
+    public function test_the_trusted_server_can_read_for_a_verified_uid(): void
+    {
+        config(['firebase.internal_secret' => 'server-secret']);
+
+        Library::factory()->create(['firebase_uid' => 'firebase-uid-1', 'name' => 'مكتبة الأفق']);
+
+        $headers = [
+            'X-Kitabok-Internal-Secret' => 'server-secret',
+            'X-Kitabok-Uid' => 'firebase-uid-1',
+            'X-Kitabok-Email' => 'seller@example.com',
+        ];
+
+        $this->getJson('/api/store', $headers)
+            ->assertOk()
+            ->assertJsonPath('store.name', 'مكتبة الأفق');
+
+        $this->getJson('/api/store', [
+            'X-Kitabok-Internal-Secret' => 'wrong-secret',
+            'X-Kitabok-Uid' => 'firebase-uid-1',
+        ])->assertUnauthorized();
+    }
+
     public function test_a_seller_registers_a_store_and_reads_it_back(): void
     {
         $token = $this->token();

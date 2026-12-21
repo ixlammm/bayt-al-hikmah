@@ -18,6 +18,21 @@ class VerifyFirebaseToken
 
     public function handle(Request $request, Closure $next): Response
     {
+        if ($this->isTrustedServerRequest($request)) {
+            $uid = trim((string) $request->header('X-Kitabok-Uid'));
+
+            if ($uid === '') {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
+            $email = trim((string) $request->header('X-Kitabok-Email'));
+
+            $request->attributes->set('firebase_uid', $uid);
+            $request->attributes->set('firebase_email', $email !== '' ? $email : null);
+
+            return $next($request);
+        }
+
         $token = $request->bearerToken();
         if (! is_string($token) || $token === '') {
             return response()->json(['message' => 'Unauthenticated.'], 401);
@@ -33,5 +48,20 @@ class VerifyFirebaseToken
         $request->attributes->set('firebase_email', is_string($claims['email'] ?? null) ? $claims['email'] : null);
 
         return $next($request);
+    }
+
+    /**
+     * The SvelteKit server has already verified the Firebase session and signs
+     * its server-side reads with a shared secret.
+     */
+    private function isTrustedServerRequest(Request $request): bool
+    {
+        $secret = (string) config('firebase.internal_secret');
+        $provided = $request->header('X-Kitabok-Internal-Secret');
+
+        return $secret !== ''
+            && is_string($provided)
+            && $provided !== ''
+            && hash_equals($secret, $provided);
     }
 }
