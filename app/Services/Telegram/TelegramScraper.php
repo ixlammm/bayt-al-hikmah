@@ -18,6 +18,20 @@ class TelegramScraper
      */
     public function fetch(string $channel, int $limit): array
     {
+        return $this->fetchPage($channel, $limit)['posts'];
+    }
+
+    /**
+     * Fetch one page of posts, optionally older than a given post id.
+     *
+     * @return array{
+     *     posts: array<int, array{id: int, channel: string, url: string, date: ?string, text: string, media: array<int, array<string, mixed>>}>,
+     *     has_more: bool,
+     *     next_before: ?int
+     * }
+     */
+    public function fetchPage(string $channel, int $limit, ?int $before = null): array
+    {
         $normalized = ChannelName::normalize($channel);
 
         if ($normalized === null) {
@@ -31,14 +45,20 @@ class TelegramScraper
             throw TelegramScraperException::unavailable();
         }
 
+        $payload = [
+            'channel' => $normalized,
+            'limit' => $limit,
+        ];
+
+        if ($before !== null && $before > 0) {
+            $payload['before'] = $before;
+        }
+
         try {
             $response = Http::withToken($token)
                 ->acceptJson()
                 ->timeout((int) config('telegram.timeout', 90))
-                ->post($url.'/scrape', [
-                    'channel' => $normalized,
-                    'limit' => $limit,
-                ]);
+                ->post($url.'/scrape', $payload);
         } catch (ConnectionException) {
             throw TelegramScraperException::unavailable();
         }
@@ -61,7 +81,14 @@ class TelegramScraper
             throw TelegramScraperException::unavailable();
         }
 
-        return array_values(array_filter(array_map([$this, 'post'], $posts)));
+        $hasMore = filter_var($response->json('has_more'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === true;
+        $nextBefore = filter_var($response->json('next_before'), FILTER_VALIDATE_INT);
+
+        return [
+            'posts' => array_values(array_filter(array_map([$this, 'post'], $posts))),
+            'has_more' => $hasMore,
+            'next_before' => $nextBefore === false || $nextBefore <= 0 ? null : (int) $nextBefore,
+        ];
     }
 
     /**

@@ -59,7 +59,7 @@ class StoreImportController extends Controller
 
         $data = $request->validate([
             'channel' => ['required', 'string', 'max:200'],
-            'limit' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('telegram.max_posts_per_import', 50)],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('telegram.max_books_per_import', 50)],
         ]);
 
         $channel = ChannelName::normalize($data['channel']);
@@ -89,7 +89,7 @@ class StoreImportController extends Controller
         $import = $library->telegramImports()->create([
             'channel' => $channel,
             'status' => TelegramImport::STATUS_QUEUED,
-            'requested_limit' => (int) ($data['limit'] ?? config('telegram.posts_per_import', 30)),
+            'requested_limit' => (int) ($data['limit'] ?? config('telegram.books_per_import', 30)),
         ]);
 
         ProcessTelegramImport::dispatch($import->id);

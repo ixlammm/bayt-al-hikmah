@@ -63,6 +63,33 @@ class TelegramScraperTest extends TestCase
         });
     }
 
+    public function test_it_fetches_a_page_with_before_cursor_and_has_more(): void
+    {
+        Http::fake([
+            'http://scraper.test:8090/scrape' => Http::response([
+                'channel' => 'ilmsafi',
+                'count' => 1,
+                'has_more' => true,
+                'next_before' => 48700,
+                'posts' => [[
+                    'id' => 48710,
+                    'channel' => 'ilmsafi',
+                    'url' => 'https://t.me/ilmsafi/48710',
+                    'date' => null,
+                    'text' => 'كتاب',
+                    'media' => [],
+                ]],
+            ]),
+        ]);
+
+        $page = app(TelegramScraper::class)->fetchPage('ilmsafi', 15, 48800);
+
+        $this->assertCount(1, $page['posts']);
+        $this->assertTrue($page['has_more']);
+        $this->assertSame(48700, $page['next_before']);
+        Http::assertSent(fn ($request) => $request['limit'] === 15 && $request['before'] === 48800);
+    }
+
     public function test_it_rejects_an_invalid_channel_before_calling_the_scraper(): void
     {
         Http::fake();

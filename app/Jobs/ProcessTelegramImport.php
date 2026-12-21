@@ -71,26 +71,6 @@ class ProcessTelegramImport implements ShouldQueue
             'error' => null,
         ]);
 
-        try {
-            $posts = $scraper->fetch($import->channel, $import->requested_limit);
-        } catch (TelegramScraperException $exception) {
-            $this->stop($import, $exception->getMessage());
-
-            return;
-        }
-
-        $posts = $this->preparePosts($import, $posts, $sanitizer);
-        $import->update([
-            'posts_scanned' => count($posts),
-            'status' => TelegramImport::STATUS_EXTRACTING,
-        ]);
-
-        if ($posts === []) {
-            $this->finish($import, 0, 0, false, 'No new book posts were found in that channel.');
-
-            return;
-        }
-
         $cost = max(1, (int) config('points.telegram_book', 25));
         $capacity = intdiv((int) $import->library->points_balance, $cost);
 
@@ -100,13 +80,19 @@ class ProcessTelegramImport implements ShouldQueue
             return;
         }
 
+        $requestedBooks = max(1, (int) $import->requested_limit);
+        $targetBooks = min($requestedBooks, $capacity);
+        $batchSize = max(1, (int) config('telegram.scrape_batch', 20));
+        $maxPostsScanned = max(1, (int) config('telegram.max_posts_scanned_per_import', 200));
+
         $created = 0;
         $failed = 0;
-        $limitReached = false;
+        $pointsStopped = false;
         $bookIndexes = [];
         $createdItems = [];
         $authorTargets = [];
         $questions = [];
+        $currentPosts = [];
 
         // Candidates are persisted as soon as their extraction batch arrives,
         // so the review page can show and edit them while the rest of the
@@ -114,30 +100,28 @@ class ProcessTelegramImport implements ShouldQueue
         $processExtractedBooks = function (array $batchBooks) use (
             &$created,
             &$failed,
-            &$limitReached,
+            &$pointsStopped,
             &$bookIndexes,
             &$createdItems,
             &$authorTargets,
             &$questions,
-            $capacity,
+            &$currentPosts,
+            $targetBooks,
             $cost,
             $import,
-            $posts,
             $ledger,
         ): void {
             foreach ($batchBooks as $messageId => $items) {
                 $messageId = (int) $messageId;
 
                 foreach ($items as $book) {
-                    if ($created >= $capacity) {
-                        $limitReached = true;
-
+                    if ($created >= $targetBooks) {
                         return;
                     }
 
                     $bookIndex = $bookIndexes[$messageId] ?? 0;
                     $bookIndexes[$messageId] = $bookIndex + 1;
-                    $post = $this->postFor($posts, $messageId);
+                    $post = $this->postFor($currentPosts, $messageId);
                     $authorNames = is_array($book['authors'] ?? null) ? $book['authors'] : [];
                     $pendingAuthors = array_map(fn (string $name) => [
                         'name' => $name,
@@ -181,7 +165,7 @@ class ProcessTelegramImport implements ShouldQueue
                             return $candidate;
                         });
                     } catch (InsufficientPoints) {
-                        $limitReached = true;
+                        $pointsStopped = true;
 
                         return;
                     } catch (Throwable) {
@@ -209,16 +193,96 @@ class ProcessTelegramImport implements ShouldQueue
             }
         };
 
-        try {
-            $extracted = $extractor->extract($posts, $processExtractedBooks);
-        } catch (Throwable $exception) {
-            $this->stop($import, 'The posts could not be read right now.');
-            report($exception);
+        $before = null;
+        $fetchedRaw = 0;
+        $exhausted = false;
+        $scanLimited = false;
+        $seenPostIds = [];
+        $firstPage = true;
+        $fetchError = false;
 
-            return;
+        while ($created < $targetBooks && $fetchedRaw < $maxPostsScanned) {
+            try {
+                $page = $scraper->fetchPage($import->channel, $batchSize, $before);
+            } catch (TelegramScraperException $exception) {
+                if ($firstPage && $created === 0) {
+                    $this->stop($import, $exception->getMessage());
+
+                    return;
+                }
+
+                $fetchError = true;
+                break;
+            }
+
+            if ($firstPage) {
+                $import->update(['status' => TelegramImport::STATUS_EXTRACTING]);
+                $firstPage = false;
+            }
+
+            $rawCount = count($page['posts']);
+            $fetchedRaw += $rawCount;
+            $posts = $this->preparePosts($import, $page['posts'], $sanitizer);
+            $posts = array_values(array_filter($posts, function (array $post) use (&$seenPostIds): bool {
+                $id = (int) ($post['id'] ?? 0);
+
+                if ($id <= 0 || isset($seenPostIds[$id])) {
+                    return false;
+                }
+
+                $seenPostIds[$id] = true;
+
+                return true;
+            }));
+
+            if ($posts !== []) {
+                $import->increment('posts_scanned', count($posts));
+                $currentPosts = $posts;
+
+                try {
+                    $extracted = $extractor->extract($posts, $processExtractedBooks);
+                    $failed += count($extracted['failed']);
+                } catch (Throwable $exception) {
+                    if ($created === 0) {
+                        $this->stop($import, 'The posts could not be read right now.');
+                        report($exception);
+
+                        return;
+                    }
+
+                    $failed += count($posts);
+                    $fetchError = true;
+                    break;
+                }
+            }
+
+            if ($created >= $targetBooks) {
+                break;
+            }
+
+            if (! $page['has_more']) {
+                $exhausted = true;
+                break;
+            }
+
+            $nextBefore = $page['next_before'];
+
+            if ($nextBefore === null || ($before !== null && $nextBefore >= $before)) {
+                $exhausted = true;
+                break;
+            }
+
+            $before = $nextBefore;
+
+            if ($fetchedRaw >= $maxPostsScanned) {
+                $scanLimited = true;
+                break;
+            }
         }
 
-        $failed += count($extracted['failed']);
+        if ($created < $targetBooks && $fetchedRaw >= $maxPostsScanned && ! $exhausted && ! $fetchError) {
+            $scanLimited = true;
+        }
 
         if ($authorTargets !== [] && $questions !== []) {
             $matches = $matcher->matchMany($questions);
@@ -288,10 +352,10 @@ class ProcessTelegramImport implements ShouldQueue
             }
         }
 
+        $limitReached = $pointsStopped || ($capacity < $requestedBooks && $created >= $capacity);
+
         $import->refresh();
         $import->update(['failed_posts' => $failed, 'limit_reached' => $limitReached]);
-
-        $note = null;
 
         if ($created === 0 && $failed > 0) {
             $this->stop($import, 'The posts could not be read. No points were spent.');
@@ -299,12 +363,30 @@ class ProcessTelegramImport implements ShouldQueue
             return;
         }
 
+        $note = null;
+
         if ($failed > 0) {
             $note = $failed.' post'.($failed === 1 ? '' : 's').' could not be read.';
         }
 
         if ($limitReached) {
             $note = trim(($note ? $note.' ' : '').'The points balance stopped the import early.');
+        }
+
+        if ($exhausted && $created < $requestedBooks && ! $limitReached) {
+            $note = trim(($note ? $note.' ' : '').'Only '.$created.' of '.$requestedBooks.' requested books were found in this channel.');
+        }
+
+        if ($scanLimited && $created < $targetBooks) {
+            $note = trim(($note ? $note.' ' : '').'Stopped after reading '.$maxPostsScanned.' posts.');
+        }
+
+        if ($fetchError && $created < $requestedBooks) {
+            $note = trim(($note ? $note.' ' : '').'The channel could not be read further.');
+        }
+
+        if ($created === 0 && $note === null) {
+            $note = 'No new book posts were found in that channel.';
         }
 
         $this->finish($import, $created, $failed, $limitReached, $note);

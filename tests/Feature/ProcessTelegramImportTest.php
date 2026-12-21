@@ -199,6 +199,59 @@ class ProcessTelegramImportTest extends TestCase
         $this->assertSame(TelegramImport::STATUS_REVIEW, $import->fresh()->status);
     }
 
+    public function test_it_keeps_reading_pages_until_the_requested_book_count_is_reached(): void
+    {
+        $import = $this->queuedImport();
+        $import->update(['requested_limit' => 3]);
+
+        $fake = new FakeAiClient;
+        $fake->queueJson(['results' => [
+            ['message_id' => 101, 'books' => [['title' => 'الكتاب الأول', 'authors' => [], 'volumes_count' => 1]]],
+            ['message_id' => 102, 'books' => [['title' => 'الكتاب الثاني', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+        $fake->queueJson(['results' => [
+            ['message_id' => 103, 'books' => [['title' => 'الكتاب الثالث', 'authors' => [], 'volumes_count' => 1]]],
+            ['message_id' => 104, 'books' => [['title' => 'الكتاب الرابع', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+
+        $befores = [];
+        $scraper = $this->fakeScraperPages([
+            ['posts' => [$this->makePost(101), $this->makePost(102)], 'has_more' => true, 'next_before' => 101],
+            ['posts' => [$this->makePost(103), $this->makePost(104)], 'has_more' => true, 'next_before' => 103],
+        ], $befores);
+
+        $this->runJob($import, $scraper, $fake);
+
+        $import->refresh();
+        $this->assertSame([null, 101], $befores);
+        $this->assertSame(TelegramImport::STATUS_REVIEW, $import->status);
+        $this->assertSame(3, $import->books_found);
+        $this->assertSame(4, $import->posts_scanned);
+        $this->assertFalse($import->limit_reached);
+        $this->assertSame(3, TelegramImportBook::query()->count());
+        $this->assertSame(75, $import->points_spent);
+    }
+
+    public function test_it_finishes_with_a_note_when_the_channel_runs_out_before_the_target(): void
+    {
+        $import = $this->queuedImport();
+        $import->update(['requested_limit' => 5]);
+
+        $fake = new FakeAiClient;
+        $fake->queueJson(['results' => [
+            ['message_id' => 101, 'books' => [['title' => 'الكتاب الأول', 'authors' => [], 'volumes_count' => 1]]],
+            ['message_id' => 102, 'books' => [['title' => 'الكتاب الثاني', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+
+        $this->runJob($import, $this->fakeScraper($this->posts()), $fake);
+
+        $import->refresh();
+        $this->assertSame(TelegramImport::STATUS_REVIEW, $import->status);
+        $this->assertSame(2, $import->books_found);
+        $this->assertFalse($import->limit_reached);
+        $this->assertStringContainsString('Only 2 of 5 requested books', (string) $import->error);
+    }
+
     public function test_a_matched_store_cover_replaces_the_telegram_photo(): void
     {
         $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
@@ -334,10 +387,40 @@ class ProcessTelegramImportTest extends TestCase
     /** @param list<array<string, mixed>> $posts */
     private function fakeScraper(array $posts): TelegramScraper
     {
+        return $this->fakeScraperPages([
+            ['posts' => $posts, 'has_more' => false, 'next_before' => null],
+        ]);
+    }
+
+    /**
+     * @param  list<array{posts: list<array<string, mixed>>, has_more: bool, next_before: ?int}>  $pages
+     * @param  list<?int>|null  $befores
+     */
+    private function fakeScraperPages(array $pages, ?array &$befores = null): TelegramScraper
+    {
         $mock = Mockery::mock(TelegramScraper::class);
-        $mock->shouldReceive('fetch')->andReturn($posts);
+        $mock->shouldReceive('fetchPage')->andReturnUsing(function ($channel, $limit, $before = null) use (&$pages, &$befores) {
+            if ($befores !== null) {
+                $befores[] = $before;
+            }
+
+            return array_shift($pages) ?? ['posts' => [], 'has_more' => false, 'next_before' => null];
+        });
 
         return $mock;
+    }
+
+    /** @return array<string, mixed> */
+    private function makePost(int $id, string $text = 'عنوان كتاب'): array
+    {
+        return [
+            'id' => $id,
+            'channel' => 'ilmsafi',
+            'url' => 'https://t.me/ilmsafi/'.$id,
+            'date' => '2026-12-11T09:00:00+00:00',
+            'text' => $text,
+            'media' => [],
+        ];
     }
 
     /** @return list<array<string, mixed>> */

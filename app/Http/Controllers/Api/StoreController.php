@@ -169,8 +169,8 @@ class StoreController extends Controller
             'is_trusted' => $library->is_trusted,
             'points_balance' => $library->points_balance,
             'telegram_book_cost' => (int) config('points.telegram_book', 25),
-            'telegram_posts_per_import' => (int) config('telegram.posts_per_import', 30),
-            'telegram_max_posts_per_import' => (int) config('telegram.max_posts_per_import', 50),
+            'telegram_books_per_import' => (int) config('telegram.books_per_import', 30),
+            'telegram_max_books_per_import' => (int) config('telegram.max_books_per_import', 50),
             'created_at' => $library->created_at?->toIso8601String(),
         ];
     }

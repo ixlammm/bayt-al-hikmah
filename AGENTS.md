@@ -202,11 +202,15 @@ New stores receive `POINTS_INITIAL` (500) once. The Telegram import spends
 created, not when it is confirmed. Failed or non-book posts are not charged.
 `php artisan points:grant {library} {points}` is the support adjustment.
 
-A store owner starts an import at `/account/import`; `POST /api/store/imports`
-queues `App\Jobs\ProcessTelegramImport`, which calls the internal Go scraper
-(`scraping/cmd/tgscraperd`, `TGSCRAPER_URL`), sanitizes phones and the bookstore
-footer, extracts books with Gemini (including the price), verifies authors, and
-stores redacted candidates in `telegram_import_books`. The owner reviews them at
+A store owner starts an import at `/account/import`; the selector is a target
+book count (`requested_limit`). `POST /api/store/imports` queues
+`App\Jobs\ProcessTelegramImport`, which pages through the internal Go scraper
+(`scraping/cmd/tgscraperd`, `TGSCRAPER_URL`, `before` cursor + `has_more` /
+`next_before`) in batches (`TELEGRAM_SCRAPE_BATCH`) until it collects the target
+number of books (capped by points capacity and `TELEGRAM_MAX_POSTS_SCANNED`),
+sanitizes phones and the bookstore footer, extracts books with Gemini (including
+the price) with DeepSeek fallback, verifies authors, and stores redacted
+candidates in `telegram_import_books`. The owner reviews them at
 `/account/import/{id}` and confirms; the books are created as private drafts with
 `source=telegram`, `source_id`, `source_url` and the extracted `price`.
 
