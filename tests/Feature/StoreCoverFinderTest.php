@@ -76,6 +76,55 @@ class StoreCoverFinderTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->hasHeader('store-identifier', '551154196'));
     }
 
+    public function test_it_fetches_the_next_page_and_ranks_results_by_title_before_limiting(): void
+    {
+        config([
+            'covers.search_results_per_store' => 30,
+            'covers.candidates_per_store' => 3,
+            'covers.stores' => [
+                ['key' => 'ibnaljawzi', 'store_identifier' => '551154196', 'origin' => 'https://ibnaljawzi.com'],
+            ],
+        ]);
+
+        $product = fn (string $id, string $name) => [
+            'id' => $id,
+            'name' => $name,
+            'url' => 'https://ibnaljawzi.com/p/'.$id,
+            'image' => ['url' => 'https://cdn.salla.sa/'.$id.'.jpg'],
+            'original_image' => 'https://cdn.salla.sa/'.$id.'.jpg',
+        ];
+
+        $firstPage = [];
+
+        for ($i = 1; $i <= 15; $i++) {
+            $firstPage[] = $product((string) (100 + $i), 'كتاب آخر '.$i);
+        }
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => function (Request $request) use ($firstPage, $product) {
+                if (str_contains($request->url(), 'page=2')) {
+                    return Http::response(['data' => [
+                        $product('999', 'احكام النزول في الانجاب 1-3'),
+                    ]]);
+                }
+
+                return Http::response([
+                    'data' => $firstPage,
+                    'cursor' => [
+                        'next' => 'https://api.salla.dev/store/v1/products?source=search&source_value=x&cursor=abc&page=2',
+                    ],
+                ]);
+            },
+        ]);
+
+        $candidates = app(SallaStoreSearch::class)->search('أحكام النوازل في الإنجاب');
+
+        $this->assertCount(3, $candidates);
+        $this->assertSame('999', $candidates[0]['product_id']);
+        $this->assertSame('احكام النزول في الانجاب 1-3', $candidates[0]['title']);
+        Http::assertSentCount(2);
+    }
+
     public function test_a_failing_store_does_not_stop_the_other_store(): void
     {
         config([

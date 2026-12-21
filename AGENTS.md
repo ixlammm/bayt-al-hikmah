@@ -233,10 +233,13 @@ compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
 `TGSCRAPER_TOKEN`, plus `COVER_MATCHER_TOKEN` for the cover matcher, to `.env`.
 
 Cover matching: after downloading a book's Telegram photo, `ProcessTelegramImport`
-calls `App\Services\Covers\StoreCoverFinder`. It searches both partner Salla
-storefronts (`almohadith.com`, `ibnaljawzi.com`) through the shared
-`api.salla.dev/store/v1/products` endpoint, distinguished by the
-`store-identifier` header, and takes the first five products per store. It then
+calls `App\Services\Covers\StoreCoverFinder`. It searches the partner Salla
+storefronts (`almohadith.com`, `ibnaljawzi.com`, `alrawybookstore.com`) through
+the shared `api.salla.dev/store/v1/products` endpoint, distinguished by the
+`store-identifier` header. It follows the `cursor.next` pagination up to
+`COVER_SEARCH_RESULTS_PER_STORE` (30) results per store, ranks them by
+normalized Arabic title similarity (`App\Support\TitleMatcher`) and keeps the
+top `COVER_CANDIDATES_PER_STORE` (8) for image matching. It then
 asks the internal OpenCV service `covers/` to find one of those covers inside
 the Telegram photo (SIFT + RANSAC homography, robust to perspective, rotation
 and multi-book photos) through `App\Services\Covers\CoverMatcher`. On a match

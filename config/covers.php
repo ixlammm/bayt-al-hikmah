@@ -8,7 +8,14 @@ return [
      */
     'search_url' => env('SALLA_SEARCH_URL', 'https://api.salla.dev/store/v1/products'),
     'timeout' => (int) env('SALLA_TIMEOUT', 15),
-    'candidates_per_store' => (int) env('COVER_CANDIDATES_PER_STORE', 5),
+
+    /*
+     * Salla returns 15 products per page. Read up to this many results per
+     * store, rank them by title similarity, and only image-match the best
+     * candidates_per_store from each store.
+     */
+    'search_results_per_store' => (int) env('COVER_SEARCH_RESULTS_PER_STORE', 30),
+    'candidates_per_store' => (int) env('COVER_CANDIDATES_PER_STORE', 8),
 
     'stores' => [
         [
@@ -20,6 +27,11 @@ return [
             'key' => 'ibnaljawzi',
             'store_identifier' => '551154196',
             'origin' => 'https://ibnaljawzi.com',
+        ],
+        [
+            'key' => 'alrawybookstore',
+            'store_identifier' => '242436169',
+            'origin' => 'https://alrawybookstore.com',
         ],
     ],
 
