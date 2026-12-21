@@ -125,10 +125,44 @@ function markChallengePending(event: RequestEvent, pending: boolean): void {
 	if (event.locals) event.locals.appsecChallenge = pending;
 }
 
+/** Vite's dev server serves source modules and dependencies under these prefixes. */
+function isViteDevAsset(pathname: string): boolean {
+	return (
+		pathname.startsWith('/src/') ||
+		pathname.startsWith('/node_modules/') ||
+		pathname.startsWith('/@vite/') ||
+		pathname.startsWith('/@id/') ||
+		pathname.startsWith('/@fs/')
+	);
+}
+
 /** True for things the framework serves from disk rather than rendering. */
 export function isStaticAsset(pathname: string): boolean {
-	if (pathname.startsWith('/_app/') || pathname.startsWith('/fonts/')) return true;
+	if (
+		pathname.startsWith('/_app/') ||
+		pathname.startsWith('/fonts/') ||
+		isViteDevAsset(pathname)
+	) {
+		return true;
+	}
 	return /\.(?:avif|css|eot|gif|ico|jpe?g|js|map|png|svg|ttf|webmanifest|woff2?)$/i.test(pathname);
+}
+
+/** Script/style/image/font fetches are assets, never a document challenge. */
+function isAssetDestination(request: Request): boolean {
+	const dest = (request.headers.get('sec-fetch-dest') ?? '').toLowerCase();
+	return [
+		'script',
+		'style',
+		'image',
+		'font',
+		'manifest',
+		'worker',
+		'sharedworker',
+		'audio',
+		'video',
+		'track'
+	].includes(dest);
 }
 
 /** Decides which limit buckets a request is charged against. */
@@ -301,7 +335,7 @@ export function createSecurityHandle(options: SecurityOptions): Handle {
 			return deny('Too many requests.', 429, api, result.retryAfterSeconds);
 		}
 
-		if (options.appsec) {
+		if (options.appsec && !isStaticAsset(event.url.pathname) && !isAssetDestination(event.request)) {
 			const candidate = isBackgroundChallengeCandidate(event);
 			const decision = await evaluateAppSec(event, ip, { ...options.appsec, log });
 			if (decision.response) {

@@ -39,15 +39,17 @@ describe('classifyRequest', () => {
 		expect(classifyRequest('/api/store/books/cover.png', 'POST')).toEqual(['global', 'apiWrite']);
 	});
 
-	test('lets SvelteKit data requests through an AppSec challenge', async () => {
+	test('lets SvelteKit data requests through an AppSec challenge and skips assets', async () => {
+		let appSecCalls = 0;
 		const handle = createSecurityHandle({
 			enabled: true,
 			trustProxy: false,
 			appsec: {
 				url: 'http://appsec.test',
 				apiKey: 'test-key',
-				fetchImpl: (async () =>
-					new Response(
+				fetchImpl: (async () => {
+					appSecCalls += 1;
+					return new Response(
 						JSON.stringify({
 							action: 'challenge',
 							http_status: 403,
@@ -56,10 +58,24 @@ describe('classifyRequest', () => {
 							user_cookies: []
 						}),
 						{ status: 403, headers: { 'content-type': 'application/json' } }
-					)) as unknown as typeof fetch
+					);
+				}) as unknown as typeof fetch
 			},
 			log: () => {}
 		});
+
+		const resolveOk = async () => new Response('ok');
+
+		for (const asset of [
+			event('/node_modules/.vite/deps/svelte.js?v=1', { headers: { 'sec-fetch-dest': 'script' } }),
+			event('/src/routes/account/import/[id]/+page.svelte', { headers: { 'sec-fetch-dest': 'script' } }),
+			event('/_app/immutable/app.js', { headers: { 'sec-fetch-dest': 'script' } })
+		]) {
+			const response = await handle({ event: asset, resolve: resolveOk });
+			expect(response.status).toBe(200);
+			expect(await response.text()).toBe('ok');
+		}
+		expect(appSecCalls).toBe(0);
 
 		// SvelteKit normalises event.url while request.url keeps the /__data.json suffix.
 		const normalizedUrl = new URL('/account/import', 'http://kitabok.test');
