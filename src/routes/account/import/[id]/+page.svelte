@@ -74,6 +74,7 @@
 	let createdBooks = $state<{ id: number; title: string }[]>([]);
 	let destroyed = false;
 	let expandedId = $state<number | null>(null);
+	const authorSnapshots = new Map<number, string>();
 
 	const statusLabels = {
 		queued: 'imports.status.queued',
@@ -122,7 +123,8 @@
 	});
 
 	const canConfirm = $derived(
-		!confirming &&
+		importData?.status === 'review' &&
+			!confirming &&
 			selected.length > 0 &&
 			selected.every((candidate) => candidate.categoryId !== '' && candidate.title.trim() !== '')
 	);
@@ -138,9 +140,12 @@
 		const user = session.user;
 		if (!user) return;
 
-		const timer = setTimeout(() => {
-			if (!destroyed) void poll(user);
-		}, 2000);
+		const timer = setTimeout(
+			() => {
+				if (!destroyed) void poll(user);
+			},
+			current.status === 'extracting' ? 1000 : 2000
+		);
 		return () => clearTimeout(timer);
 	});
 
@@ -160,11 +165,17 @@
 		importData = initial?.import ?? null;
 		pointsBalance = initial?.points_balance ?? 0;
 		cost = initial?.telegram_book_cost ?? 25;
+		authorSnapshots.clear();
 
-		candidates =
-			importData?.status === 'review'
-				? (importData.candidates ?? []).map((candidate) => editable(candidate))
-				: [];
+		if (importData && ['extracting', 'review'].includes(importData.status)) {
+			candidates = (importData.candidates ?? []).map((candidate) => editable(candidate));
+
+			for (const candidate of candidates) {
+				authorSnapshots.set(candidate.id, JSON.stringify(candidate.authors));
+			}
+		} else {
+			candidates = [];
+		}
 
 		if (importData?.status === 'completed') {
 			createdBooks = (importData.candidates ?? [])
@@ -175,6 +186,57 @@
 		}
 	}
 
+	function mergeCandidates(incoming: ImportCandidate[]) {
+		if (candidates.length === 0) {
+			candidates = incoming.map((candidate) => editable(candidate));
+			authorSnapshots.clear();
+
+			for (const candidate of candidates) {
+				authorSnapshots.set(candidate.id, JSON.stringify(candidate.authors));
+			}
+
+			return;
+		}
+
+		const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+		let added = false;
+
+		for (const raw of incoming) {
+			const existing = byId.get(raw.id);
+
+			if (!existing) {
+				const next = editable(raw);
+				candidates.push(next);
+				byId.set(next.id, next);
+				authorSnapshots.set(next.id, JSON.stringify(next.authors));
+				added = true;
+
+				continue;
+			}
+
+			if (raw.cover !== existing.cover) {
+				existing.cover = raw.cover;
+			}
+
+			existing.status = raw.status;
+			existing.bookId = raw.book_id;
+
+			const serverAuthors = mapAuthors(raw);
+			const snapshot = authorSnapshots.get(raw.id);
+
+			// Do not overwrite author edits the owner already made while the
+			// import was still running.
+			if (snapshot === undefined || JSON.stringify(existing.authors) === snapshot) {
+				existing.authors = serverAuthors;
+				authorSnapshots.set(raw.id, JSON.stringify(serverAuthors));
+			}
+		}
+
+		if (added) {
+			candidates = [...candidates];
+		}
+	}
+
 	function apply(data: {
 		import: TelegramImport;
 		points_balance: number;
@@ -182,10 +244,10 @@
 	}) {
 		if (!data?.import) return;
 
-		const nextCandidates =
-			data.import.status === 'review' && candidates.length === 0
-				? (data.import.candidates ?? []).map((candidate) => editable(candidate))
-				: candidates;
+		if (['extracting', 'review'].includes(data.import.status)) {
+			mergeCandidates(data.import.candidates ?? []);
+		}
+
 		const nextCreatedBooks =
 			data.import.status === 'completed'
 				? (data.import.candidates ?? [])
@@ -196,7 +258,6 @@
 		importData = data.import;
 		pointsBalance = data.points_balance;
 		cost = data.telegram_book_cost;
-		candidates = nextCandidates;
 		createdBooks = nextCreatedBooks;
 	}
 
@@ -242,6 +303,15 @@
 		return { sectionId: '', groupId: '' };
 	}
 
+	function mapAuthors(candidate: ImportCandidate): EditableAuthor[] {
+		return (candidate.authors ?? []).map((author) => ({
+			name: author.name,
+			author_id: author.matched?.id ?? null,
+			linked_name: author.matched?.display_name ?? null,
+			status: author.status
+		}));
+	}
+
 	function editable(candidate: ImportCandidate): EditableCandidate {
 		return {
 			id: candidate.id,
@@ -250,12 +320,7 @@
 			source_text: candidate.source_text,
 			cover: candidate.cover,
 			title: candidate.title ?? '',
-			authors: (candidate.authors ?? []).map((author) => ({
-				name: author.name,
-				author_id: author.matched?.id ?? null,
-				linked_name: author.matched?.display_name ?? null,
-				status: author.status
-			})),
+			authors: mapAuthors(candidate),
 			verifier: candidate.verifier ?? '',
 			volumes: String(candidate.volumes_count ?? 1),
 			paperQuality: candidate.paper_quality ?? '',
@@ -295,7 +360,7 @@
 
 	async function confirm(user: User) {
 		if (!canConfirm) {
-			error = t('imports.categoryRequired');
+			error = running ? t('imports.extractingHint') : t('imports.categoryRequired');
 			return;
 		}
 		if (!importId) {
@@ -413,7 +478,7 @@
 				</Alert>
 			{/if}
 
-			{#if running}
+			{#if running && candidates.length === 0}
 				<Card padding="lg">
 					<div class="flex flex-col items-center gap-4 py-8 text-center">
 						<Spinner size="lg" label={t('imports.loading')} />
@@ -495,6 +560,20 @@
 				</Card>
 			{:else}
 				<div class="flex flex-col gap-4">
+					{#if running}
+						<Card padding="md">
+							<div class="flex items-center gap-3">
+								<Spinner label={t('imports.loading')} />
+								<div>
+									<p class="font-serif text-lg font-bold text-ink">
+										{t(statusLabels[importData.status])}
+									</p>
+									<p class="text-sm text-muted">{t('imports.streamingHint')}</p>
+								</div>
+							</div>
+						</Card>
+					{/if}
+
 					<div>
 						<h2 class="font-serif text-2xl font-bold text-ink">{t('imports.reviewTitle')}</h2>
 						<p class="mt-1 max-w-2xl text-sm text-muted">{t('imports.reviewDescription')}</p>
@@ -782,14 +861,20 @@
 									<p class="text-xs text-muted">
 										{t('imports.cost', { count: cost })} · {t('imports.points', { count: pointsBalance })}
 									</p>
-									<p class="text-xs text-muted">{t('imports.confirmHint')}</p>
+									<p class="text-xs text-muted">
+										{running ? t('imports.extractingHint') : t('imports.confirmHint')}
+									</p>
 								</div>
 								<Button
 									shape="rounded"
 									disabled={!canConfirm}
 									onclick={() => (session.user ? confirm(session.user) : undefined)}
 								>
-									{confirming ? t('imports.confirming') : t('imports.confirm')}
+									{confirming
+										? t('imports.confirming')
+										: running
+											? t('imports.confirmLocked')
+											: t('imports.confirm')}
 								</Button>
 							</div>
 						</Card>
