@@ -22,7 +22,7 @@ export type StoreProfile = StoreProfileInput & {
 	is_trusted: boolean;
 	points_balance: number;
 	telegram_book_cost: number;
-	telegram_posts_per_import: number;
-	telegram_max_posts_per_import: number;
+	telegram_books_per_import: number;
+	telegram_max_books_per_import: number;
 	createdAt?: string | null;
 };

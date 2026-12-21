@@ -14,8 +14,8 @@ export type StorePayload = {
 	is_trusted?: boolean;
 	points_balance?: number;
 	telegram_book_cost?: number;
-	telegram_posts_per_import?: number;
-	telegram_max_posts_per_import?: number;
+	telegram_books_per_import?: number;
+	telegram_max_books_per_import?: number;
 	created_at?: string | null;
 };
 
@@ -50,8 +50,8 @@ export function normalizeStore(store: StorePayload): StoreProfile {
 		is_trusted: store.is_trusted === true,
 		points_balance: store.points_balance ?? 0,
 		telegram_book_cost: store.telegram_book_cost ?? 25,
-		telegram_posts_per_import: store.telegram_posts_per_import ?? 30,
-		telegram_max_posts_per_import: store.telegram_max_posts_per_import ?? 50,
+		telegram_books_per_import: store.telegram_books_per_import ?? 30,
+		telegram_max_books_per_import: store.telegram_max_books_per_import ?? 50,
 		createdAt: store.created_at ?? null
 	};
 }

@@ -25,7 +25,7 @@
 	let imports = $state<TelegramImport[]>(untrack(() => data.initial?.imports ?? []));
 	let error = $state(untrack(() => (data.failed ? t('imports.errors.loadFailed') : '')));
 	let channel = $state('');
-	let limit = $state(untrack(() => String(data.store?.telegram_posts_per_import ?? 30)));
+	let limit = $state(untrack(() => String(data.store?.telegram_books_per_import ?? 30)));
 	let starting = $state(false);
 
 	$effect(() => {
@@ -36,7 +36,7 @@
 			imports = initial.imports ?? [];
 		}
 		error = data.failed ? t('imports.errors.loadFailed') : '';
-		limit = String(data.store?.telegram_posts_per_import ?? 30);
+		limit = String(data.store?.telegram_books_per_import ?? 30);
 	});
 
 	const statusTones: Record<ImportStatus, 'neutral' | 'warning' | 'success' | 'sale'> = {
@@ -145,7 +145,7 @@
 							options={Array.from(
 								new Set(
 									[10, 20, 30, 50].filter(
-										(value) => value <= (data.store?.telegram_max_posts_per_import ?? 50)
+										(value) => value <= (data.store?.telegram_max_books_per_import ?? 50)
 									)
 								)
 							).map((value) => ({ label: String(value), value: String(value) }))}
