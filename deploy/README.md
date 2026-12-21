@@ -56,6 +56,7 @@ Fill in:
 - `MODEL2VEC_TOKEN` — `openssl rand -hex 32`, protects the internal embedding endpoint
 - `COVER_MATCHER_TOKEN` — `openssl rand -hex 32`, protects the internal cover matching endpoint
 - `GEMINI_API_KEY` — from Google AI Studio, used for extraction and author verification
+- `DEEPSEEK_API_KEY` — optional fallback AI provider used when Gemini fails or is over quota (`DEEPSEEK_MODEL` defaults to `deepseek-flash`)
 - Firebase web values and `FIREBASE_APP_CHECK_SITE_KEY` (step 5)
 
 `CROWDSEC_GID` must be the group that owns `/var/log/nginx/access.log`:
