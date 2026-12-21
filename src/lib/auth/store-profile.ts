@@ -5,6 +5,7 @@ import type { StoreProfile, StoreProfileInput } from './types';
 type StorePayload = {
 	name?: string;
 	slug?: string;
+	picture?: string | null;
 	owner_name?: string;
 	phone?: string;
 	city?: string;
@@ -23,10 +24,10 @@ type StoreResponse = { store?: StorePayload | null };
 /** Same-origin SvelteKit proxy in front of the Laravel store API. */
 const ENDPOINT = '/api/store';
 
-async function request(user: User, init: RequestInit): Promise<Response> {
+async function request(user: User, init: RequestInit, endpoint = ENDPOINT): Promise<Response> {
 	const token = await user.getIdToken();
 
-	return fetch(ENDPOINT, {
+	return fetch(endpoint, {
 		...init,
 		headers: {
 			...init.headers,
@@ -40,6 +41,7 @@ function normalize(store: StorePayload): StoreProfile {
 	return {
 		name: store.name ?? '',
 		slug: store.slug,
+		picture: store.picture ?? null,
 		ownerName: store.owner_name ?? '',
 		phone: store.phone ?? '',
 		city: store.city ?? '',
@@ -68,19 +70,18 @@ export async function fetchStoreProfile(user: User): Promise<StoreProfile | null
 /** Creates the store for a Firebase user. The API rejects a second store with `409`. */
 export async function saveStoreProfile(
 	user: User,
-	input: StoreProfileInput
+	input: StoreProfileInput,
+	picture: File | null = null
 ): Promise<StoreProfile> {
-	const response = await request(user, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({
-			name: input.name.trim(),
-			owner_name: input.ownerName.trim(),
-			phone: input.phone.trim(),
-			city: input.city.trim(),
-			description: input.description.trim()
-		})
-	});
+	const form = new FormData();
+	form.set('name', input.name.trim());
+	form.set('owner_name', input.ownerName.trim());
+	form.set('phone', input.phone.trim());
+	form.set('city', input.city.trim());
+	form.set('description', input.description.trim());
+	if (picture) form.set('picture', picture);
+
+	const response = await request(user, { method: 'POST', body: form });
 
 	if (response.status === 409) throw codedError('store/exists');
 	if (response.status === 401) throw codedError('auth/not-signed-in');
@@ -88,6 +89,27 @@ export async function saveStoreProfile(
 
 	const data = (await response.json()) as StoreResponse;
 	if (!data.store) throw codedError('store/save-failed');
+
+	return normalize(data.store);
+}
+
+/** Replaces the store picture, or removes it when `picture` is `null`. */
+export async function updateStorePicture(user: User, picture: File | null): Promise<StoreProfile> {
+	const form = new FormData();
+	if (picture) form.set('picture', picture);
+	else form.set('remove_picture', '1');
+
+	const response = await request(
+		user,
+		{ method: 'POST', body: form },
+		`${ENDPOINT}/picture`
+	);
+
+	if (response.status === 401) throw codedError('auth/not-signed-in');
+	if (!response.ok) throw codedError('store/picture-failed');
+
+	const data = (await response.json()) as StoreResponse;
+	if (!data.store) throw codedError('store/picture-failed');
 
 	return normalize(data.store);
 }

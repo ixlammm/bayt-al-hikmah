@@ -11,6 +11,7 @@
 	import PasswordInput from '#lib/base/PasswordInput.svelte';
 	import GoogleButton from '#lib/components/auth/GoogleButton.svelte';
 	import StoreFields from '#lib/components/auth/StoreFields.svelte';
+	import StorePictureInput from '#lib/components/StorePictureInput.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
@@ -34,6 +35,8 @@
 		city: '',
 		description: ''
 	});
+	let picture = $state<File | null>(null);
+	let pictureError = $state('');
 	let email = $state('');
 	let password = $state('');
 	let confirmation = $state('');
@@ -82,10 +85,12 @@
 		formError = '';
 		if (Object.keys(errors).length > 0) return;
 
+		if (pictureError) return;
+
 		submitting = true;
 		try {
-			if (completing) await completeStoreProfile(store);
-			else await registerStore(email, password, store);
+			if (completing) await completeStoreProfile(store, picture);
+			else await registerStore(email, password, store, picture);
 			await goto('/account');
 		} catch (error) {
 			formError = t(authErrorMessage(error));
@@ -101,9 +106,11 @@
 		formError = '';
 		if (Object.keys(errors).length > 0) return;
 
+		if (pictureError) return;
+
 		googleLoading = true;
 		try {
-			await registerStoreWithGoogle(store);
+			await registerStoreWithGoogle(store, picture);
 			await goto('/account');
 		} catch (error) {
 			formError = t(authErrorMessage(error));
@@ -157,6 +164,12 @@
 	{/if}
 
 	<form class="flex flex-col gap-5" novalidate onsubmit={handleSubmit}>
+		<StorePictureInput
+			bind:file={picture}
+			bind:error={pictureError}
+			disabled={submitting || googleLoading}
+		/>
+
 		<StoreFields bind:values={store} errors={errors} disabled={submitting} />
 
 		{#if !completing}

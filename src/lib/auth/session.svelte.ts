@@ -121,10 +121,14 @@ async function loadStore(user: User): Promise<StoreProfile | null> {
 	}
 }
 
-async function persistStore(user: User, input: StoreProfileInput): Promise<StoreProfile> {
+async function persistStore(
+	user: User,
+	input: StoreProfileInput,
+	picture: File | null = null
+): Promise<StoreProfile> {
 	try {
 		const { saveStoreProfile } = await import('./store-profile');
-		return await saveStoreProfile(user, input);
+		return await saveStoreProfile(user, input, picture);
 	} catch (error) {
 		if (typeof error === 'object' && error !== null && 'code' in error) throw error;
 		throw codedError('store/save-failed');
@@ -198,13 +202,14 @@ export async function sendResetEmail(email: string) {
 export async function registerStore(
 	email: string,
 	password: string,
-	input: StoreProfileInput
+	input: StoreProfileInput,
+	picture: File | null = null
 ): Promise<StoreProfile> {
 	const { sdk, auth } = await authSdk();
 	const credential = await sdk.createUserWithEmailAndPassword(auth, email.trim(), password);
 
 	await sdk.updateProfile(credential.user, { displayName: input.ownerName.trim() });
-	const store = await persistStore(credential.user, input);
+	const store = await persistStore(credential.user, input, picture);
 
 	savedLocally = { uid: credential.user.uid, store };
 	currentUser = credential.user;
@@ -218,7 +223,10 @@ export async function registerStore(
  * Registration with Google: the store details typed on the form are written once the popup
  * returns. An account that already owns a store is sent back to the login page instead.
  */
-export async function registerStoreWithGoogle(input: StoreProfileInput): Promise<StoreProfile> {
+export async function registerStoreWithGoogle(
+	input: StoreProfileInput,
+	picture: File | null = null
+): Promise<StoreProfile> {
 	const { sdk, auth } = await authSdk();
 	const provider = new sdk.GoogleAuthProvider();
 	provider.setCustomParameters({ prompt: 'select_account' });
@@ -231,7 +239,7 @@ export async function registerStoreWithGoogle(input: StoreProfileInput): Promise
 	if (existing) throw codedError('store/exists');
 
 	await sdk.updateProfile(user, { displayName: input.ownerName.trim() });
-	const store = await persistStore(user, input);
+	const store = await persistStore(user, input, picture);
 
 	savedLocally = { uid: user.uid, store };
 	currentUser = user;
@@ -242,11 +250,27 @@ export async function registerStoreWithGoogle(input: StoreProfileInput): Promise
 }
 
 /** Adds the store profile to an account that signed in with Google but has none yet. */
-export async function completeStoreProfile(input: StoreProfileInput): Promise<StoreProfile> {
+export async function completeStoreProfile(
+	input: StoreProfileInput,
+	picture: File | null = null
+): Promise<StoreProfile> {
 	const user = currentUser;
 	if (!user) throw codedError('auth/not-signed-in');
 
-	const store = await persistStore(user, input);
+	const store = await persistStore(user, input, picture);
+	savedLocally = { uid: user.uid, store };
+	currentStore = store;
+	syncHint();
+	return store;
+}
+
+/** Replaces or removes the store's picture from the account page. */
+export async function changeStorePicture(picture: File | null): Promise<StoreProfile> {
+	const user = currentUser;
+	if (!user) throw codedError('auth/not-signed-in');
+
+	const { updateStorePicture } = await import('./store-profile');
+	const store = await updateStorePicture(user, picture);
 	savedLocally = { uid: user.uid, store };
 	currentStore = store;
 	syncHint();

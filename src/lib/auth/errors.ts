@@ -24,6 +24,7 @@ const messages: Record<string, MessageKey> = {
 	'store/load-failed': 'auth.errors.network',
 	'store/exists': 'auth.errors.storeExists',
 	'store/save-failed': 'auth.errors.storeSaveFailed',
+	'store/picture-failed': 'auth.errors.pictureFailed',
 	'books/load-failed': 'sellerBooks.errors.loadFailed',
 	'books/save-failed': 'sellerBooks.errors.saveFailed',
 	'books/delete-failed': 'sellerBooks.errors.deleteFailed',

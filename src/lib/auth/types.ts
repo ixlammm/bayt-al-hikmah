@@ -10,6 +10,7 @@ export type StoreProfileInput = {
 /** A `libraries` row owned by the signed-in Firebase account, as returned by the API. */
 export type StoreProfile = StoreProfileInput & {
 	slug?: string;
+	picture: string | null;
 	email: string;
 	is_trusted: boolean;
 	points_balance: number;

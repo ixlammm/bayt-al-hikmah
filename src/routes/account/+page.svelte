@@ -2,19 +2,59 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import LogOut from '@lucide/svelte/icons/log-out';
-	import Avatar from '#lib/base/Avatar.svelte';
+	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
 	import Container from '#lib/base/Container.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
 	import Spinner from '#lib/base/Spinner.svelte';
+	import StorePictureInput from '#lib/components/StorePictureInput.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
-	import { session, signOut, watchSession } from '#lib/auth/session.svelte';
+	import { changeStorePicture, session, signOut, watchSession } from '#lib/auth/session.svelte';
+	import { authErrorMessage } from '#lib/auth/errors';
 
 	onMount(watchSession);
+
+	let pictureFile = $state<File | null>(null);
+	let pictureError = $state('');
+	let pictureNotice = $state('');
+	let savingPicture = $state(false);
+
+	async function handleSavePicture() {
+		if (!pictureFile || savingPicture) return;
+
+		savingPicture = true;
+		pictureNotice = '';
+		pictureError = '';
+		try {
+			await changeStorePicture(pictureFile);
+			pictureFile = null;
+			pictureNotice = t('auth.pictureSaved');
+		} catch (error) {
+			pictureError = t(authErrorMessage(error));
+		} finally {
+			savingPicture = false;
+		}
+	}
+
+	async function handleRemovePicture() {
+		if (savingPicture) return;
+
+		savingPicture = true;
+		pictureNotice = '';
+		pictureError = '';
+		try {
+			await changeStorePicture(null);
+			pictureNotice = t('auth.pictureSaved');
+		} catch (error) {
+			pictureError = t(authErrorMessage(error));
+		} finally {
+			savingPicture = false;
+		}
+	}
 
 	function formatDate(value?: string | null): string | null {
 		if (!value) return null;
@@ -57,22 +97,50 @@
 		{:else}
 			<Card padding="lg">
 				<div class="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
-					<div class="flex min-w-0 items-center gap-4">
-						<Avatar
-							src={session.user?.photoURL ?? undefined}
-							name={session.displayName}
-							size="lg"
-							alt={session.displayName}
-						/>
-						<div class="min-w-0">
-							<h2 class="truncate font-serif text-2xl font-bold text-ink">{session.store.name}</h2>
-							<p class="text-sm text-muted">{session.store.email}</p>
-							{#if session.store.is_trusted}
-								<span class="mt-1 inline-flex">
-									<Badge tone="success">{t('sellerBooks.trusted')}</Badge>
-								</span>
-							{/if}
+					<div class="flex min-w-0 flex-1 flex-col gap-4">
+						<div class="flex flex-wrap items-center gap-5">
+							<StorePictureInput
+								bind:file={pictureFile}
+								bind:error={pictureError}
+								currentUrl={session.store.picture}
+								disabled={savingPicture}
+								onremove={handleRemovePicture}
+							/>
+							<div class="min-w-0">
+								<h2 class="truncate font-serif text-2xl font-bold text-ink">{session.store.name}</h2>
+								<p class="text-sm text-muted">{session.store.email}</p>
+								{#if session.store.is_trusted}
+									<span class="mt-1 inline-flex">
+										<Badge tone="success">{t('sellerBooks.trusted')}</Badge>
+									</span>
+								{/if}
+							</div>
 						</div>
+						{#if pictureFile}
+							<div class="flex flex-wrap items-center gap-2">
+								<Button
+									type="button"
+									shape="rounded"
+									disabled={savingPicture}
+									aria-busy={savingPicture}
+									onclick={handleSavePicture}
+								>
+									{savingPicture ? t('auth.savingPicture') : t('auth.savePicture')}
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									shape="rounded"
+									disabled={savingPicture}
+									onclick={() => (pictureFile = null)}
+								>
+									{t('auth.cancel')}
+								</Button>
+							</div>
+						{/if}
+						{#if pictureNotice}
+							<Alert tone="success" class="max-w-md">{pictureNotice}</Alert>
+						{/if}
 					</div>
 					<div class="flex flex-wrap gap-2">
 						<Button href="/account/books" shape="rounded">{t('sellerBooks.manage')}</Button>
