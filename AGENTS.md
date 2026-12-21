@@ -245,6 +245,14 @@ metadata is stored in `telegram_import_books.source_match`; otherwise the
 Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API
 uses `COVER_MATCHER_URL` and `COVER_MATCHER_TOKEN`.
 
+Import speed: Gemini extraction batches and author-verification batches are
+sent concurrently (`AI_CONCURRENCY`, sliding-window rate limit from
+`AI_REQUESTS_PER_MINUTE`). Telegram photo downloads run in one pool, and store
+search, candidate image downloads and cover matching run in parallel chunks
+(`COVER_PARALLEL_BOOKS`, `COVER_SEARCH_CONCURRENCY`,
+`COVER_DOWNLOAD_CONCURRENCY`, `COVER_MATCHER_CONCURRENCY`,
+`TELEGRAM_COVER_CONCURRENCY`).
+
 ## Layout
 
 - `app/Models/{NavItem,NavGroup,NavLink,TopBarMessage,HeroSlide,HeroSlideBook}.php` — ordered via a

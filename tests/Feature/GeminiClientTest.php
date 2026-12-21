@@ -49,6 +49,32 @@ class GeminiClientTest extends TestCase
         });
     }
 
+    public function test_it_sends_many_requests_concurrently_and_keeps_their_order(): void
+    {
+        Http::fake([
+            '*' => function ($request) {
+                $prompt = $request['contents'][0]['parts'][0]['text'];
+
+                return Http::response([
+                    'candidates' => [[
+                        'content' => ['parts' => [['text' => json_encode(['echo' => $prompt])]]],
+                    ]],
+                ]);
+            },
+        ]);
+
+        $results = app(AiClient::class)->generateJsonMany([
+            ['system' => 's', 'prompt' => 'first', 'schema' => ['type' => 'OBJECT']],
+            ['system' => 's', 'prompt' => 'second', 'schema' => ['type' => 'OBJECT']],
+            ['system' => 's', 'prompt' => 'third', 'schema' => ['type' => 'OBJECT']],
+        ]);
+
+        $this->assertSame('first', $results[0]['echo']);
+        $this->assertSame('second', $results[1]['echo']);
+        $this->assertSame('third', $results[2]['echo']);
+        Http::assertSentCount(3);
+    }
+
     public function test_it_reports_an_invalid_key(): void
     {
         Http::fake(['*' => Http::response([], 401)]);

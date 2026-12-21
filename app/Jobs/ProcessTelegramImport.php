@@ -138,6 +138,7 @@ class ProcessTelegramImport implements ShouldQueue
         $created = 0;
         $failed = count($extracted['failed']);
         $bookIndexes = [];
+        $createdItems = [];
 
         foreach ($books as $entry) {
             $book = $entry['book'];
@@ -203,25 +204,48 @@ class ProcessTelegramImport implements ShouldQueue
             $created++;
             $import->increment('points_spent', $cost);
             $import->increment('books_found');
+            $createdItems[] = [
+                'candidate' => $candidate,
+                'media' => is_array($post['media'] ?? null) ? $post['media'] : [],
+            ];
+        }
 
-            $cover = $covers->download($post['media'] ?? [], $import, $candidate);
+        // Cover downloads and store matching are network-heavy: run them in
+        // parallel in batches instead of one book at a time.
+        if ($createdItems !== []) {
+            $coverPaths = $covers->downloadMany($import, $createdItems);
+            $withCover = [];
 
-            if ($cover !== null) {
-                $candidate->update(['cover_path' => $cover]);
+            foreach ($createdItems as $item) {
+                $candidate = $item['candidate'];
+                $path = $coverPaths[(int) $candidate->id] ?? null;
 
-                // Look for the same cover in the partner stores and prefer
-                // that clean cover when the matching service finds it in the
-                // imported Telegram photo. Any failure keeps the Telegram photo.
-                $matched = $storeCovers->find($import, $candidate);
+                if ($path === null) {
+                    continue;
+                }
 
-                if ($matched !== null) {
+                $candidate->update(['cover_path' => $path]);
+                $withCover[] = $candidate;
+            }
+
+            if ($withCover !== []) {
+                $matchedCovers = $storeCovers->findMany($import, $withCover);
+
+                foreach ($withCover as $candidate) {
+                    $matched = $matchedCovers[(int) $candidate->id] ?? null;
+
+                    if ($matched === null) {
+                        continue;
+                    }
+
+                    $telegramCover = $candidate->cover_path;
                     $candidate->update([
                         'cover_path' => $matched['path'],
                         'source_match' => $matched['match'],
                     ]);
 
-                    if ($matched['path'] !== $cover) {
-                        Storage::disk('public')->delete($cover);
+                    if (is_string($telegramCover) && $telegramCover !== '' && $telegramCover !== $matched['path']) {
+                        Storage::disk('public')->delete($telegramCover);
                     }
                 }
             }

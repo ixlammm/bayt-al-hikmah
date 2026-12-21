@@ -23,6 +23,12 @@ return [
     'requests_per_minute' => (int) env('AI_REQUESTS_PER_MINUTE', 12),
 
     /*
+     * How many model requests may be in flight at once. Extraction batches
+     * and author verification batches are sent concurrently up to this limit.
+     */
+    'concurrency' => (int) env('AI_CONCURRENCY', 4),
+
+    /*
      * How many posts and how many author questions go into one model call.
      */
     'extraction_batch' => (int) env('AI_EXTRACTION_BATCH', 5),

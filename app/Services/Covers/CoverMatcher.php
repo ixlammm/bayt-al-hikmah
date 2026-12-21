@@ -12,4 +12,12 @@ interface CoverMatcher
      * @return array{id: string, score: float, inliers: int, good_matches: int, inlier_ratio: float, correlation: float, coverage: float, area_fraction: float}|null
      */
     public function bestMatch(string $photo, array $candidates): ?array;
+
+    /**
+     * Find the best matching cover for several photos concurrently.
+     *
+     * @param  array<array-key, array{photo: string, candidates: list<array{id: string, image: string}>}>  $requests
+     * @return array<array-key, array{id: string, score: float, inliers: int, good_matches: int, inlier_ratio: float, correlation: float, coverage: float, area_fraction: float}|null>
+     */
+    public function bestMatches(array $requests): array;
 }

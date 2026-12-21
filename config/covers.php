@@ -36,6 +36,11 @@ return [
     'matcher_token' => env('COVER_MATCHER_TOKEN'),
     'matcher_timeout' => (int) env('COVER_MATCHER_TIMEOUT', 60),
 
+    'search_concurrency' => (int) env('COVER_SEARCH_CONCURRENCY', 8),
+    'download_concurrency' => (int) env('COVER_DOWNLOAD_CONCURRENCY', 12),
+    'matcher_concurrency' => (int) env('COVER_MATCHER_CONCURRENCY', 4),
+    'parallel_books' => (int) env('COVER_PARALLEL_BOOKS', 4),
+
     'max_image_bytes' => 4 * 1024 * 1024,
     'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36',
 ];

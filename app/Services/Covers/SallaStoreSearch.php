@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Searches the Salla product index for one title in every configured store.
- * Both stores use the same API endpoint; the store-identifier header selects
- * the store and the first five products per store become cover candidates.
+ * Searches the Salla product index for one or more titles in every configured
+ * store. Both stores use the same API endpoint; the store-identifier header
+ * selects the store and the first five products per store become candidates.
  */
 class SallaStoreSearch
 {
@@ -30,15 +30,49 @@ class SallaStoreSearch
      */
     public function search(string $title): array
     {
-        $title = trim($title);
+        return $this->searchMany([$title])[0] ?? [];
+    }
 
-        if ($title === '') {
+    /**
+     * Search several titles concurrently, keeping one result list per input
+     * position. Duplicate titles share the same API calls.
+     *
+     * @param  list<string>  $titles
+     * @return list<list<array{
+     *     id: string,
+     *     store: string,
+     *     store_identifier: string,
+     *     product_id: string,
+     *     title: string,
+     *     url: ?string,
+     *     image_url: string,
+     *     original_image: string,
+     *     price: ?float,
+     *     currency: ?string
+     * }>>
+     */
+    public function searchMany(array $titles): array
+    {
+        $titles = array_values($titles);
+        $empty = array_fill(0, count($titles), []);
+
+        if ($titles === []) {
             return [];
         }
 
-        $limit = max(1, (int) config('covers.candidates_per_store', 5));
-        $endpoint = (string) config('covers.search_url');
-        $allowedHosts = array_map('strtolower', (array) config('covers.allowed_image_hosts', []));
+        $normalized = array_map(fn ($title) => trim((string) $title), $titles);
+        $uniqueTitles = [];
+
+        foreach ($normalized as $index => $title) {
+            if ($title !== '' && ! array_key_exists($title, $uniqueTitles)) {
+                $uniqueTitles[$title] = $index;
+            }
+        }
+
+        if ($uniqueTitles === []) {
+            return $empty;
+        }
+
         $stores = [];
 
         foreach ((array) config('covers.stores', []) as $store) {
@@ -48,40 +82,62 @@ class SallaStoreSearch
         }
 
         if ($stores === []) {
-            return [];
+            return $empty;
+        }
+
+        $limit = max(1, (int) config('covers.candidates_per_store', 5));
+        $endpoint = (string) config('covers.search_url');
+        $allowedHosts = array_map('strtolower', (array) config('covers.allowed_image_hosts', []));
+        $tasks = [];
+
+        foreach (array_keys($uniqueTitles) as $title) {
+            foreach ($stores as $storeIndex => $store) {
+                $tasks[] = [
+                    'key' => md5($title).'|'.$storeIndex,
+                    'title' => $title,
+                    'store' => $store,
+                    'store_index' => $storeIndex,
+                ];
+            }
         }
 
         try {
-            $responses = Http::pool(function (Pool $pool) use ($stores, $endpoint, $title) {
-                foreach ($stores as $index => $store) {
-                    $origin = is_string($store['origin'] ?? null) ? rtrim($store['origin'], '/') : '';
+            $responses = Http::pool(
+                function (Pool $pool) use ($tasks, $endpoint) {
+                    foreach ($tasks as $task) {
+                        $origin = is_string($task['store']['origin'] ?? null)
+                            ? rtrim($task['store']['origin'], '/')
+                            : '';
 
-                    $pool->as('store-'.$index)
-                        ->withHeaders([
-                            'accept' => 'application/json, text/plain, */*',
-                            'accept-language' => 'ar',
-                            'currency' => 'SAR',
-                            'origin' => $origin,
-                            'referer' => $origin.'/',
-                            'store-identifier' => $store['store_identifier'],
-                            'user-agent' => (string) config('covers.user_agent'),
-                            'x-requested-with' => 'XMLHttpRequest',
-                        ])
-                        ->timeout((int) config('covers.timeout', 15))
-                        ->get($endpoint, [
-                            'source' => 'search',
-                            'source_value' => $title,
-                        ]);
-                }
-            });
+                        $pool->as($task['key'])
+                            ->withHeaders([
+                                'accept' => 'application/json, text/plain, */*',
+                                'accept-language' => 'ar',
+                                'currency' => 'SAR',
+                                'origin' => $origin,
+                                'referer' => $origin.'/',
+                                'store-identifier' => $task['store']['store_identifier'],
+                                'user-agent' => (string) config('covers.user_agent'),
+                                'x-requested-with' => 'XMLHttpRequest',
+                            ])
+                            ->timeout((int) config('covers.timeout', 15))
+                            ->get($endpoint, [
+                                'source' => 'search',
+                                'source_value' => $task['title'],
+                            ]);
+                    }
+                },
+                max(1, (int) config('covers.search_concurrency', 8)),
+            );
         } catch (Throwable) {
-            return [];
+            return $empty;
         }
 
-        $candidates = [];
+        // title => store index => candidate products
+        $byTitle = [];
 
-        foreach ($stores as $index => $store) {
-            $response = $responses['store-'.$index] ?? null;
+        foreach ($tasks as $task) {
+            $response = $responses[$task['key']] ?? null;
 
             if (! $response instanceof Response || ! $response->successful()) {
                 continue;
@@ -100,16 +156,30 @@ class SallaStoreSearch
                     break;
                 }
 
-                $candidate = $this->candidate($product, $store, $allowedHosts);
+                $candidate = $this->candidate($product, $task['store'], $allowedHosts);
 
                 if ($candidate !== null) {
-                    $candidates[] = $candidate;
+                    $byTitle[$task['title']][$task['store_index']][] = $candidate;
                     $taken++;
                 }
             }
         }
 
-        return $candidates;
+        $results = [];
+
+        foreach ($normalized as $index => $title) {
+            $combined = [];
+
+            foreach (array_keys($stores) as $storeIndex) {
+                foreach ($byTitle[$title][$storeIndex] ?? [] as $candidate) {
+                    $combined[] = $candidate;
+                }
+            }
+
+            $results[$index] = $combined;
+        }
+
+        return $results;
     }
 
     /**

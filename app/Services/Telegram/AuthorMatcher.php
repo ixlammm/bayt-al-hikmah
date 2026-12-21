@@ -2,7 +2,6 @@
 
 namespace App\Services\Telegram;
 
-use App\Exceptions\AiException;
 use App\Models\Author;
 use App\Services\Ai\AiClient;
 use App\Services\Embeddings\EmbeddingClient;
@@ -283,8 +282,12 @@ class AuthorMatcher
 
         $decisions = [];
         $batchSize = max(1, (int) config('ai.author_batch', 8));
+        $chunks = array_chunk($items, $batchSize, true);
+        $system = $this->systemPrompt();
+        $schema = $this->schema();
+        $requests = [];
 
-        foreach (array_chunk($items, $batchSize, true) as $chunk) {
+        foreach ($chunks as $chunkIndex => $chunk) {
             $questions = [];
 
             foreach ($chunk as $index => $item) {
@@ -296,13 +299,19 @@ class AuthorMatcher
                 ];
             }
 
-            try {
-                $response = $this->ai->generateJson(
-                    $this->systemPrompt(),
-                    json_encode($questions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                    $this->schema(),
-                );
-            } catch (AiException) {
+            $requests[$chunkIndex] = [
+                'system' => $system,
+                'prompt' => json_encode($questions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'schema' => $schema,
+            ];
+        }
+
+        $responses = $this->ai->generateJsonMany($requests);
+
+        foreach ($chunks as $chunkIndex => $chunk) {
+            $response = $responses[$chunkIndex] ?? null;
+
+            if (! is_array($response)) {
                 // Do not guess without the model. A very strong text match is
                 // still surfaced for the owner to confirm.
                 foreach ($chunk as $index => $item) {

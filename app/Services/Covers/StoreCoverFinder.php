@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Searches the partner stores for a candidate's title, sends up to five
- * covers per store to the matcher against the Telegram photo, and saves the
- * matched store cover when one is found.
+ * Searches the partner stores for candidate titles, sends up to five covers
+ * per store to the matcher against each Telegram photo, and saves the matched
+ * store covers. Works in chunks so searches, downloads and matching run in
+ * parallel without holding every image in memory at once.
  */
 class StoreCoverFinder
 {
@@ -46,154 +47,286 @@ class StoreCoverFinder
      */
     public function find(TelegramImport $import, TelegramImportBook $candidate): ?array
     {
-        $title = trim((string) $candidate->title);
-        $photoPath = $candidate->cover_path;
+        $results = $this->findMany($import, [$candidate]);
 
-        if ($title === '' || ! is_string($photoPath) || $photoPath === '') {
-            return null;
-        }
-
-        if (! Storage::disk('public')->exists($photoPath)) {
-            return null;
-        }
-
-        $photo = Storage::disk('public')->get($photoPath);
-
-        if (! is_string($photo) || $photo === '') {
-            return null;
-        }
-
-        try {
-            $candidates = $this->search->search($title);
-        } catch (Throwable) {
-            return null;
-        }
-
-        if ($candidates === []) {
-            return null;
-        }
-
-        // Keep the original candidate index while fetching the images so the
-        // search ordering and the product metadata stay paired.
-        $images = $this->downloadCandidateImages($candidates);
-
-        if ($images === []) {
-            return null;
-        }
-
-        $payload = [];
-
-        foreach ($images as $index => $bytes) {
-            $payload[] = [
-                'id' => $candidates[$index]['id'],
-                'image' => $bytes,
-            ];
-        }
-
-        try {
-            $match = $this->matcher->bestMatch($photo, $payload);
-        } catch (Throwable) {
-            return null;
-        }
-
-        if ($match === null) {
-            return null;
-        }
-
-        $selectedIndex = null;
-
-        foreach ($payload as $position => $item) {
-            if ($item['id'] === $match['id']) {
-                $selectedIndex = $position;
-                break;
-            }
-        }
-
-        if ($selectedIndex === null) {
-            return null;
-        }
-
-        $selectedPosition = array_keys($images)[$selectedIndex] ?? null;
-
-        if ($selectedPosition === null) {
-            return null;
-        }
-
-        $selected = $candidates[$selectedPosition];
-        $bytes = $selected['original_image'] !== $selected['image_url']
-            ? ($this->downloadImage($selected['original_image']) ?? $images[$selectedPosition])
-            : $images[$selectedPosition];
-        $info = @getimagesizefromstring($bytes);
-
-        if ($info === false) {
-            return null;
-        }
-
-        $extension = match ($info[2]) {
-            IMAGETYPE_PNG => 'png',
-            IMAGETYPE_WEBP => 'webp',
-            IMAGETYPE_GIF => 'gif',
-            default => 'jpg',
-        };
-
-        $path = "imports/{$import->id}/candidate-{$candidate->id}-store.{$extension}";
-
-        if (! Storage::disk('public')->put($path, $bytes)) {
-            return null;
-        }
-
-        return [
-            'path' => $path,
-            'match' => [
-                'store' => $selected['store'],
-                'store_identifier' => $selected['store_identifier'],
-                'product_id' => $selected['product_id'],
-                'title' => $selected['title'],
-                'url' => $selected['url'],
-                'image_url' => $selected['original_image'],
-                'price' => $selected['price'],
-                'currency' => $selected['currency'],
-                'score' => $match['score'],
-                'inliers' => $match['inliers'],
-                'good_matches' => $match['good_matches'],
-                'inlier_ratio' => $match['inlier_ratio'],
-                'correlation' => $match['correlation'],
-                'coverage' => $match['coverage'],
-                'area_fraction' => $match['area_fraction'],
-            ],
-        ];
+        return $results[(int) $candidate->id] ?? null;
     }
 
     /**
-     * @param  list<array{image_url: string}>  $candidates
-     * @return array<int, string> Candidate index => raw image bytes.
+     * @param  iterable<TelegramImportBook>  $candidates
+     * @return array<int, array{path: string, match: array<string, mixed>}>
      */
-    private function downloadCandidateImages(array $candidates): array
+    public function findMany(TelegramImport $import, iterable $candidates): array
     {
-        $requests = [];
+        $list = [];
 
-        foreach ($candidates as $index => $candidate) {
-            $requests['candidate-'.$index] = $candidate['image_url'];
+        foreach ($candidates as $candidate) {
+            if (! $candidate instanceof TelegramImportBook) {
+                continue;
+            }
+
+            $title = trim((string) $candidate->title);
+            $photoPath = $candidate->cover_path;
+
+            if ($title === '' || ! is_string($photoPath) || $photoPath === '') {
+                continue;
+            }
+
+            if (! Storage::disk('public')->exists($photoPath)) {
+                continue;
+            }
+
+            $photo = Storage::disk('public')->get($photoPath);
+
+            if (! is_string($photo) || $photo === '') {
+                continue;
+            }
+
+            $list[(int) $candidate->id] = [
+                'title' => $title,
+                'photo' => $photo,
+            ];
+        }
+
+        if ($list === []) {
+            return [];
+        }
+
+        $ids = array_keys($list);
+        $titles = [];
+
+        foreach ($ids as $id) {
+            $titles[] = $list[$id]['title'];
+        }
+
+        try {
+            $searches = $this->search->searchMany($titles);
+        } catch (Throwable) {
+            return [];
+        }
+
+        $work = [];
+
+        foreach ($ids as $position => $id) {
+            $products = $searches[$position] ?? [];
+
+            if (! is_array($products) || $products === []) {
+                continue;
+            }
+
+            $work[$id] = [
+                'photo' => $list[$id]['photo'],
+                'products' => $products,
+            ];
+        }
+
+        if ($work === []) {
+            return [];
+        }
+
+        $results = [];
+        $chunkSize = max(1, (int) config('covers.parallel_books', 4));
+
+        foreach (array_chunk($work, $chunkSize, true) as $chunk) {
+            $results += $this->processChunk($import, $chunk);
+        }
+
+        return $results;
+    }
+
+    /**
+     * @param  array<int, array{photo: string, products: list<array<string, mixed>>}>  $chunk
+     * @return array<int, array{path: string, match: array<string, mixed>}>
+     */
+    private function processChunk(TelegramImport $import, array $chunk): array
+    {
+        $imageRequests = [];
+
+        foreach ($chunk as $candidateId => $item) {
+            foreach ($item['products'] as $productIndex => $product) {
+                $key = 'c'.$candidateId.'-p'.$productIndex;
+                $imageRequests[$key] = $product['image_url'];
+            }
+        }
+
+        $images = $this->downloadImages($imageRequests);
+
+        if ($images === []) {
+            return [];
+        }
+
+        $matcherRequests = [];
+        $matcherMeta = [];
+
+        foreach ($chunk as $candidateId => $item) {
+            $payload = [];
+
+            foreach (array_keys($item['products']) as $productIndex) {
+                $key = 'c'.$candidateId.'-p'.$productIndex;
+
+                if (! isset($images[$key])) {
+                    continue;
+                }
+
+                $payload[] = [
+                    'id' => $item['products'][$productIndex]['id'],
+                    'image' => $images[$key],
+                ];
+            }
+
+            if ($payload === []) {
+                continue;
+            }
+
+            $matcherKey = 'b'.$candidateId;
+            $matcherRequests[$matcherKey] = [
+                'photo' => $item['photo'],
+                'candidates' => $payload,
+            ];
+            $matcherMeta[$matcherKey] = $candidateId;
+        }
+
+        if ($matcherRequests === []) {
+            return [];
+        }
+
+        try {
+            $matches = $this->matcher->bestMatches($matcherRequests);
+        } catch (Throwable) {
+            return [];
+        }
+
+        $winners = [];
+
+        foreach ($matcherMeta as $matcherKey => $candidateId) {
+            $match = $matches[$matcherKey] ?? null;
+
+            if (! is_array($match) || ! isset($match['id'])) {
+                continue;
+            }
+
+            $selectedIndex = null;
+
+            foreach ($chunk[$candidateId]['products'] as $productIndex => $product) {
+                if ($product['id'] === $match['id']) {
+                    $selectedIndex = $productIndex;
+                    break;
+                }
+            }
+
+            if ($selectedIndex === null) {
+                continue;
+            }
+
+            $winners[$candidateId] = [
+                'product_index' => $selectedIndex,
+                'match' => $match,
+            ];
+        }
+
+        if ($winners === []) {
+            return [];
+        }
+
+        $originalRequests = [];
+
+        foreach ($winners as $candidateId => $winner) {
+            $product = $chunk[$candidateId]['products'][$winner['product_index']];
+
+            if ($product['original_image'] !== $product['image_url']) {
+                $originalRequests['o'.$candidateId] = $product['original_image'];
+            }
+        }
+
+        $originals = $originalRequests === [] ? [] : $this->downloadImages($originalRequests);
+        $results = [];
+
+        foreach ($winners as $candidateId => $winner) {
+            $product = $chunk[$candidateId]['products'][$winner['product_index']];
+            $fallbackKey = 'c'.$candidateId.'-p'.$winner['product_index'];
+            $bytes = $originals['o'.$candidateId] ?? $images[$fallbackKey] ?? null;
+
+            if (! is_string($bytes) || $bytes === '') {
+                continue;
+            }
+
+            $info = @getimagesizefromstring($bytes);
+
+            if ($info === false) {
+                continue;
+            }
+
+            $extension = match ($info[2]) {
+                IMAGETYPE_PNG => 'png',
+                IMAGETYPE_WEBP => 'webp',
+                IMAGETYPE_GIF => 'gif',
+                default => 'jpg',
+            };
+
+            $path = "imports/{$import->id}/candidate-{$candidateId}-store.{$extension}";
+
+            if (! Storage::disk('public')->put($path, $bytes)) {
+                continue;
+            }
+
+            $match = $winner['match'];
+
+            $results[$candidateId] = [
+                'path' => $path,
+                'match' => [
+                    'store' => $product['store'],
+                    'store_identifier' => $product['store_identifier'],
+                    'product_id' => $product['product_id'],
+                    'title' => $product['title'],
+                    'url' => $product['url'],
+                    'image_url' => $product['original_image'],
+                    'price' => $product['price'],
+                    'currency' => $product['currency'],
+                    'score' => (float) ($match['score'] ?? 0),
+                    'inliers' => (int) ($match['inliers'] ?? 0),
+                    'good_matches' => (int) ($match['good_matches'] ?? 0),
+                    'inlier_ratio' => (float) ($match['inlier_ratio'] ?? 0),
+                    'correlation' => (float) ($match['correlation'] ?? 0),
+                    'coverage' => (float) ($match['coverage'] ?? 0),
+                    'area_fraction' => (float) ($match['area_fraction'] ?? 0),
+                ],
+            ];
+        }
+
+        return $results;
+    }
+
+    /**
+     * @param  array<string, string>  $urls
+     * @return array<string, string>
+     */
+    private function downloadImages(array $urls): array
+    {
+        if ($urls === []) {
+            return [];
         }
 
         $maxBytes = (int) config('covers.max_image_bytes', 4 * 1024 * 1024);
 
         try {
-            $responses = Http::pool(function (Pool $pool) use ($requests) {
-                foreach ($requests as $key => $url) {
-                    $pool->as($key)
-                        ->withHeaders(['User-Agent' => (string) config('covers.user_agent')])
-                        ->timeout((int) config('covers.timeout', 15))
-                        ->get($url);
-                }
-            });
+            $responses = Http::pool(
+                function (Pool $pool) use ($urls) {
+                    foreach ($urls as $key => $url) {
+                        $pool->as($key)
+                            ->withHeaders(['User-Agent' => (string) config('covers.user_agent')])
+                            ->timeout((int) config('covers.timeout', 15))
+                            ->get($url);
+                    }
+                },
+                max(1, (int) config('covers.download_concurrency', 12)),
+            );
         } catch (Throwable) {
             return [];
         }
 
         $images = [];
 
-        foreach (array_keys($requests) as $key) {
+        foreach ($urls as $key => $url) {
             $response = $responses[$key] ?? null;
 
             if (! $response instanceof Response || ! $response->successful()) {
@@ -210,34 +343,9 @@ class StoreCoverFinder
                 continue;
             }
 
-            $images[(int) substr((string) $key, strlen('candidate-'))] = $body;
+            $images[$key] = $body;
         }
 
         return $images;
-    }
-
-    private function downloadImage(string $url): ?string
-    {
-        $maxBytes = (int) config('covers.max_image_bytes', 4 * 1024 * 1024);
-
-        try {
-            $response = Http::withHeaders(['User-Agent' => (string) config('covers.user_agent')])
-                ->timeout((int) config('covers.timeout', 15))
-                ->get($url);
-        } catch (Throwable) {
-            return null;
-        }
-
-        if (! $response->successful()) {
-            return null;
-        }
-
-        $body = $response->body();
-
-        if ($body === '' || strlen($body) > $maxBytes) {
-            return null;
-        }
-
-        return @getimagesizefromstring($body) === false ? null : $body;
     }
 }

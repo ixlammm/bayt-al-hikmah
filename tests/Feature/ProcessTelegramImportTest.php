@@ -349,11 +349,36 @@ class ProcessTelegramImportTest extends TestCase
         $this->app->instance(AiClient::class, $fake);
 
         $covers = Mockery::mock(CoverDownloader::class);
-        $covers->shouldReceive('download')->andReturnUsing($downloadCover ?? fn () => null);
+        $covers->shouldReceive('downloadMany')->andReturnUsing(function ($jobImport, $items) use ($downloadCover) {
+            $paths = [];
+
+            foreach ($items as $item) {
+                $candidate = $item['candidate'];
+                $path = ($downloadCover ?? fn () => null)($item['media'], $jobImport, $candidate);
+
+                if ($path !== null) {
+                    $paths[(int) $candidate->id] = $path;
+                }
+            }
+
+            return $paths;
+        });
         $this->app->instance(CoverDownloader::class, $covers);
 
         $storeCovers = Mockery::mock(StoreCoverFinder::class);
-        $storeCovers->shouldReceive('find')->andReturnUsing($findStoreCover ?? fn () => null);
+        $storeCovers->shouldReceive('findMany')->andReturnUsing(function ($jobImport, $candidates) use ($findStoreCover) {
+            $results = [];
+
+            foreach ($candidates as $candidate) {
+                $result = ($findStoreCover ?? fn () => null)($jobImport, $candidate);
+
+                if ($result !== null) {
+                    $results[(int) $candidate->id] = $result;
+                }
+            }
+
+            return $results;
+        });
         $this->app->instance(StoreCoverFinder::class, $storeCovers);
 
         $job = new ProcessTelegramImport($import->id);

@@ -151,22 +151,29 @@ class StoreCoverFinderTest extends TestCase
         ]);
 
         $matcher = Mockery::mock(CoverMatcher::class);
-        $matcher->shouldReceive('bestMatch')->once()->withArgs(function (string $receivedPhoto, array $payload) use ($photo) {
-            return $receivedPhoto === $photo
-                && count($payload) === 2
-                && $payload[0]['id'] === 'almohadith:10'
-                && $payload[1]['id'] === 'ibnaljawzi:42'
-                && $payload[1]['image'] === base64_decode(self::PNG);
-        })->andReturn([
-            'id' => 'ibnaljawzi:42',
-            'score' => 120.5,
-            'inliers' => 80,
-            'good_matches' => 90,
-            'inlier_ratio' => 0.88,
-            'correlation' => 0.97,
-            'coverage' => 0.62,
-            'area_fraction' => 0.2,
-        ]);
+        $matcher->shouldReceive('bestMatches')->once()->withArgs(function (array $requests) use ($photo) {
+            $request = reset($requests);
+
+            return is_array($request)
+                && $request['photo'] === $photo
+                && count($request['candidates']) === 2
+                && $request['candidates'][0]['id'] === 'almohadith:10'
+                && $request['candidates'][1]['id'] === 'ibnaljawzi:42'
+                && $request['candidates'][1]['image'] === base64_decode(self::PNG);
+        })->andReturnUsing(function (array $requests) {
+            $key = array_key_first($requests);
+
+            return [$key => [
+                'id' => 'ibnaljawzi:42',
+                'score' => 120.5,
+                'inliers' => 80,
+                'good_matches' => 90,
+                'inlier_ratio' => 0.88,
+                'correlation' => 0.97,
+                'coverage' => 0.62,
+                'area_fraction' => 0.2,
+            ]];
+        });
 
         $this->app->instance(CoverMatcher::class, $matcher);
 
@@ -209,13 +216,13 @@ class StoreCoverFinderTest extends TestCase
         ]);
 
         $matcher = Mockery::mock(CoverMatcher::class);
-        $matcher->shouldReceive('bestMatch')->once()->andReturn(null);
+        $matcher->shouldReceive('bestMatches')->once()->andReturn([]);
         $this->app->instance(CoverMatcher::class, $matcher);
 
         $this->assertNull(app(StoreCoverFinder::class)->find($import, $candidate));
 
         $matcher = Mockery::mock(CoverMatcher::class);
-        $matcher->shouldReceive('bestMatch')->once()->andThrow(CoverMatcherException::unavailable());
+        $matcher->shouldReceive('bestMatches')->once()->andThrow(CoverMatcherException::unavailable());
         $this->app->instance(CoverMatcher::class, $matcher);
 
         $this->assertNull(app(StoreCoverFinder::class)->find($import, $candidate));
@@ -271,6 +278,40 @@ class StoreCoverFinderTest extends TestCase
         $this->assertNull(app(HttpCoverMatcher::class)->bestMatch('photo', [
             ['id' => 's:1', 'image' => 'image'],
         ]));
+    }
+
+    public function test_http_matcher_sends_several_books_in_one_pool(): void
+    {
+        config([
+            'covers.matcher_url' => 'http://covers.test',
+            'covers.matcher_token' => 'secret-token',
+        ]);
+
+        Http::fake([
+            'http://covers.test/match' => function (Request $request) {
+                $firstId = $request['candidates'][0]['id'];
+
+                return Http::response(['best' => [
+                    'id' => $firstId,
+                    'score' => 10,
+                    'inliers' => 20,
+                    'good_matches' => 25,
+                    'inlier_ratio' => 0.8,
+                    'correlation' => 0.9,
+                    'coverage' => 0.5,
+                    'area_fraction' => 0.1,
+                ]]);
+            },
+        ]);
+
+        $results = app(HttpCoverMatcher::class)->bestMatches([
+            'a' => ['photo' => 'photo-a', 'candidates' => [['id' => 's:1', 'image' => 'img-1']]],
+            'b' => ['photo' => 'photo-b', 'candidates' => [['id' => 's:2', 'image' => 'img-2']]],
+        ]);
+
+        $this->assertSame('s:1', $results['a']['id']);
+        $this->assertSame('s:2', $results['b']['id']);
+        Http::assertSentCount(2);
     }
 
     public function test_http_matcher_rejects_an_unknown_candidate_id(): void

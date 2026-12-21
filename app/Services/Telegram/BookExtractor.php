@@ -2,7 +2,6 @@
 
 namespace App\Services\Telegram;
 
-use App\Exceptions\AiException;
 use App\Services\Ai\AiClient;
 use App\Support\StoreCategoryTree;
 use App\Support\Telegram\PhoneRedactor;
@@ -28,15 +27,26 @@ class BookExtractor
         $failed = [];
         $categoryIds = $this->tree->ids();
         $categoryLines = $this->tree->promptLines();
+        $batches = array_chunk($posts, max(1, (int) config('ai.extraction_batch', 5)));
 
-        foreach (array_chunk($posts, max(1, (int) config('ai.extraction_batch', 5))) as $batch) {
-            try {
-                $response = $this->ai->generateJson(
-                    $this->systemPrompt(),
-                    $this->userPrompt($batch, $categoryLines),
-                    $this->schema(),
-                );
-            } catch (AiException) {
+        if ($batches === []) {
+            return ['books' => [], 'failed' => []];
+        }
+
+        $system = $this->systemPrompt();
+        $schema = $this->schema();
+        $requests = array_map(fn (array $batch) => [
+            'system' => $system,
+            'prompt' => $this->userPrompt($batch, $categoryLines),
+            'schema' => $schema,
+        ], $batches);
+
+        $responses = $this->ai->generateJsonMany($requests);
+
+        foreach ($batches as $batchIndex => $batch) {
+            $response = $responses[$batchIndex] ?? null;
+
+            if (! is_array($response)) {
                 // A failed batch is never charged; the import reports those
                 // posts and keeps the successful batches.
                 $failed = array_merge($failed, array_map(fn (array $post) => $post['id'], $batch));

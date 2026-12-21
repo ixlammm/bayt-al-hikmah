@@ -17,6 +17,11 @@ return [
     'max_posts_per_import' => (int) env('TELEGRAM_MAX_POSTS_PER_IMPORT', 50),
 
     /*
+     * How many post photos are fetched from Telegram CDN at once.
+     */
+    'cover_concurrency' => (int) env('TELEGRAM_COVER_CONCURRENCY', 8),
+
+    /*
      * Replaced into every scraped post before it is stored or sent to the AI.
      * The post footer is removed first; this catches phones anywhere else.
      */
