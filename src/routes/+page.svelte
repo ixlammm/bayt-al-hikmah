@@ -1,26 +1,16 @@
 <script lang="ts">
 	import HeroCarousel from '#lib/components/HeroCarousel.svelte';
-	import ListCard from '#lib/components/ListCard.svelte';
-	import SponsoredCard from '#lib/components/SponsoredCard.svelte';
-	import BookList from '#lib/components/BookList.svelte';
 	import BookCardShelf from '#lib/components/BookCardShelf.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SellerBanner from '#lib/components/SellerBanner.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
-	import {
-		featuredLists,
-		sponsoredTitles,
-		listRows,
-		heroSlides as fallbackHeroSlides,
-		type HeroSlide
-	} from '#lib/data/home';
+	import EmptyState from '#lib/base/EmptyState.svelte';
+	import { heroSlides as fallbackHeroSlides, type HeroSlide } from '#lib/data/home';
 	import { t } from '#lib/i18n';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	let visibleCount = $state(10);
-	const visibleRows = $derived(listRows.slice(0, visibleCount));
 	const home = $derived(data.home);
 	const hero = $derived<HeroSlide[]>(
 		data.home.hero === null
@@ -61,18 +51,6 @@
 	>
 		<div class="flex w-full flex-col items-center lg:max-w-[1250px]">
 			<div class="grid h-full w-full grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-10">
-				{#each featuredLists.slice(0, 2) as list}
-					<div class="col-span-1 w-full px-4 lg:px-0">
-						<ListCard {list} />
-					</div>
-				{/each}
-
-				<div class="col-span-1 grid w-full grid-cols-1 gap-6 px-4 lg:col-span-2 lg:grid-cols-2 lg:px-0">
-					{#each sponsoredTitles as item}
-						<SponsoredCard {item} />
-					{/each}
-				</div>
-
 				<SellerBanner />
 
 				{#if home.books.length}
@@ -95,21 +73,13 @@
 				{/each}
 
 				{#if home.books.length === 0 && home.shelves.length === 0}
-					{#each visibleRows as list (list.title)}
-						<BookList {list} />
-					{/each}
-
-					{#if visibleCount < listRows.length}
-						<div class="col-span-1 mt-2 flex w-full justify-center lg:col-span-2">
-							<button
-								type="button"
-								class="cursor-pointer rounded-full border-2 border-primary px-8 py-3 text-sm font-bold text-primary transition-opacity hover:opacity-70"
-								onclick={() => (visibleCount = listRows.length)}
-							>
-								{t('page.loadMore')}
-							</button>
-						</div>
-					{/if}
+					<div class="col-span-1 w-full px-4 lg:col-span-2 lg:px-0">
+						<EmptyState
+							title={t('home.emptyTitle')}
+							body={t('home.emptyBody')}
+							class="rounded border border-line bg-surface"
+						/>
+					</div>
 				{/if}
 			</div>
 		</div>

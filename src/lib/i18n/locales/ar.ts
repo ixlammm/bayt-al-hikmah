@@ -125,7 +125,9 @@ export const ui = {
 		unavailable: 'تعذّر إتمام البحث الآن. حاول مرة أخرى.'
 	},
 	home: {
-		latest: 'أحدث الكتب'
+		latest: 'أحدث الكتب',
+		emptyTitle: 'لا توجد كتب منشورة بعد',
+		emptyBody: 'ستظهر الكتب هنا فور نشرها من المكتبات.'
 	},
 	hero: {
 		carousel: 'عروض مميزة',
