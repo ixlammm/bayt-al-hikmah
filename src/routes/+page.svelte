@@ -33,9 +33,12 @@
 					note: slide.note ?? undefined,
 					cta: slide.cta ?? '',
 					href: slide.href || '#',
-					books: slide.books.flatMap((book) =>
-						book.image ? [{ title: book.title, image: book.image }] : []
-					)
+					books: slide.books.map((book) => ({
+						title: book.title,
+						image: book.image,
+						color: book.color,
+						rotation: book.rotation
+					}))
 				}))
 	);
 </script>

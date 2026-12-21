@@ -2,6 +2,13 @@ import { content, format } from '#lib/i18n';
 
 export type Book = { title: string; image: string };
 
+export type HeroBook = {
+	title: string;
+	image: string | null;
+	color?: string | null;
+	rotation?: number | null;
+};
+
 export type ListRow = {
 	title: string;
 	curator: string;
@@ -18,7 +25,7 @@ export type HeroSlide = {
 	note?: string;
 	cta: string;
 	href?: string;
-	books: Book[];
+	books: HeroBook[];
 };
 
 export type SponsoredTitle = {

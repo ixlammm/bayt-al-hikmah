@@ -52,7 +52,25 @@
 		}
 	} as const;
 
-	const turns = ['-6deg', '3deg', '-3deg', '6deg'];
+	const turns = [-6, 3, -3, 6];
+
+	function readableText(color: string | null | undefined): string {
+		let hex = (color ?? '#e9ddcb').replace('#', '');
+
+		if (hex.length === 3) {
+			hex = hex
+				.split('')
+				.map((part) => part + part)
+				.join('');
+		}
+
+		const r = Number.parseInt(hex.slice(0, 2), 16) || 0;
+		const g = Number.parseInt(hex.slice(2, 4), 16) || 0;
+		const b = Number.parseInt(hex.slice(4, 6), 16) || 0;
+		const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+		return luminance > 0.6 ? '#2f261b' : '#fbf2dc';
+	}
 </script>
 
 <div class="w-full lg:px-6 lg:py-2">
@@ -105,13 +123,25 @@
 								></div>
 								<div class="relative flex items-end justify-center pb-2">
 									{#each slide.books as book, bi}
-										<img
-											src={book.image}
-											alt={t('hero.bookCoverAlt', { title: book.title })}
-											loading={i === 0 ? 'eager' : 'lazy'}
-											class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
-											style="transform: rotate({turns[bi % turns.length]}); z-index: {4 - (bi % turns.length)}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
-										/>
+										{@const rotation =
+											typeof book.rotation === 'number' ? book.rotation : turns[bi % turns.length]}
+										{@const color = book.color || '#e9ddcb'}
+										{#if book.image}
+											<img
+												src={book.image}
+												alt={t('hero.bookCoverAlt', { title: book.title })}
+												loading={i === 0 ? 'eager' : 'lazy'}
+												class="h-36 w-auto shrink-0 rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
+												style="background: {color}; transform: rotate({rotation}deg); z-index: {slide.books.length - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
+											/>
+										{:else}
+											<div
+												class="flex h-36 w-24 shrink-0 items-center justify-center overflow-hidden rounded p-2 text-center text-sm leading-snug font-bold shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48 xl:w-32"
+												style="background: {color}; color: {readableText(color)}; transform: rotate({rotation}deg); z-index: {slide.books.length - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
+											>
+												<span>{book.title}</span>
+											</div>
+										{/if}
 									{/each}
 								</div>
 							</div>

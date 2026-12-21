@@ -112,6 +112,8 @@ export type HomeShelf = {
 export type HeroSlideBook = {
 	title: string;
 	image: string | null;
+	color: string | null;
+	rotation: number | null;
 };
 
 export type HeroSlideData = {
