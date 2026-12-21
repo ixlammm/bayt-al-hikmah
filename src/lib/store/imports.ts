@@ -44,6 +44,9 @@ export type SourceMatch = {
 	correlation: number;
 	coverage: number;
 	area_fraction: number;
+	quality?: number;
+	width?: number;
+	height?: number;
 };
 
 export type ImportCandidate = {
