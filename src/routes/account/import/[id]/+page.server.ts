@@ -26,5 +26,5 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 		throw redirect(303, '/register');
 	}
 
-	return { initial: result.initial, meta: result.meta, failed: result.failed };
+	return { id, initial: result.initial, meta: result.meta, failed: result.failed };
 };

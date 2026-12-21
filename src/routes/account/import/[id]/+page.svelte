@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import { onDestroy, untrack } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -62,7 +61,7 @@
 
 	type ImportDetail = NonNullable<PageData['initial']>;
 
-	const importId = $derived(page.params.id ?? '');
+	const importId = $derived(data.id);
 
 	let importData = $state<TelegramImport | null>(null);
 	let meta = $state<SellerBookMeta | null>(null);
@@ -299,6 +298,10 @@
 			error = t('imports.categoryRequired');
 			return;
 		}
+		if (!importId) {
+			error = t('imports.errors.loadFailed');
+			return;
+		}
 
 		confirming = true;
 		error = '';
@@ -317,6 +320,11 @@
 	}
 
 	async function cancel(user: User) {
+		if (!importId) {
+			error = t('imports.errors.loadFailed');
+			return;
+		}
+
 		cancelling = true;
 		error = '';
 
