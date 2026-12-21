@@ -67,6 +67,7 @@
 								titleHref={`/${shelf.category.slug}`}
 								viewAllHref={`/${shelf.category.slug}`}
 								books={shelf.books}
+								suggestions={shelf.suggestions}
 							/>
 						</div>
 					{/if}

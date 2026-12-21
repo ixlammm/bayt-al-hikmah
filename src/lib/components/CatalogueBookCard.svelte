@@ -1,10 +1,11 @@
 <script lang="ts">
 	import Store from '@lucide/svelte/icons/store';
+	import Layers from '@lucide/svelte/icons/layers';
 	import Badge from '#lib/base/Badge.svelte';
 	import { t } from '#lib/i18n';
 	import type { CategoryBook } from '#lib/types/catalogue';
 
-	let { book }: { book: CategoryBook } = $props();
+	let { book, source }: { book: CategoryBook; source?: { name: string; slug: string } | null } = $props();
 
 	const authors = $derived(book.authors.length ? book.authors.join(t('category.authorSeparator')) : '');
 </script>
@@ -63,6 +64,17 @@
 					>
 						{book.library.name}
 					</span>
+				</a>
+			{/if}
+
+			{#if source}
+				<a
+					href={`/${source.slug}`}
+					title={t('base.shelfFrom', { name: source.name })}
+					class="absolute bottom-2 start-2 z-20 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-full border border-line bg-white/95 px-2 py-0.5 text-[11px] font-bold text-primary-deep shadow-sm transition-colors hover:bg-white"
+				>
+					<Layers class="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+					<span class="truncate">{t('base.shelfFrom', { name: source.name })}</span>
 				</a>
 			{/if}
 		</div>

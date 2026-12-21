@@ -104,9 +104,14 @@ export type SearchResults = {
 	meta: { books_total: number; libraries_total: number; categories_total: number };
 };
 
+export type ShelfSuggestion = CategoryBook & {
+	shelf?: { name: string; slug: string } | null;
+};
+
 export type HomeShelf = {
 	category: CategorySummary;
 	books: CategoryBook[];
+	suggestions?: ShelfSuggestion[];
 };
 
 export type HeroSlideBook = {

@@ -233,6 +233,7 @@ export const ui = {
 		preOrder: 'اطلب مسبقاً',
 		backorder: 'طلب مسبق',
 		viewAll: 'عرض الكل ({count})',
+		shelfFrom: 'من رف {name}',
 		curatedBy: 'قائمة من {curator}',
 		previous: 'السابق',
 		next: 'التالي',
