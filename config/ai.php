@@ -14,6 +14,19 @@ return [
         'chat_model' => env('GEMINI_CHAT_MODEL', 'gemini-3.5-flash'),
     ],
 
+    /*
+     * Fallback provider used when Gemini is unavailable or over quota. It
+     * uses DeepSeek's OpenAI-compatible chat completions endpoint.
+     */
+    'deepseek' => [
+        'key' => env('DEEPSEEK_API_KEY'),
+        'base_url' => env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com'),
+        'model' => env('DEEPSEEK_MODEL', 'deepseek-flash'),
+        'timeout' => (int) env('DEEPSEEK_TIMEOUT', 90),
+        'concurrency' => (int) env('DEEPSEEK_CONCURRENCY', 4),
+        'requests_per_minute' => (int) env('DEEPSEEK_REQUESTS_PER_MINUTE', 60),
+    ],
+
     'timeout' => (int) env('AI_TIMEOUT', 90),
 
     /*

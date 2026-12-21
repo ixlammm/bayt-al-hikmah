@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Services\Ai\AiClient;
+use App\Services\Ai\DeepSeekClient;
+use App\Services\Ai\FallbackAiClient;
 use App\Services\Ai\GeminiClient;
 use App\Services\Covers\CoverMatcher;
 use App\Services\Covers\HttpCoverMatcher;
@@ -17,7 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(AiClient::class, GeminiClient::class);
+        $this->app->bind(AiClient::class, fn () => new FallbackAiClient(
+            $this->app->make(GeminiClient::class),
+            $this->app->make(DeepSeekClient::class),
+        ));
         $this->app->bind(CoverMatcher::class, HttpCoverMatcher::class);
         $this->app->bind(EmbeddingClient::class, Model2VecClient::class);
     }

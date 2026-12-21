@@ -245,7 +245,11 @@ metadata is stored in `telegram_import_books.source_match`; otherwise the
 Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API
 uses `COVER_MATCHER_URL` and `COVER_MATCHER_TOKEN`.
 
-Import speed: Gemini extraction batches and author-verification batches are
+AI fallback: `App\Services\Ai\FallbackAiClient` runs Gemini first and retries
+failed requests against DeepSeek (`DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`,
+default `deepseek-flash`) through `DeepSeekClient`; successful Gemini results
+still stream immediately. Import speed: Gemini extraction batches and
+author-verification batches are
 sent concurrently (`AI_CONCURRENCY`, sliding-window rate limit from
 `AI_REQUESTS_PER_MINUTE`). Telegram photo downloads run in one pool, and store
 search, candidate image downloads and cover matching run in parallel chunks
