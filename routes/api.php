@@ -41,6 +41,7 @@ Route::post('store', [StoreController::class, 'store'])
 // The signed-in seller's store, authenticated with a Firebase ID token.
 Route::middleware('firebase')->group(function () {
     Route::get('store', [StoreController::class, 'show'])->name('api.store.show');
+    Route::post('store/picture', [StoreController::class, 'updatePicture'])->name('api.store.picture');
 
     Route::get('store/books', [StoreBookController::class, 'index'])->name('api.store.books.index');
     Route::get('store/books/meta', [StoreBookController::class, 'meta'])->name('api.store.books.meta');

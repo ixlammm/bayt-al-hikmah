@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Library;
 use App\Services\PointLedger;
+use App\Support\Media;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,17 +41,20 @@ class StoreController extends Controller
             'phone' => ['required', 'string', 'max:50'],
             'city' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'picture' => ['nullable', 'image', 'max:4096'],
         ]);
 
         $email = $request->attributes->get('firebase_email');
+        $picture = $request->file('picture')?->store('libraries', 'public');
 
-        $library = DB::transaction(function () use ($data, $email, $uid) {
+        $library = DB::transaction(function () use ($data, $email, $picture, $uid) {
             $library = Library::query()->create([
                 'firebase_uid' => $uid,
                 'name' => trim($data['name']),
                 'owner_name' => trim($data['owner_name']),
                 'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
                 'slug' => $this->uniqueSlug($data['name'], is_string($email) ? $email : null, $uid),
+                'picture' => $picture,
                 'has_physical_location' => true,
                 'physical_location' => trim($data['city']),
                 'email' => is_string($email) && $email !== '' ? $email : null,
@@ -70,6 +74,46 @@ class StoreController extends Controller
         return response()->json([
             'store' => $this->payload($library),
         ], 201);
+    }
+
+    public function updatePicture(Request $request): JsonResponse
+    {
+        $library = $this->ownedLibrary($request);
+
+        if (! $library) {
+            return response()->json([
+                'message' => 'No store is linked to this account.',
+            ], 403);
+        }
+
+        $request->validate([
+            'picture' => ['nullable', 'image', 'max:4096'],
+            'remove_picture' => ['nullable', 'boolean'],
+        ]);
+
+        $oldPicture = $library->picture;
+
+        if ($request->hasFile('picture')) {
+            $picture = $request->file('picture')->store('libraries', 'public');
+        } elseif ($request->boolean('remove_picture')) {
+            $picture = null;
+        } else {
+            return response()->json([
+                'message' => 'Choose a picture to upload.',
+            ], 422);
+        }
+
+        $library->update(['picture' => $picture]);
+
+        if ($oldPicture !== $picture) {
+            Media::delete($oldPicture);
+        }
+
+        $library->refresh();
+
+        return response()->json([
+            'store' => $this->payload($library),
+        ]);
     }
 
     private function ownedLibrary(Request $request): ?Library
@@ -116,6 +160,7 @@ class StoreController extends Controller
         return [
             'name' => $library->name,
             'slug' => $library->slug,
+            'picture' => Media::url($library->picture),
             'owner_name' => $library->owner_name,
             'phone' => $library->phone,
             'city' => $library->physical_location,

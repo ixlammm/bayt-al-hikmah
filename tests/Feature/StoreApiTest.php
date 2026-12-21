@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\Library;
 use App\Support\Firebase\IdTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StoreApiTest extends TestCase
@@ -46,6 +48,7 @@ class StoreApiTest extends TestCase
     {
         $this->getJson('/api/store')->assertUnauthorized();
         $this->postJson('/api/store', $this->storePayload())->assertUnauthorized();
+        $this->postJson('/api/store/picture', ['remove_picture' => true])->assertUnauthorized();
     }
 
     public function test_the_verifier_accepts_a_signed_token(): void
@@ -84,6 +87,74 @@ class StoreApiTest extends TestCase
             ->assertJsonPath('store.description', 'كتب إسلامية وطبعات محققة.');
     }
 
+    public function test_a_seller_can_upload_a_store_picture_while_registering(): void
+    {
+        Storage::fake('public');
+
+        $response = $this->post('/api/store', array_merge($this->storePayload(), [
+            'picture' => $this->fakePicture(),
+        ]), $this->headers($this->token()));
+
+        $response->assertCreated();
+
+        $library = Library::query()->where('firebase_uid', 'firebase-uid-1')->firstOrFail();
+        $this->assertNotNull($library->picture);
+        Storage::disk('public')->assertExists($library->picture);
+        $this->assertStringEndsWith('/storage/'.$library->picture, (string) $response->json('store.picture'));
+
+        $this->getJson('/api/store', $this->headers($this->token()))
+            ->assertOk()
+            ->assertJsonPath('store.picture', $response->json('store.picture'));
+    }
+
+    public function test_a_seller_can_replace_and_remove_the_store_picture(): void
+    {
+        Storage::fake('public');
+
+        Storage::disk('public')->put('libraries/old.png', 'old');
+        $library = Library::factory()->create([
+            'firebase_uid' => 'firebase-uid-1',
+            'picture' => 'libraries/old.png',
+        ]);
+
+        $first = $this->post('/api/store/picture', [
+            'picture' => $this->fakePicture('new.png'),
+        ], $this->headers($this->token()));
+
+        $first->assertOk();
+        $library->refresh();
+        $this->assertNotNull($library->picture);
+        $this->assertNotSame('libraries/old.png', $library->picture);
+        Storage::disk('public')->assertMissing('libraries/old.png');
+        Storage::disk('public')->assertExists($library->picture);
+        $this->assertStringEndsWith('/storage/'.$library->picture, (string) $first->json('store.picture'));
+
+        $replaced = $library->picture;
+
+        $this->post('/api/store/picture', [
+            'remove_picture' => '1',
+        ], $this->headers($this->token()))
+            ->assertOk()
+            ->assertJsonPath('store.picture', null);
+
+        $library->refresh();
+        $this->assertNull($library->picture);
+        Storage::disk('public')->assertMissing($replaced);
+    }
+
+    public function test_picture_update_requires_a_store_and_a_file(): void
+    {
+        Storage::fake('public');
+        $headers = $this->headers($this->token());
+
+        $this->postJson('/api/store/picture', ['remove_picture' => true], $headers)
+            ->assertForbidden();
+
+        Library::factory()->create(['firebase_uid' => 'firebase-uid-1']);
+
+        $this->postJson('/api/store/picture', [], $headers)->assertUnprocessable();
+    }
+
     public function test_an_account_can_only_have_one_store(): void
     {
         Library::factory()->create(['firebase_uid' => 'firebase-uid-1']);
@@ -119,6 +190,15 @@ class StoreApiTest extends TestCase
             'city' => 'الجزائر',
             'description' => 'كتب إسلامية وطبعات محققة.',
         ];
+    }
+
+    private function fakePicture(string $name = 'logo.png'): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'kitabok-store-picture').'.png';
+        $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        file_put_contents($path, base64_decode($png));
+
+        return new UploadedFile($path, $name, 'image/png', null, true);
     }
 
     /** @return array<string, string> */
