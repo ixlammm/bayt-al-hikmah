@@ -28,6 +28,24 @@ export type AuthorMatch = {
 	candidates: AuthorCandidate[];
 };
 
+export type SourceMatch = {
+	store: string;
+	store_identifier: string;
+	product_id: string;
+	title: string;
+	url: string | null;
+	image_url: string;
+	price: number | null;
+	currency: string | null;
+	score: number;
+	inliers: number;
+	good_matches: number;
+	inlier_ratio: number;
+	correlation: number;
+	coverage: number;
+	area_fraction: number;
+};
+
 export type ImportCandidate = {
 	id: number;
 	message_id: number;
@@ -45,6 +63,7 @@ export type ImportCandidate = {
 	details: string | null;
 	category: { id: number; name: string; slug: string } | null;
 	cover: string | null;
+	source_match?: SourceMatch | null;
 	status: 'extracted' | 'imported' | 'skipped';
 	book_id: number | null;
 };

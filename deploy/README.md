@@ -3,14 +3,16 @@
 This is the VPS topology: Cloudflare in front, host nginx at the edge, and the
 storefront, API, database, queue worker, Telegram scraper, Model2Vec embedding
 service and CrowdSec engine in Docker Compose. It assumes the `api/`,
-`scraping/` and `embeddings/` checkouts sit next to `app/` (the kitabok repo
-layout), because the Compose file builds them from `../../api`,
-`../../scraping` and `../../embeddings`.
+`scraping/`, `embeddings/` and `covers/` checkouts sit next to `app/` (the
+kitabok repo layout), because the Compose file builds them from `../../api`,
+`../../scraping`, `../../embeddings` and `../../covers`.
 
 The database image is `pgvector/pgvector:pg17`: author matching uses the vector
 extension. The `worker` service runs the queue, which performs the imports. The
 `scraper` is an internal, token-authenticated Go service; `embeddings` is an
-internal Model2Vec service that runs on CPU and needs no external API.
+internal Model2Vec service that runs on CPU and needs no external API; `covers`
+is an internal OpenCV service that matches searched store covers against
+imported Telegram photos.
 
 ```
 Cloudflare (TLS, bot fight, caching)
@@ -52,6 +54,7 @@ Fill in:
   CrowdSec dashboard (generate with `openssl rand -hex 24`)
 - `TGSCRAPER_TOKEN` — `openssl rand -hex 32`
 - `MODEL2VEC_TOKEN` — `openssl rand -hex 32`, protects the internal embedding endpoint
+- `COVER_MATCHER_TOKEN` — `openssl rand -hex 32`, protects the internal cover matching endpoint
 - `GEMINI_API_KEY` — from Google AI Studio, used for extraction and author verification
 - Firebase web values and `FIREBASE_APP_CHECK_SITE_KEY` (step 5)
 
