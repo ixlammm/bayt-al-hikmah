@@ -17,6 +17,9 @@ use Illuminate\Http\JsonResponse;
  */
 class HomeController extends Controller
 {
+    /** Books shown per shelf row before it fills the desktop layout. */
+    private const SHELF_SIZE = 5;
+
     public function __invoke(PublicBookPresenter $presenter): JsonResponse
     {
         $relations = ['library', 'authors', 'images', 'indexNodes', 'category', 'categories'];
@@ -69,8 +72,8 @@ class HomeController extends Controller
             ->orderBy('id')
             ->get();
 
-        $shelves = $categories
-            ->map(function (Category $category) use ($relations, $presenter) {
+        $shelvesWithBooks = $categories
+            ->map(function (Category $category) use ($relations) {
                 $booksCount = (int) $category->getAttribute('books_count');
 
                 $categoryBooks = Book::query()
@@ -80,6 +83,49 @@ class HomeController extends Controller
                     ->orderByDesc('id')
                     ->limit(12)
                     ->get();
+
+                return compact('category', 'booksCount', 'categoryBooks');
+            });
+
+        $shortShelves = $shelvesWithBooks
+            ->filter(fn (array $shelf) => $shelf['categoryBooks']->count() < self::SHELF_SIZE);
+
+        $fillerPool = $shortShelves->isEmpty()
+            ? collect()
+            : Book::query()
+                ->published()
+                ->whereNotNull('category_id')
+                ->with($relations)
+                ->orderByDesc('id')
+                ->limit(60)
+                ->get();
+
+        $usage = [];
+
+        $shelves = $shelvesWithBooks
+            ->map(function (array $shelf) use ($presenter, $fillerPool, &$usage) {
+                ['category' => $category, 'booksCount' => $booksCount, 'categoryBooks' => $categoryBooks] = $shelf;
+
+                $suggestions = collect();
+                $needed = self::SHELF_SIZE - $categoryBooks->count();
+
+                if ($needed > 0 && $fillerPool->isNotEmpty()) {
+                    $suggestions = $fillerPool
+                        ->filter(fn (Book $book) => $book->category_id !== $category->id)
+                        ->sort(fn (Book $a, Book $b) => [$usage[$a->id] ?? 0, -$a->id] <=> [$usage[$b->id] ?? 0, -$b->id])
+                        ->take($needed)
+                        ->map(function (Book $book) use ($presenter, &$usage) {
+                            $usage[$book->id] = ($usage[$book->id] ?? 0) + 1;
+                            $payload = $presenter->payload($book);
+                            $payload['shelf'] = $book->category ? [
+                                'name' => $book->category->name,
+                                'slug' => $book->category->slug,
+                            ] : null;
+
+                            return $payload;
+                        })
+                        ->values();
+                }
 
                 return [
                     'category' => [
@@ -91,6 +137,7 @@ class HomeController extends Controller
                     'books' => $categoryBooks
                         ->map(fn (Book $book) => $presenter->payload($book))
                         ->all(),
+                    'suggestions' => $suggestions->all(),
                 ];
             })
             ->values()

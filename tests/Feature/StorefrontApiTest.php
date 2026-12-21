@@ -76,6 +76,32 @@ class StorefrontApiTest extends TestCase
             ->assertJsonCount(1, 'shelves.0.books');
     }
 
+    public function test_short_home_shelves_are_topped_up_with_labelled_books_from_other_shelves(): void
+    {
+        $own = $this->book(['title' => 'كتاب التوحيد']);
+        $otherCategory = Category::factory()->create(['name' => 'الفقه', 'slug' => 'fiqh']);
+        foreach (range(1, 6) as $index) {
+            $this->book([
+                'category_id' => $otherCategory->id,
+                'title' => 'كتاب الفقه '.$index,
+            ]);
+        }
+
+        $shelves = collect($this->getJson('/api/home')->assertOk()->json('shelves'))->keyBy('category.slug');
+
+        $short = $shelves['tafsir-kamil'];
+        $this->assertSame([$own->id], collect($short['books'])->pluck('id')->all());
+        $this->assertCount(4, $short['suggestions']);
+        $this->assertSame(['name' => 'الفقه', 'slug' => 'fiqh'], $short['suggestions'][0]['shelf']);
+
+        $suggestedIds = collect($short['suggestions'])->pluck('id')->all();
+        $this->assertNotContains($own->id, $suggestedIds);
+        $this->assertCount(4, array_unique($suggestedIds));
+
+        $this->assertCount(6, $shelves['fiqh']['books']);
+        $this->assertSame([], $shelves['fiqh']['suggestions']);
+    }
+
     public function test_home_page_omits_empty_category_shelves(): void
     {
         $this->book(['status' => Book::STATUS_DRAFT]);

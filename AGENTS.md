@@ -139,7 +139,9 @@ shared with `/api/books/{id}`, `/api/libraries/{slug}`, `/api/search` and `/api/
 Public, read-only storefront endpoints:
 
 - `GET /api/home` — visible hero carousel cards (`hero`), newest published books (`books`) and a
-  shelf per category (`shelves`) that has published primary-category books.
+  shelf per category (`shelves`) that has published primary-category books. Shelves with fewer than
+  five books carry `suggestions` from other categories, each labelled with the source `shelf`
+  (`name`, `slug`), distributed by least-used book across the page.
 - `GET /api/books/{id}` — one published book; drafts and books under review are `404`.
 - `GET /api/libraries` — paginated stores directory with published `books_count`;
   `GET /api/libraries/{slug}` adds the store's published books, links and contact details when
