@@ -76,23 +76,14 @@ class StorefrontApiTest extends TestCase
             ->assertJsonCount(1, 'shelves.0.books');
     }
 
-    public function test_home_page_includes_empty_category_shelves(): void
+    public function test_home_page_omits_empty_category_shelves(): void
     {
         $this->book(['status' => Book::STATUS_DRAFT]);
+        Category::factory()->create(['name' => 'تصنيف فارغ', 'slug' => 'empty-shelf', 'position' => 1]);
 
-        $empty = Category::factory()->create(['name' => 'تصنيف فارغ', 'slug' => 'empty-shelf', 'position' => 2]);
-        Category::factory()->create(['name' => 'تصنيف آخر', 'slug' => 'another-shelf', 'position' => 1]);
-
-        $response = $this->getJson('/api/home')->assertOk();
-
-        $response->assertJsonCount(3, 'shelves')
-            ->assertJsonPath('shelves.0.category.slug', 'tafsir-kamil')
-            ->assertJsonPath('shelves.0.category.books_count', 0)
-            ->assertJsonCount(0, 'shelves.0.books')
-            ->assertJsonPath('shelves.1.category.slug', 'another-shelf')
-            ->assertJsonPath('shelves.1.category.books_count', 0)
-            ->assertJsonPath('shelves.2.category.slug', 'empty-shelf')
-            ->assertJsonPath('shelves.2.category.books_count', 0);
+        $this->getJson('/api/home')
+            ->assertOk()
+            ->assertJsonCount(0, 'shelves');
     }
 
     public function test_home_page_returns_visible_hero_slides_with_real_shelf_books(): void

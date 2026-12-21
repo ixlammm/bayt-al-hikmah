@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * Storefront home page: the hero carousel cards, the newest published books
- * and a shelf for every category, including empty categories.
+ * and a shelf for every category that has published primary-category books.
  */
 class HomeController extends Controller
 {
@@ -62,6 +62,7 @@ class HomeController extends Controller
             ->get();
 
         $categories = Category::query()
+            ->whereHas('books', fn ($query) => $query->where('status', Book::STATUS_PUBLISHED))
             ->withCount(['books' => fn ($query) => $query->where('status', Book::STATUS_PUBLISHED)])
             ->orderByDesc('books_count')
             ->orderBy('position')
@@ -72,15 +73,13 @@ class HomeController extends Controller
             ->map(function (Category $category) use ($relations, $presenter) {
                 $booksCount = (int) $category->getAttribute('books_count');
 
-                $categoryBooks = $booksCount === 0
-                    ? collect()
-                    : Book::query()
-                        ->published()
-                        ->where('category_id', $category->id)
-                        ->with($relations)
-                        ->orderByDesc('id')
-                        ->limit(12)
-                        ->get();
+                $categoryBooks = Book::query()
+                    ->published()
+                    ->where('category_id', $category->id)
+                    ->with($relations)
+                    ->orderByDesc('id')
+                    ->limit(12)
+                    ->get();
 
                 return [
                     'category' => [
