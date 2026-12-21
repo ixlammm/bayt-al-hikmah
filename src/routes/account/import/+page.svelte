@@ -20,18 +20,21 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let pointsBalance = $state(untrack(() => data.initial.points_balance));
-	let telegramBookCost = $state(untrack(() => data.initial.telegram_book_cost));
-	let imports = $state<TelegramImport[]>(untrack(() => data.initial.imports));
+	let pointsBalance = $state(untrack(() => data.initial?.points_balance ?? 0));
+	let telegramBookCost = $state(untrack(() => data.initial?.telegram_book_cost ?? 25));
+	let imports = $state<TelegramImport[]>(untrack(() => data.initial?.imports ?? []));
 	let error = $state(untrack(() => (data.failed ? t('imports.errors.loadFailed') : '')));
 	let channel = $state('');
 	let limit = $state(untrack(() => String(data.store?.telegram_posts_per_import ?? 30)));
 	let starting = $state(false);
 
 	$effect(() => {
-		pointsBalance = data.initial.points_balance;
-		telegramBookCost = data.initial.telegram_book_cost;
-		imports = data.initial.imports;
+		const initial = data.initial;
+		if (initial) {
+			pointsBalance = initial.points_balance;
+			telegramBookCost = initial.telegram_book_cost;
+			imports = initial.imports ?? [];
+		}
 		error = data.failed ? t('imports.errors.loadFailed') : '';
 		limit = String(data.store?.telegram_posts_per_import ?? 30);
 	});

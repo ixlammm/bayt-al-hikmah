@@ -21,8 +21,8 @@
 	});
 </script>
 
-<TopHat messages={data.site.topBar} />
-<Header navItems={data.site.nav} sessionHint={data.sessionHint} />
+<TopHat messages={data.site?.topBar ?? []} />
+<Header navItems={data.site?.nav ?? []} sessionHint={data.sessionHint} />
 
 {#if data.needsChallenge}
 	<iframe

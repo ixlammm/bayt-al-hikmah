@@ -16,13 +16,13 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let books = $state<SellerBook[]>(untrack(() => data.books));
+	let books = $state<SellerBook[]>(untrack(() => data.books ?? []));
 	let error = $state(untrack(() => (data.failed ? t('sellerBooks.errors.loadFailed') : '')));
 	let deleting = $state<number | null>(null);
 	let updating = $state<number | null>(null);
 
 	$effect(() => {
-		books = data.books;
+		books = data.books ?? [];
 		error = data.failed ? t('sellerBooks.errors.loadFailed') : '';
 	});
 

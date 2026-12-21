@@ -12,7 +12,7 @@
 
 	let { data }: { data: PageData } = $props();
 
-	const orders = $derived(data.orders);
+	const orders = $derived(data.orders ?? []);
 	const error = $derived(data.failed ? t('orders.errors.loadFailed') : '');
 
 	function formatDate(value: string | null): string {

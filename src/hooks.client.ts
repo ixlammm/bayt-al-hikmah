@@ -4,6 +4,15 @@ import { browser } from '$app/env';
 const RELOAD_KEY = 'kitabok:auto-reload-at';
 const RELOAD_GUARD_MS = 10_000;
 
+// The dev server is also used as a live preview. Reload the whole document when
+// Vite invalidates modules instead of letting tabs navigate on stale modules.
+const hot = (import.meta as ImportMeta & { hot?: { on(event: string, cb: () => void): void } }).hot;
+if (hot) {
+	const reload = () => location.reload();
+	hot.on('vite:beforeUpdate', reload);
+	hot.on('vite:invalidate', reload);
+}
+
 /**
  * A navigation data request can fail transiently (a bot challenge, a deploy
  * swapping asset chunks, a dropped connection). Reloading once turns it into a

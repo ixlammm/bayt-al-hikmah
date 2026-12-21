@@ -61,7 +61,7 @@
 
 	type ImportDetail = NonNullable<PageData['initial']>;
 
-	const importId = $derived(data.id);
+	const importId = $derived(data.id ?? '');
 
 	let importData = $state<TelegramImport | null>(null);
 	let meta = $state<SellerBookMeta | null>(null);
@@ -145,7 +145,7 @@
 	});
 
 	async function poll(user: User) {
-		if (destroyed) return;
+		if (destroyed || !importId) return;
 
 		try {
 			const next = await fetchImport(user, importId);
