@@ -34,10 +34,13 @@
 					cta: slide.cta ?? '',
 					href: slide.href || '#',
 					books: slide.books.map((book) => ({
+						id: book.id,
 						title: book.title,
 						image: book.image,
 						color: book.color,
-						rotation: book.rotation
+						rotation: book.rotation,
+						href: book.href,
+						shop: book.library?.name ?? ''
 					}))
 				}))
 	);

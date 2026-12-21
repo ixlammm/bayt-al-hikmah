@@ -110,10 +110,13 @@ export type HomeShelf = {
 };
 
 export type HeroSlideBook = {
+	id: number;
 	title: string;
 	image: string | null;
 	color: string | null;
 	rotation: number | null;
+	href: string;
+	library: { name: string; slug: string } | null;
 };
 
 export type HeroSlideData = {

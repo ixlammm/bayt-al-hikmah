@@ -3,10 +3,13 @@ import { content, format } from '#lib/i18n';
 export type Book = { title: string; image: string };
 
 export type HeroBook = {
+	id?: number;
 	title: string;
 	image: string | null;
 	color?: string | null;
 	rotation?: number | null;
+	href?: string;
+	shop?: string | null;
 };
 
 export type ListRow = {

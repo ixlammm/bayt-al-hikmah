@@ -79,12 +79,9 @@
 			{#each slides as slide, i}
 				{@const theme = themes[slide.theme]}
 				<div class="min-w-0 flex-[0_0_100%]" aria-hidden={i !== index}>
-					<a
-						href={slide.href || '#'}
+					<div
 						class="relative block h-[230px] overflow-hidden sm:h-[300px] lg:h-[358px]"
 						style="background: {theme.bg}"
-						tabindex={i === index ? 0 : -1}
-						aria-label={slide.title}
 					>
 						<div
 							class="pointer-events-none absolute -start-24 -top-24 h-72 w-72 rounded-full blur-2xl"
@@ -96,8 +93,11 @@
 						></div>
 
 						<div class="relative z-10 flex h-full items-center">
-							<div
+							<a
+								href={slide.href || '#'}
 								class="flex h-full w-full flex-col items-center justify-center px-7 text-center sm:px-12 lg:w-[56%] lg:items-start lg:px-14 lg:text-start xl:ps-20"
+								tabindex={i === index ? 0 : -1}
+								aria-label={slide.title}
 							>
 								<p class="mb-2 text-[11px] font-bold {theme.eyebrow} sm:text-xs">{slide.eyebrow}</p>
 								<h2 class="text-3xl leading-tight font-bold {theme.text} sm:text-4xl lg:text-[44px]">
@@ -114,7 +114,7 @@
 								{#if slide.note}
 									<p class="mt-3 text-[11px] font-semibold {theme.sub} opacity-80 sm:text-xs">{slide.note}</p>
 								{/if}
-							</div>
+							</a>
 
 							<div class="relative hidden h-full flex-1 items-center justify-center lg:flex">
 								<div
@@ -122,31 +122,40 @@
 									style="background: {theme.shelf}"
 								></div>
 								<div class="relative flex items-end justify-center pb-2">
-									{#each slide.books as book, bi}
+									{#each slide.books as book, bi (book.id ?? bi)}
 										{@const rotation =
 											typeof book.rotation === 'number' ? book.rotation : turns[bi % turns.length]}
 										{@const color = book.color || '#e9ddcb'}
-										{#if book.image}
-											<img
-												src={book.image}
-												alt={t('hero.bookCoverAlt', { title: book.title })}
-												loading={i === 0 ? 'eager' : 'lazy'}
-												class="h-36 w-auto shrink-0 rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
-												style="background: {color}; transform: rotate({rotation}deg); z-index: {slide.books.length - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
-											/>
-										{:else}
-											<div
-												class="flex h-36 w-24 shrink-0 items-center justify-center overflow-hidden rounded p-2 text-center text-sm leading-snug font-bold shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48 xl:w-32"
-												style="background: {color}; color: {readableText(color)}; transform: rotate({rotation}deg); z-index: {slide.books.length - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
-											>
-												<span>{book.title}</span>
-											</div>
-										{/if}
+										<a
+											href={book.href || '#'}
+											class="block shrink-0"
+											style="z-index: {slide.books.length - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
+											tabindex={i === index ? 0 : -1}
+											title={book.shop ? `${book.title} — ${book.shop}` : book.title}
+											aria-label={t('hero.bookCoverAlt', { title: book.title })}
+										>
+											{#if book.image}
+												<img
+													src={book.image}
+													alt={t('hero.bookCoverAlt', { title: book.title })}
+													loading={i === 0 ? 'eager' : 'lazy'}
+													class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
+													style="background: {color}; transform: rotate({rotation}deg);"
+												/>
+											{:else}
+												<div
+													class="flex h-36 w-24 items-center justify-center overflow-hidden rounded p-2 text-center text-sm leading-snug font-bold shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48 xl:w-32"
+													style="background: {color}; color: {readableText(color)}; transform: rotate({rotation}deg);"
+												>
+													<span>{book.title}</span>
+												</div>
+											{/if}
+										</a>
 									{/each}
 								</div>
 							</div>
 						</div>
-					</a>
+					</div>
 				</div>
 			{/each}
 		</div>

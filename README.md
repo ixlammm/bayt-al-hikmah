@@ -181,7 +181,8 @@ adapter-node's default body limit too (`BODY_SIZE_LIMIT=50M`).
 - Sticky header with search, bookstore/sign-in/cart actions
 - Full-screen mobile menu (Bits UI `Dialog` + `Accordion`)
 - Autoplaying hero carousel with dots and pause control, managed from the admin **Hero cards**
-  live editor (text, theme, link and shelf books with colours, rotation and optional cover images)
+  live editor (text, theme, link and shelf books referencing real catalogue books that link to their
+  `/books/{id}` pages, with cover, title, shop, colour and rotation)
 - Featured list cards, sponsored slots, a seller call-to-action banner, and horizontally scrollable
   book-list shelves with working scroll arrows and a "Load More" reveal
 - Mission dialog (Bits UI `Dialog`), footer with expandable link columns, newsletter, placeholder
