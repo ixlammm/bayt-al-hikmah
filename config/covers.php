@@ -37,10 +37,22 @@ return [
             'origin' => 'https://alrawybookstore.com',
         ],
         [
+            'platform' => 'salla',
+            'key' => 'suotuor',
+            'store_identifier' => '1265934686',
+            'origin' => 'https://suotuor.com',
+        ],
+        [
             'platform' => 'maisondennour',
             'key' => 'maisondennour',
             'store_identifier' => 'maisondennour',
             'base_url' => 'https://www.maisondennour.com',
+        ],
+        [
+            'platform' => 'zakariyyabooks',
+            'key' => 'zakariyyabooks',
+            'store_identifier' => 'zakariyyabooks',
+            'base_url' => 'https://www.zakariyyabooks.com',
         ],
     ],
 

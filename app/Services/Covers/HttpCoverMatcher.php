@@ -136,8 +136,8 @@ class HttpCoverMatcher implements CoverMatcher
                     throw CoverMatcherException::invalidResponse();
                 }
 
-                $results[$entry['key']] = $this->parseBest(
-                    $body['best'],
+                $results[$entry['key']] = $this->pickBest(
+                    $body,
                     array_column($entry['candidates'], 'id'),
                 );
             }
@@ -174,7 +174,74 @@ class HttpCoverMatcher implements CoverMatcher
 
     /**
      * @param  list<string>  $candidateIds
-     * @return array{id: string, score: float, inliers: int, good_matches: int, inlier_ratio: float, correlation: float, coverage: float, area_fraction: float}|null
+     * @return array{id: string, score: float, inliers: int, good_matches: int, inlier_ratio: float, correlation: float, coverage: float, area_fraction: float, quality: float, width: int, height: int}|null
+     */
+    private function pickBest(array $body, array $candidateIds): ?array
+    {
+        $ids = array_flip($candidateIds);
+        $matched = [];
+
+        if (is_array($body['matches'] ?? null)) {
+            foreach ($body['matches'] as $match) {
+                if (! is_array($match) || ($match['matched'] ?? false) !== true) {
+                    continue;
+                }
+
+                $id = is_string($match['id'] ?? null) ? $match['id'] : null;
+
+                if ($id === null || ! isset($ids[$id])) {
+                    continue;
+                }
+
+                $entry = $this->normalizeMatch($id, $match);
+                $strength = $entry['inliers'] / ($entry['inliers'] + 40.0);
+                $entry['rank'] = ($entry['quality'] > 0 ? $entry['quality'] : 0.5) * $strength;
+                $matched[] = $entry;
+            }
+        }
+
+        if ($matched !== []) {
+            usort($matched, function (array $a, array $b): int {
+                if ($a['rank'] === $b['rank']) {
+                    return $b['inliers'] <=> $a['inliers'];
+                }
+
+                return $b['rank'] <=> $a['rank'];
+            });
+
+            $best = $matched[0];
+            unset($best['rank']);
+
+            return $best;
+        }
+
+        return $this->parseBest($body['best'] ?? null, $candidateIds);
+    }
+
+    /**
+     * @param  array<string, mixed>  $match
+     * @return array{id: string, score: float, inliers: int, good_matches: int, inlier_ratio: float, correlation: float, coverage: float, area_fraction: float, quality: float, width: int, height: int}
+     */
+    private function normalizeMatch(string $id, array $match): array
+    {
+        return [
+            'id' => $id,
+            'score' => (float) ($match['score'] ?? 0),
+            'inliers' => (int) ($match['inliers'] ?? 0),
+            'good_matches' => (int) ($match['good_matches'] ?? 0),
+            'inlier_ratio' => (float) ($match['inlier_ratio'] ?? 0),
+            'correlation' => (float) ($match['correlation'] ?? 0),
+            'coverage' => (float) ($match['coverage'] ?? 0),
+            'area_fraction' => (float) ($match['area_fraction'] ?? 0),
+            'quality' => (float) ($match['quality'] ?? 0),
+            'width' => (int) ($match['width'] ?? 0),
+            'height' => (int) ($match['height'] ?? 0),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $candidateIds
+     * @return array{id: string, score: float, inliers: int, good_matches: int, inlier_ratio: float, correlation: float, coverage: float, area_fraction: float, quality: float, width: int, height: int}|null
      */
     private function parseBest(mixed $best, array $candidateIds): ?array
     {
@@ -188,15 +255,6 @@ class HttpCoverMatcher implements CoverMatcher
             throw CoverMatcherException::invalidResponse();
         }
 
-        return [
-            'id' => $id,
-            'score' => (float) ($best['score'] ?? 0),
-            'inliers' => (int) ($best['inliers'] ?? 0),
-            'good_matches' => (int) ($best['good_matches'] ?? 0),
-            'inlier_ratio' => (float) ($best['inlier_ratio'] ?? 0),
-            'correlation' => (float) ($best['correlation'] ?? 0),
-            'coverage' => (float) ($best['coverage'] ?? 0),
-            'area_fraction' => (float) ($best['area_fraction'] ?? 0),
-        ];
+        return $this->normalizeMatch($id, $best);
     }
 }

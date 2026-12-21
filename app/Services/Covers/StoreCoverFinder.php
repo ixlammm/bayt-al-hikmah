@@ -41,7 +41,10 @@ class StoreCoverFinder
      *         inlier_ratio: float,
      *         correlation: float,
      *         coverage: float,
-     *         area_fraction: float
+     *         area_fraction: float,
+     *         quality: float,
+     *         width: int,
+     *         height: int
      *     }
      * }|null
      */
@@ -331,6 +334,9 @@ class StoreCoverFinder
                     'correlation' => (float) ($match['correlation'] ?? 0),
                     'coverage' => (float) ($match['coverage'] ?? 0),
                     'area_fraction' => (float) ($match['area_fraction'] ?? 0),
+                    'quality' => (float) ($match['quality'] ?? 0),
+                    'width' => (int) ($match['width'] ?? 0),
+                    'height' => (int) ($match['height'] ?? 0),
                 ],
             ];
         }

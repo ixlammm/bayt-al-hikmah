@@ -240,17 +240,22 @@ compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
 
 Cover matching: after downloading a book's Telegram photo, `ProcessTelegramImport`
 calls `App\Services\Covers\StoreCoverFinder`. `PartnerStoreSearch` queries the
-Salla storefronts (`almohadith.com`, `ibnaljawzi.com`, `alrawybookstore.com`)
-through the shared `api.salla.dev/store/v1/products` endpoint (distinguished by
-the `store-identifier` header) and `maisondennour.com` through its `/recherche`
-HTML results page. Salla results follow `cursor.next` pagination up to
-`COVER_SEARCH_RESULTS_PER_STORE` (30) results per store, then normalized
+Salla storefronts (`almohadith.com`, `ibnaljawzi.com`, `alrawybookstore.com`,
+`suotuor.com`) through the shared `api.salla.dev/store/v1/products` endpoint
+(distinguished by the `store-identifier` header), `maisondennour.com` through
+its `/recherche` HTML results page, and `zakariyyabooks.com` through its
+WooCommerce `zb_suggest` AJAX endpoint (with thumbnail size suffixes removed to
+fetch full-resolution images). Salla results follow `cursor.next` pagination up
+to `COVER_SEARCH_RESULTS_PER_STORE` (30) results per store, then normalized
 Arabic title similarity (`App\Support\TitleMatcher`) ranks them and keeps the
 top `COVER_CANDIDATES_PER_STORE` (8) per store for image matching. It then
 asks the internal OpenCV service `covers/` to find one of those covers inside
 the Telegram photo (grayscale SIFT + RANSAC homography, robust to perspective,
 rotation, colour changes and multi-book photos) through
-`App\Services\Covers\CoverMatcher`. On a match
+`App\Services\Covers\CoverMatcher`. When the same book matches in several
+stores, the service scores cover quality (resolution, book-cover aspect ratio
+and clean border) and the matcher picks the best-quality matched cover,
+weighting match strength so weak false positives do not win. On a match
 the searched store cover replaces the Telegram photo and the chosen product
 metadata is stored in `telegram_import_books.source_match`; otherwise the
 Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API

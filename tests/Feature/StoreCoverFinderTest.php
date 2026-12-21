@@ -11,6 +11,7 @@ use App\Services\Covers\HttpCoverMatcher;
 use App\Services\Covers\MaisonEnnourSearch;
 use App\Services\Covers\SallaStoreSearch;
 use App\Services\Covers\StoreCoverFinder;
+use App\Services\Covers\ZakariyyaBooksSearch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -212,6 +213,114 @@ HTML;
 
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/recherche')
             && $request['q'] === 'الصرف الميسر');
+    }
+
+    public function test_zakariyya_books_searches_ajax_suggest_and_upgrades_thumbnails(): void
+    {
+        config([
+            'covers.candidates_per_store' => 5,
+            'covers.stores' => [[
+                'platform' => 'zakariyyabooks',
+                'key' => 'zakariyyabooks',
+                'store_identifier' => 'zakariyyabooks',
+                'base_url' => 'https://www.zakariyyabooks.com',
+            ]],
+        ]);
+
+        Http::fake([
+            'https://www.zakariyyabooks.com/wp-admin/admin-ajax.php*' => Http::response([
+                'products' => [
+                    [
+                        't' => 'كتاب آخر',
+                        'u' => 'https://www.zakariyyabooks.com/product/other/',
+                        'p' => '<span>&pound;10.00</span>',
+                        'i' => 'https://www.zakariyyabooks.com/wp-content/uploads/other-247x352.jpg',
+                    ],
+                    [
+                        't' => 'المعجم الصغير',
+                        'u' => 'https://www.zakariyyabooks.com/product/'.rawurlencode('المعجم-الصغير').'/',
+                        'p' => '<span class="woocommerce-Price-amount"><span>&pound;</span>36.70</span>',
+                        'i' => 'https://www.zakariyyabooks.com/wp-content/uploads/'.rawurlencode('المعجم-الصغير-scaled-247x352.jpg'),
+                    ],
+                    ['t' => 'بدون صورة', 'u' => 'https://www.zakariyyabooks.com/product/no-image/', 'i' => ''],
+                ],
+            ]),
+            'https://www.zakariyyabooks.com/wp-admin/admin-ajax.php' => Http::response([
+                'products' => [[
+                    't' => 'المعجم الصغير',
+                    'u' => 'https://www.zakariyyabooks.com/product/'.rawurlencode('المعجم-الصغير').'/',
+                    'p' => '<span>&pound;36.70</span>',
+                    'i' => 'https://www.zakariyyabooks.com/wp-content/uploads/'.rawurlencode('المعجم-الصغير-scaled-247x352.jpg'),
+                ]],
+            ]),
+        ]);
+
+        $candidates = app(ZakariyyaBooksSearch::class)->search('المعجم الصغير');
+
+        $this->assertCount(2, $candidates);
+        $this->assertSame('zakariyyabooks:المعجم-الصغير', $candidates[0]['id']);
+        $this->assertSame('المعجم الصغير', $candidates[0]['title']);
+        $this->assertStringNotContainsString('-247x352', $candidates[0]['image_url']);
+        $this->assertSame($candidates[0]['image_url'], $candidates[0]['original_image']);
+        $this->assertSame(36.7, $candidates[0]['price']);
+        $this->assertSame('GBP', $candidates[0]['currency']);
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'admin-ajax.php')
+            && $request['action'] === 'zb_suggest'
+            && $request['q'] === 'المعجم الصغير');
+    }
+
+    public function test_http_matcher_prefers_the_better_quality_cover_among_matches(): void
+    {
+        config([
+            'covers.matcher_url' => 'http://covers.test',
+            'covers.matcher_token' => 'secret-token',
+        ]);
+
+        Http::fake([
+            'http://covers.test/match' => Http::response([
+                'best' => ['id' => 'low:1', 'inliers' => 100],
+                'matches' => [
+                    [
+                        'id' => 'low:1',
+                        'matched' => true,
+                        'score' => 100,
+                        'inliers' => 100,
+                        'good_matches' => 110,
+                        'inlier_ratio' => 0.9,
+                        'correlation' => 0.95,
+                        'coverage' => 0.5,
+                        'area_fraction' => 0.2,
+                        'quality' => 0.2,
+                        'width' => 200,
+                        'height' => 500,
+                    ],
+                    [
+                        'id' => 'high:2',
+                        'matched' => true,
+                        'score' => 45,
+                        'inliers' => 40,
+                        'good_matches' => 50,
+                        'inlier_ratio' => 0.8,
+                        'correlation' => 0.9,
+                        'coverage' => 0.5,
+                        'area_fraction' => 0.2,
+                        'quality' => 0.9,
+                        'width' => 800,
+                        'height' => 1100,
+                    ],
+                ],
+            ]),
+        ]);
+
+        $result = app(HttpCoverMatcher::class)->bestMatch('photo', [
+            ['id' => 'low:1', 'image' => 'low'],
+            ['id' => 'high:2', 'image' => 'high'],
+        ]);
+
+        $this->assertSame('high:2', $result['id']);
+        $this->assertSame(0.9, $result['quality']);
+        $this->assertSame(800, $result['width']);
     }
 
     public function test_it_saves_the_matched_store_cover_and_returns_match_metadata(): void
