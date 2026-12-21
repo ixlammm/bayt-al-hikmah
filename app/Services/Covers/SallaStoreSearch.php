@@ -77,7 +77,10 @@ class SallaStoreSearch
         $stores = [];
 
         foreach ((array) config('covers.stores', []) as $store) {
-            if (is_array($store) && is_string($store['key'] ?? null) && is_string($store['store_identifier'] ?? null)) {
+            if (is_array($store)
+                && ($store['platform'] ?? 'salla') === 'salla'
+                && is_string($store['key'] ?? null)
+                && is_string($store['store_identifier'] ?? null)) {
                 $stores[] = $store;
             }
         }

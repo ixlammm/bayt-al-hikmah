@@ -19,7 +19,7 @@ use Throwable;
 class StoreCoverFinder
 {
     public function __construct(
-        private readonly SallaStoreSearch $search,
+        private readonly StoreSearch $search,
         private readonly CoverMatcher $matcher,
     ) {}
 

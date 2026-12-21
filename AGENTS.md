@@ -233,16 +233,18 @@ compose has a `worker` service. Add `GEMINI_API_KEY`, `TGSCRAPER_URL` and
 `TGSCRAPER_TOKEN`, plus `COVER_MATCHER_TOKEN` for the cover matcher, to `.env`.
 
 Cover matching: after downloading a book's Telegram photo, `ProcessTelegramImport`
-calls `App\Services\Covers\StoreCoverFinder`. It searches the partner Salla
-storefronts (`almohadith.com`, `ibnaljawzi.com`, `alrawybookstore.com`) through
-the shared `api.salla.dev/store/v1/products` endpoint, distinguished by the
-`store-identifier` header. It follows the `cursor.next` pagination up to
-`COVER_SEARCH_RESULTS_PER_STORE` (30) results per store, ranks them by
-normalized Arabic title similarity (`App\Support\TitleMatcher`) and keeps the
-top `COVER_CANDIDATES_PER_STORE` (8) for image matching. It then
+calls `App\Services\Covers\StoreCoverFinder`. `PartnerStoreSearch` queries the
+Salla storefronts (`almohadith.com`, `ibnaljawzi.com`, `alrawybookstore.com`)
+through the shared `api.salla.dev/store/v1/products` endpoint (distinguished by
+the `store-identifier` header) and `maisondennour.com` through its `/recherche`
+HTML results page. Salla results follow `cursor.next` pagination up to
+`COVER_SEARCH_RESULTS_PER_STORE` (30) results per store, then normalized
+Arabic title similarity (`App\Support\TitleMatcher`) ranks them and keeps the
+top `COVER_CANDIDATES_PER_STORE` (8) per store for image matching. It then
 asks the internal OpenCV service `covers/` to find one of those covers inside
-the Telegram photo (SIFT + RANSAC homography, robust to perspective, rotation
-and multi-book photos) through `App\Services\Covers\CoverMatcher`. On a match
+the Telegram photo (grayscale SIFT + RANSAC homography, robust to perspective,
+rotation, colour changes and multi-book photos) through
+`App\Services\Covers\CoverMatcher`. On a match
 the searched store cover replaces the Telegram photo and the chosen product
 metadata is stored in `telegram_import_books.source_match`; otherwise the
 Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API

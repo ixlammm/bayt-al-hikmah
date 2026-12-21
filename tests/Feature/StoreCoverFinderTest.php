@@ -8,6 +8,7 @@ use App\Models\TelegramImport;
 use App\Models\TelegramImportBook;
 use App\Services\Covers\CoverMatcher;
 use App\Services\Covers\HttpCoverMatcher;
+use App\Services\Covers\MaisonEnnourSearch;
 use App\Services\Covers\SallaStoreSearch;
 use App\Services\Covers\StoreCoverFinder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -157,6 +158,60 @@ class StoreCoverFinderTest extends TestCase
 
         $this->assertCount(1, $candidates);
         $this->assertSame('ibnaljawzi:42', $candidates[0]['id']);
+    }
+
+    public function test_maison_ennour_searches_its_html_results_page(): void
+    {
+        config([
+            'covers.search_results_per_store' => 30,
+            'covers.candidates_per_store' => 3,
+            'covers.stores' => [
+                [
+                    'platform' => 'maisondennour',
+                    'key' => 'maisondennour',
+                    'store_identifier' => 'maisondennour',
+                    'base_url' => 'https://www.maisondennour.com',
+                ],
+            ],
+        ]);
+
+        $html = <<<'HTML'
+<html><body>
+<article class="card">
+  <a href="/produit/other-book" class="card__img"><img src="https://www.maisondennour.com/wp-content/uploads/other.jpg"></a>
+  <div class="card__body">
+    <h3 class="card__title"><a href="/produit/other-book">كتاب آخر</a></h3>
+    <p class="card__price"><ins>20,00 €</ins></p>
+  </div>
+</article>
+<article class="card">
+  <a href="/produit/%D8%A7%D9%84%D8%B5%D8%B1%D9%81-%D8%A7%D9%84%D9%85%D9%8A%D8%B3%D8%B1" class="card__img"><img src="https://www.maisondennour.com/wp-content/uploads/2026/08/sarf.jpeg"></a>
+  <div class="card__body">
+    <h3 class="card__title"><a href="/produit/%D8%A7%D9%84%D8%B5%D8%B1%D9%81-%D8%A7%D9%84%D9%85%D9%8A%D8%B3%D8%B1">الصرف الميسر</a></h3>
+    <p class="card__price"><ins>12,00 €</ins></p>
+    <form><input type="hidden" name="id" value="14180"></form>
+  </div>
+</article>
+</body></html>
+HTML;
+
+        Http::fake(['https://www.maisondennour.com/recherche*' => Http::response($html)]);
+
+        $candidates = app(MaisonEnnourSearch::class)->search('الصرف الميسر');
+
+        $this->assertCount(2, $candidates);
+        $this->assertSame('maisondennour:14180', $candidates[0]['id']);
+        $this->assertSame('الصرف الميسر', $candidates[0]['title']);
+        $this->assertSame('https://www.maisondennour.com/wp-content/uploads/2026/08/sarf.jpeg', $candidates[0]['image_url']);
+        $this->assertSame(
+            'https://www.maisondennour.com/produit/%D8%A7%D9%84%D8%B5%D8%B1%D9%81-%D8%A7%D9%84%D9%85%D9%8A%D8%B3%D8%B1',
+            $candidates[0]['url'],
+        );
+        $this->assertSame(12.0, $candidates[0]['price']);
+        $this->assertSame('EUR', $candidates[0]['currency']);
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/recherche')
+            && $request['q'] === 'الصرف الميسر');
     }
 
     public function test_it_saves_the_matched_store_cover_and_returns_match_metadata(): void

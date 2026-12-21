@@ -19,19 +19,28 @@ return [
 
     'stores' => [
         [
+            'platform' => 'salla',
             'key' => 'almohadith',
             'store_identifier' => '1113378127',
             'origin' => 'https://almohadith.com',
         ],
         [
+            'platform' => 'salla',
             'key' => 'ibnaljawzi',
             'store_identifier' => '551154196',
             'origin' => 'https://ibnaljawzi.com',
         ],
         [
+            'platform' => 'salla',
             'key' => 'alrawybookstore',
             'store_identifier' => '242436169',
             'origin' => 'https://alrawybookstore.com',
+        ],
+        [
+            'platform' => 'maisondennour',
+            'key' => 'maisondennour',
+            'store_identifier' => 'maisondennour',
+            'base_url' => 'https://www.maisondennour.com',
         ],
     ],
 
