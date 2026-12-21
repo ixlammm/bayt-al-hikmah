@@ -55,19 +55,52 @@ class StoreCoverFinder
     /**
      * @param  iterable<TelegramImportBook>  $candidates
      * @param  (callable(array<int, array{path: string, match: array<string, mixed>}>): void)|null  $onChunk
-     * @return array<int, array{path: string, match: array<string, mixed>}>
+     * @return array<string|int, array{path: string, match: array<string, mixed>}>
      */
     public function findMany(TelegramImport $import, iterable $candidates, ?callable $onChunk = null): array
     {
-        $list = [];
+        $items = [];
 
         foreach ($candidates as $candidate) {
             if (! $candidate instanceof TelegramImportBook) {
                 continue;
             }
 
-            $title = trim((string) $candidate->title);
-            $photoPath = $candidate->cover_path;
+            $items[] = [
+                'key' => (int) $candidate->id,
+                'title' => (string) $candidate->title,
+                'cover_path' => $candidate->cover_path,
+            ];
+        }
+
+        return $this->findItems($import, $items, $onChunk);
+    }
+
+    /**
+     * Match store covers for items that have a downloaded Telegram photo,
+     * keyed by an arbitrary item key (candidate id or temporary key).
+     *
+     * @param  list<array{key: string|int, title: string, cover_path: ?string}>  $items
+     * @param  (callable(array<string|int, array{path: string, match: array<string, mixed>}>): void)|null  $onChunk
+     * @return array<string|int, array{path: string, match: array<string, mixed>}>
+     */
+    public function findItems(TelegramImport $import, array $items, ?callable $onChunk = null): array
+    {
+        $list = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $key = $item['key'] ?? null;
+
+            if (! is_string($key) && ! is_int($key)) {
+                continue;
+            }
+
+            $title = trim((string) ($item['title'] ?? ''));
+            $photoPath = $item['cover_path'] ?? null;
 
             if ($title === '' || ! is_string($photoPath) || $photoPath === '') {
                 continue;
@@ -83,7 +116,7 @@ class StoreCoverFinder
                 continue;
             }
 
-            $list[(int) $candidate->id] = [
+            $list[$key] = [
                 'title' => $title,
                 'photo' => $photo,
             ];
@@ -126,7 +159,7 @@ class StoreCoverFinder
         }
 
         $results = [];
-        $chunkSize = max(1, (int) config('covers.parallel_books', 4));
+        $chunkSize = max(1, (int) config('covers.parallel_books', 2));
 
         foreach (array_chunk($work, $chunkSize, true) as $chunk) {
             $found = $this->processChunk($import, $chunk);
@@ -144,8 +177,8 @@ class StoreCoverFinder
     }
 
     /**
-     * @param  array<int, array{photo: string, products: list<array<string, mixed>>}>  $chunk
-     * @return array<int, array{path: string, match: array<string, mixed>}>
+     * @param  array<string|int, array{photo: string, products: list<array<string, mixed>>}>  $chunk
+     * @return array<string|int, array{path: string, match: array<string, mixed>}>
      */
     private function processChunk(TelegramImport $import, array $chunk): array
     {

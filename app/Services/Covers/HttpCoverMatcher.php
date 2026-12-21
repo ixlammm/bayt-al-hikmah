@@ -45,13 +45,10 @@ class HttpCoverMatcher implements CoverMatcher
                 continue;
             }
 
-            $photo = is_string($request['photo'] ?? null) ? $request['photo'] : '';
-            $candidates = $this->cleanCandidates($request['candidates'] ?? []);
-
             $entries[] = [
                 'key' => $key,
-                'photo' => $photo,
-                'candidates' => $candidates,
+                'photo' => is_string($request['photo'] ?? null) ? $request['photo'] : '',
+                'candidates' => $this->cleanCandidates($request['candidates'] ?? []),
             ];
         }
 
@@ -59,74 +56,93 @@ class HttpCoverMatcher implements CoverMatcher
             return [];
         }
 
-        $payloads = [];
+        $results = [];
 
-        foreach ($entries as $index => $entry) {
-            if ($entry['photo'] === '' || $entry['candidates'] === []) {
+        foreach ($entries as $entry) {
+            $results[$entry['key']] = null;
+        }
+
+        // Build and send one small group of payloads at a time so large
+        // candidate photos are not all base64-encoded in memory at once.
+        $concurrency = max(1, (int) config('covers.matcher_concurrency', 2));
+
+        foreach (array_chunk($entries, $concurrency) as $chunk) {
+            $payloads = [];
+
+            foreach ($chunk as $entry) {
+                if ($entry['photo'] === '' || $entry['candidates'] === []) {
+                    continue;
+                }
+
+                $payloads[$entry['key']] = [
+                    'photo' => base64_encode($entry['photo']),
+                    'candidates' => array_map(fn (array $candidate) => [
+                        'id' => (string) $candidate['id'],
+                        'image' => base64_encode((string) $candidate['image']),
+                    ], $entry['candidates']),
+                ];
+            }
+
+            if ($payloads === []) {
+                unset($chunk);
+
                 continue;
             }
 
-            $payloads['r'.$index] = [
-                'photo' => base64_encode($entry['photo']),
-                'candidates' => array_map(fn (array $candidate) => [
-                    'id' => (string) $candidate['id'],
-                    'image' => base64_encode((string) $candidate['image']),
-                ], $entry['candidates']),
-            ];
-        }
+            $poolKeys = [];
+            $index = 0;
 
-        $responses = [];
+            foreach (array_keys($payloads) as $key) {
+                $poolKeys[$key] = 'r'.$index++;
+            }
 
-        if ($payloads !== []) {
             try {
                 $responses = Http::pool(
-                    function (Pool $pool) use ($payloads, $url, $token) {
+                    function (Pool $pool) use ($payloads, $poolKeys, $url, $token) {
                         foreach ($payloads as $key => $payload) {
-                            $pool->as($key)
+                            $pool->as($poolKeys[$key])
                                 ->withToken($token)
                                 ->acceptJson()
                                 ->timeout((int) config('covers.matcher_timeout', 60))
                                 ->post($url.'/match', $payload);
                         }
                     },
-                    max(1, (int) config('covers.matcher_concurrency', 4)),
+                    count($payloads),
                 );
             } catch (Throwable) {
                 throw CoverMatcherException::unavailable();
             }
-        }
 
-        $results = [];
+            unset($payloads);
 
-        foreach ($entries as $index => $entry) {
-            $key = 'r'.$index;
+            foreach ($chunk as $entry) {
+                if (! array_key_exists($entry['key'], $poolKeys)) {
+                    continue;
+                }
 
-            if (! array_key_exists($key, $payloads)) {
-                $results[$entry['key']] = null;
+                $response = $responses[$poolKeys[$entry['key']]] ?? null;
 
-                continue;
+                if (! $response instanceof Response) {
+                    throw CoverMatcherException::unavailable();
+                }
+
+                if (! $response->successful()) {
+                    throw CoverMatcherException::unavailable();
+                }
+
+                $body = $response->json();
+
+                if (! is_array($body) || ! array_key_exists('best', $body)) {
+                    throw CoverMatcherException::invalidResponse();
+                }
+
+                $results[$entry['key']] = $this->parseBest(
+                    $body['best'],
+                    array_column($entry['candidates'], 'id'),
+                );
             }
 
-            $response = $responses[$key] ?? null;
-
-            if (! $response instanceof Response) {
-                throw CoverMatcherException::unavailable();
-            }
-
-            if (! $response->successful()) {
-                throw CoverMatcherException::unavailable();
-            }
-
-            $body = $response->json();
-
-            if (! is_array($body) || ! array_key_exists('best', $body)) {
-                throw CoverMatcherException::invalidResponse();
-            }
-
-            $results[$entry['key']] = $this->parseBest(
-                $body['best'],
-                array_column($entry['candidates'], 'id'),
-            );
+            unset($responses, $poolKeys, $chunk);
         }
 
         return $results;

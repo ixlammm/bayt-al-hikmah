@@ -252,6 +252,49 @@ class ProcessTelegramImportTest extends TestCase
         $this->assertStringContainsString('Only 2 of 5 requested books', (string) $import->error);
     }
 
+    public function test_a_candidate_is_created_only_after_author_and_cover_matching_are_done(): void
+    {
+        $fake = new FakeAiClient;
+        $fake->queueJson(['results' => [
+            ['message_id' => 101, 'books' => [['title' => 'الكتاب الأول', 'authors' => [], 'volumes_count' => 1]]],
+        ]]);
+
+        $import = $this->queuedImport();
+        $import->update(['requested_limit' => 1]);
+        $seenCounts = [];
+
+        $this->runJob(
+            $import,
+            $this->fakeScraper([$this->posts()[0]]),
+            $fake,
+            function ($media, $jobImport, $item) use (&$seenCounts) {
+                $seenCounts[] = TelegramImportBook::query()->count();
+                $path = "imports/{$jobImport->id}/candidate-{$item['key']}.jpg";
+                Storage::disk('public')->put($path, 'telegram-photo');
+
+                return $path;
+            },
+            function ($jobImport, $item) use (&$seenCounts) {
+                $seenCounts[] = TelegramImportBook::query()->count();
+                $this->assertSame('imports/'.$jobImport->id.'/candidate-'.$item['key'].'.jpg', $item['cover_path']);
+                $path = "imports/{$jobImport->id}/candidate-{$item['key']}-store.jpg";
+                Storage::disk('public')->put($path, 'store-cover');
+
+                return [
+                    'path' => $path,
+                    'match' => ['store' => 'alrawybookstore', 'product_id' => '757883083', 'inliers' => 80],
+                ];
+            },
+        );
+
+        $this->assertSame([0, 0], $seenCounts);
+        $candidate = TelegramImportBook::query()->firstOrFail();
+        $this->assertSame('imports/'.$import->id.'/candidate-101-0-store.jpg', $candidate->cover_path);
+        $this->assertSame('alrawybookstore', $candidate->source_match['store']);
+        $this->assertSame(1, $import->fresh()->books_found);
+        $this->assertSame(TelegramImport::STATUS_REVIEW, $import->fresh()->status);
+    }
+
     public function test_a_matched_store_cover_replaces_the_telegram_photo(): void
     {
         $this->fakeAi(Author::factory()->create(['display_name' => 'ابن الجوزي'])->id);
@@ -261,15 +304,15 @@ class ProcessTelegramImportTest extends TestCase
             $import,
             $this->fakeScraper([$this->posts()[0]]),
             $this->lastFake,
-            function ($media, $jobImport, $candidate) {
-                $path = "imports/{$jobImport->id}/candidate-{$candidate->id}.jpg";
+            function ($media, $jobImport, $item) {
+                $path = "imports/{$jobImport->id}/candidate-{$item['key']}.jpg";
                 Storage::disk('public')->put($path, 'telegram-photo');
 
                 return $path;
             },
-            function ($jobImport, $candidate) {
-                $this->assertSame('الاقتداء في معرفة الوقف والابتداء', $candidate->title);
-                $path = "imports/{$jobImport->id}/candidate-{$candidate->id}-store.jpg";
+            function ($jobImport, $item) {
+                $this->assertSame('الاقتداء في معرفة الوقف والابتداء', $item['title']);
+                $path = "imports/{$jobImport->id}/candidate-{$item['key']}-store.jpg";
                 Storage::disk('public')->put($path, 'store-cover');
 
                 return [
@@ -285,10 +328,10 @@ class ProcessTelegramImportTest extends TestCase
 
         $candidate = TelegramImportBook::query()->firstOrFail();
 
-        $this->assertSame("imports/{$import->id}/candidate-{$candidate->id}-store.jpg", $candidate->cover_path);
+        $this->assertSame("imports/{$import->id}/candidate-101-0-store.jpg", $candidate->cover_path);
         $this->assertSame('almohadith', $candidate->source_match['store']);
         Storage::disk('public')->assertExists($candidate->cover_path);
-        Storage::disk('public')->assertMissing("imports/{$import->id}/candidate-{$candidate->id}.jpg");
+        Storage::disk('public')->assertMissing("imports/{$import->id}/candidate-101-0.jpg");
     }
 
     public function test_a_missing_store_match_keeps_the_telegram_photo(): void
@@ -300,8 +343,8 @@ class ProcessTelegramImportTest extends TestCase
             $import,
             $this->fakeScraper([$this->posts()[0]]),
             $this->lastFake,
-            function ($media, $jobImport, $candidate) {
-                $path = "imports/{$jobImport->id}/candidate-{$candidate->id}.jpg";
+            function ($media, $jobImport, $item) {
+                $path = "imports/{$jobImport->id}/candidate-{$item['key']}.jpg";
                 Storage::disk('public')->put($path, 'telegram-photo');
 
                 return $path;
@@ -461,11 +504,10 @@ class ProcessTelegramImportTest extends TestCase
             $paths = [];
 
             foreach ($items as $item) {
-                $candidate = $item['candidate'];
-                $path = ($downloadCover ?? fn () => null)($item['media'], $jobImport, $candidate);
+                $path = ($downloadCover ?? fn () => null)($item['media'], $jobImport, $item);
 
                 if ($path !== null) {
-                    $paths[(int) $candidate->id] = $path;
+                    $paths[$item['key']] = $path;
                 }
             }
 
@@ -474,19 +516,15 @@ class ProcessTelegramImportTest extends TestCase
         $this->app->instance(CoverDownloader::class, $covers);
 
         $storeCovers = Mockery::mock(StoreCoverFinder::class);
-        $storeCovers->shouldReceive('findMany')->andReturnUsing(function ($jobImport, $candidates, $onChunk = null) use ($findStoreCover) {
+        $storeCovers->shouldReceive('findItems')->andReturnUsing(function ($jobImport, $items) use ($findStoreCover) {
             $results = [];
 
-            foreach ($candidates as $candidate) {
-                $result = ($findStoreCover ?? fn () => null)($jobImport, $candidate);
+            foreach ($items as $item) {
+                $result = ($findStoreCover ?? fn () => null)($jobImport, $item);
 
                 if ($result !== null) {
-                    $results[(int) $candidate->id] = $result;
+                    $results[$item['key']] = $result;
                 }
-            }
-
-            if ($results !== [] && is_callable($onChunk)) {
-                $onChunk($results);
             }
 
             return $results;

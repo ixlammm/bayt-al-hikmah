@@ -28,7 +28,7 @@ RUN apt-get update \
 	&& rm -rf /var/lib/apt/lists/*
 
 # Book forms upload up to ten covers/images; the PHP defaults (2M/8M) reject them.
-RUN printf 'upload_max_filesize=20M\npost_max_size=60M\nmemory_limit=256M\n' \
+RUN printf 'upload_max_filesize=20M\npost_max_size=60M\nmemory_limit=512M\n' \
 	> /usr/local/etc/php/conf.d/kitabok.ini
 
 WORKDIR /app

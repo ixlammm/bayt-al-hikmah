@@ -209,8 +209,10 @@ book count (`requested_limit`). `POST /api/store/imports` queues
 `next_before`) in batches (`TELEGRAM_SCRAPE_BATCH`) until it collects the target
 number of books (capped by points capacity and `TELEGRAM_MAX_POSTS_SCANNED`),
 sanitizes phones and the bookstore footer, extracts books with Gemini (including
-the price) with DeepSeek fallback, verifies authors, and stores redacted
-candidates in `telegram_import_books`. The owner reviews them at
+the price) with DeepSeek fallback, verifies authors, and matches store covers.
+Extraction batches are completed fully (authors matched, Telegram photo
+downloaded, store cover matched) before a candidate row is created, so the
+import page only streams books that are ready. The owner reviews them at
 `/account/import/{id}` and confirms; the books are created as private drafts with
 `source=telegram`, `source_id`, `source_url` and the extracted `price`.
 

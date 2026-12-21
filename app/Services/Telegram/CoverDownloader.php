@@ -44,28 +44,37 @@ class CoverDownloader
     }
 
     /**
-     * Download the first photo for several candidates concurrently.
+     * Download the first photo for several items concurrently.
      *
-     * @param  list<array{candidate: TelegramImportBook, media: list<array<string, mixed>>}>  $items
-     * @return array<int, string> Candidate id => stored path.
+     * Each item needs a `media` list and either a `key` (string/int) or a
+     * `candidate` model. Paths are stored as candidate-{key}.{ext}.
+     *
+     * @param  list<array{key?: string|int, candidate?: TelegramImportBook, media: list<array<string, mixed>>}>  $items
+     * @return array<string|int, string> Item key => stored path.
      */
     public function downloadMany(TelegramImport $import, array $items): array
     {
         $tasks = [];
 
         foreach ($items as $item) {
-            $candidate = $item['candidate'] ?? null;
-            $media = $item['media'] ?? [];
+            $key = null;
 
-            if (! $candidate instanceof TelegramImportBook) {
+            if (isset($item['key']) && (is_string($item['key']) || is_int($item['key'])) && (string) $item['key'] !== '') {
+                $key = $item['key'];
+            } elseif (($item['candidate'] ?? null) instanceof TelegramImportBook) {
+                $key = (int) $item['candidate']->id;
+            }
+
+            if ($key === null) {
                 continue;
             }
 
+            $media = $item['media'] ?? [];
             $url = $this->photoUrl(is_array($media) ? $media : []);
 
             if ($url !== null) {
-                $tasks['c'.$candidate->id] = [
-                    'candidate_id' => (int) $candidate->id,
+                $tasks['c'.$key] = [
+                    'key' => $key,
                     'url' => $url,
                 ];
             }
@@ -100,10 +109,10 @@ class CoverDownloader
                 continue;
             }
 
-            $path = $this->store($response->body(), $import, $task['candidate_id']);
+            $path = $this->store($response->body(), $import, $task['key']);
 
             if ($path !== null) {
-                $paths[$task['candidate_id']] = $path;
+                $paths[$task['key']] = $path;
             }
         }
 
@@ -125,7 +134,7 @@ class CoverDownloader
         return null;
     }
 
-    private function store(string $body, TelegramImport $import, int $candidateId): ?string
+    private function store(string $body, TelegramImport $import, string|int $key): ?string
     {
         if ($body === '' || strlen($body) > self::MAX_BYTES) {
             return null;
@@ -144,7 +153,7 @@ class CoverDownloader
             default => 'jpg',
         };
 
-        $path = "imports/{$import->id}/candidate-{$candidateId}.{$extension}";
+        $path = "imports/{$import->id}/candidate-{$key}.{$extension}";
 
         if (! Storage::disk('public')->put($path, $body)) {
             return null;
