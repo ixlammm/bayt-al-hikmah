@@ -5,11 +5,14 @@
 	import { t } from '#lib/i18n';
 	import TopHat from '#lib/components/TopHat.svelte';
 	import Header from '#lib/components/Header.svelte';
-	import { hydrateSession, watchSession } from '#lib/auth/session.svelte';
+	import { hydrateServerSession, hydrateSession, watchSession } from '#lib/auth/session.svelte';
 
 	let { data, children }: { data: LayoutData; children: import('svelte').Snippet } = $props();
 
-	untrack(() => hydrateSession(data.sessionHint));
+	untrack(() => {
+		hydrateSession(data.sessionHint);
+		hydrateServerSession(data.serverUser, data.store);
+	});
 
 	onMount(() => {
 		watchSession();

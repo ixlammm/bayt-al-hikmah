@@ -1,34 +1,30 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import type { User } from 'firebase/auth';
+	import { untrack } from 'svelte';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
 	import Container from '#lib/base/Container.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
-	import Spinner from '#lib/base/Spinner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
 	import { session } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
-	import {
-		cachedBooks,
-		deleteBook,
-		fetchBooks,
-		rememberBooks,
-		updateBookStatus,
-		type BookStatus,
-		type SellerBook
-	} from '#lib/store/books';
+	import { deleteBook, updateBookStatus, type BookStatus, type SellerBook } from '#lib/store/books';
+	import type { PageData } from './$types';
 
-	let books = $state<SellerBook[]>([]);
-	let loading = $state(true);
-	let error = $state('');
+	let { data }: { data: PageData } = $props();
+
+	let books = $state<SellerBook[]>(untrack(() => data.books));
+	let error = $state(untrack(() => (data.failed ? t('sellerBooks.errors.loadFailed') : '')));
 	let deleting = $state<number | null>(null);
 	let updating = $state<number | null>(null);
-	let loadedFor = '';
+
+	$effect(() => {
+		books = data.books;
+		error = data.failed ? t('sellerBooks.errors.loadFailed') : '';
+	});
 
 	const statusKeys = {
 		draft: 'sellerBooks.statuses.draft',
@@ -42,42 +38,6 @@
 		published: 'success'
 	};
 
-	$effect(() => {
-		if (!session.ready) return;
-		if (!session.signedIn) {
-			void goto('/login');
-			return;
-		}
-		if (!session.store) {
-			void goto('/register');
-			return;
-		}
-
-		const user = session.user;
-		if (!user || loadedFor === user.uid) return;
-
-		loadedFor = user.uid;
-		const cached = cachedBooks(user.uid);
-		if (cached) {
-			// Show the previous list immediately, then fetch fresh data in the background.
-			books = cached;
-			loading = false;
-		}
-		void load(user, !cached);
-	});
-
-	async function load(user: User, showSpinner: boolean) {
-		if (showSpinner) loading = true;
-		error = '';
-		try {
-			books = await fetchBooks(user);
-		} catch (cause) {
-			error = t(authErrorMessage(cause));
-		} finally {
-			loading = false;
-		}
-	}
-
 	async function toggleStatus(book: SellerBook) {
 		if (!session.user) return;
 
@@ -89,10 +49,7 @@
 				book.id,
 				book.status === 'draft' ? 'published' : 'draft'
 			);
-			books = rememberBooks(
-				session.user.uid,
-				books.map((item) => (item.id === book.id ? updated : item))
-			);
+			books = books.map((item) => (item.id === book.id ? updated : item));
 		} catch (cause) {
 			error = t(authErrorMessage(cause));
 		} finally {
@@ -108,10 +65,7 @@
 		error = '';
 		try {
 			await deleteBook(session.user, book.id);
-			books = rememberBooks(
-				session.user.uid,
-				books.filter((item) => item.id !== book.id)
-			);
+			books = books.filter((item) => item.id !== book.id);
 		} catch (cause) {
 			error = t(authErrorMessage(cause));
 		} finally {
@@ -144,11 +98,7 @@
 			<Alert tone="error" class="mb-5">{error}</Alert>
 		{/if}
 
-		{#if loading}
-			<div class="flex justify-center py-16 text-muted">
-				<Spinner size="lg" label={t('sellerBooks.loading')} />
-			</div>
-		{:else if books.length === 0}
+		{#if books.length === 0 && !error}
 			<Card padding="lg">
 				<EmptyState title={t('sellerBooks.emptyTitle')} body={t('sellerBooks.emptyBody')}>
 					<div class="flex flex-wrap gap-2">
@@ -159,7 +109,7 @@
 					</div>
 				</EmptyState>
 			</Card>
-		{:else}
+		{:else if books.length > 0}
 			<p class="mb-3 text-xs font-bold text-muted">
 				{t('sellerBooks.count', { count: books.length })}
 			</p>

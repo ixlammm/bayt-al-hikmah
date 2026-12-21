@@ -53,7 +53,9 @@
 	onMount(watchSession);
 
 	$effect(() => {
-		if (session.ready && session.signedIn && session.store) void goto('/account');
+		if (session.ready && session.signedIn && session.serverSynced && session.store) {
+			void goto('/account');
+		}
 	});
 
 	function validateStore() {

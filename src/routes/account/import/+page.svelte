@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
-	import type { User } from 'firebase/auth';
+	import { untrack } from 'svelte';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
@@ -11,32 +10,31 @@
 	import Field from '#lib/base/Field.svelte';
 	import Input from '#lib/base/Input.svelte';
 	import Select from '#lib/base/Select.svelte';
-	import Spinner from '#lib/base/Spinner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t, type MessageKey } from '#lib/i18n';
-	import { session, watchSession } from '#lib/auth/session.svelte';
+	import { session } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
-	import {
-		createImport,
-		fetchImports,
-		fetchPoints,
-		type ImportStatus,
-		type StorePoints,
-		type TelegramImport
-	} from '#lib/store/imports';
+	import { createImport, type ImportStatus, type TelegramImport } from '#lib/store/imports';
+	import type { PageData } from './$types';
 
-	/** The last import list per account, so a revisit renders it before the API answers. */
-	const listCache = new Map<string, { points: StorePoints; imports: TelegramImport[] }>();
+	let { data }: { data: PageData } = $props();
 
-	let points = $state<StorePoints | null>(null);
-	let imports = $state<TelegramImport[]>([]);
-	let loading = $state(true);
-	let error = $state('');
+	let pointsBalance = $state(untrack(() => data.initial.points_balance));
+	let telegramBookCost = $state(untrack(() => data.initial.telegram_book_cost));
+	let imports = $state<TelegramImport[]>(untrack(() => data.initial.imports));
+	let error = $state(untrack(() => (data.failed ? t('imports.errors.loadFailed') : '')));
 	let channel = $state('');
-	let limit = $state('30');
+	let limit = $state(untrack(() => String(data.store?.telegram_posts_per_import ?? 30)));
 	let starting = $state(false);
-	let loadedFor = $state('');
+
+	$effect(() => {
+		pointsBalance = data.initial.points_balance;
+		telegramBookCost = data.initial.telegram_book_cost;
+		imports = data.initial.imports;
+		error = data.failed ? t('imports.errors.loadFailed') : '';
+		limit = String(data.store?.telegram_posts_per_import ?? 30);
+	});
 
 	const statusTones: Record<ImportStatus, 'neutral' | 'warning' | 'success' | 'sale'> = {
 		queued: 'neutral',
@@ -58,51 +56,9 @@
 		cancelled: 'imports.status.cancelled'
 	} satisfies Record<ImportStatus, MessageKey>;
 
-	onMount(watchSession);
-
-	$effect(() => {
-		if (!session.ready) return;
-		if (!session.signedIn) {
-			void goto('/login');
-			return;
-		}
-		if (!session.store) {
-			void goto('/register');
-			return;
-		}
-
+	async function start() {
 		const user = session.user;
-		if (!user || loadedFor === user.uid) return;
-
-		loadedFor = user.uid;
-		limit = String(session.store.telegram_posts_per_import ?? 30);
-		const cached = listCache.get(user.uid);
-		if (cached) {
-			// Show the previous list immediately, then fetch fresh data in the background.
-			points = cached.points;
-			imports = cached.imports;
-			loading = false;
-		}
-		void load(user, !cached);
-	});
-
-	async function load(user: User, showSpinner: boolean) {
-		if (showSpinner) loading = true;
-		error = '';
-		try {
-			const [balance, history] = await Promise.all([fetchPoints(user), fetchImports(user)]);
-			points = balance;
-			imports = history.imports;
-			listCache.set(user.uid, { points: balance, imports: history.imports });
-		} catch (cause) {
-			error = t(authErrorMessage(cause));
-		} finally {
-			loading = false;
-		}
-	}
-
-	async function start(user: User) {
-		if (!points) return;
+		if (!user || starting) return;
 
 		starting = true;
 		error = '';
@@ -124,10 +80,7 @@
 	}
 
 	const canStart = $derived(
-		!!points &&
-			points.points_balance >= points.telegram_book_cost &&
-			channel.trim().length > 0 &&
-			!starting
+		pointsBalance >= telegramBookCost && channel.trim().length > 0 && !starting
 	);
 </script>
 
@@ -154,62 +107,57 @@
 			<Alert tone="error" class="mb-5">{error}</Alert>
 		{/if}
 
-		{#if loading || !session.store}
-			<div class="flex justify-center py-16 text-muted">
-				<Spinner size="lg" label={t('imports.loading')} />
-			</div>
-		{:else}
-			<div class="mb-5 grid gap-4 sm:grid-cols-[1fr_auto]">
-				<Card padding="lg">
-					<p class="text-xs font-bold text-muted">{t('imports.pointsLabel')}</p>
-					<p class="font-serif text-3xl font-bold text-ink">
-						{t('imports.points', { count: points?.points_balance ?? 0 })}
-					</p>
-					<p class="mt-1 text-sm text-muted">
-						{t('imports.cost', { count: points?.telegram_book_cost ?? 25 })}
-					</p>
-					<p class="mt-3 max-w-xl text-xs leading-relaxed text-muted">{t('imports.costHint')}</p>
-				</Card>
+		<div class="mb-5 grid gap-4 sm:grid-cols-[1fr_auto]">
+			<Card padding="lg">
+				<p class="text-xs font-bold text-muted">{t('imports.pointsLabel')}</p>
+				<p class="font-serif text-3xl font-bold text-ink">
+					{t('imports.points', { count: pointsBalance })}
+				</p>
+				<p class="mt-1 text-sm text-muted">
+					{t('imports.cost', { count: telegramBookCost })}
+				</p>
+				<p class="mt-3 max-w-xl text-xs leading-relaxed text-muted">{t('imports.costHint')}</p>
+			</Card>
 
-				<Card padding="lg" class="sm:min-w-64">
-					<form
-						class="flex flex-col gap-4"
-						onsubmit={(event) => {
-							event.preventDefault();
-							if (canStart && session.user) void start(session.user);
-						}}
-					>
-						<Field label={t('imports.channel')} for="telegram-channel" hint={t('imports.channelHint')}>
-							<Input
-								id="telegram-channel"
-								bind:value={channel}
-								placeholder={t('imports.channelPlaceholder')}
-								disabled={starting}
-							/>
-						</Field>
-						<Field label={t('imports.posts')} for="telegram-limit" hint={t('imports.postsHint')}>
-							<Select
-								id="telegram-limit"
-								bind:value={limit}
-								options={Array.from(
-									new Set(
-										[10, 20, 30, 50].filter(
-											(value) => value <= (session.store?.telegram_max_posts_per_import ?? 50)
-										)
+			<Card padding="lg" class="sm:min-w-64">
+				<form
+					class="flex flex-col gap-4"
+					onsubmit={(event) => {
+						event.preventDefault();
+						if (canStart) void start();
+					}}
+				>
+					<Field label={t('imports.channel')} for="telegram-channel" hint={t('imports.channelHint')}>
+						<Input
+							id="telegram-channel"
+							bind:value={channel}
+							placeholder={t('imports.channelPlaceholder')}
+							disabled={starting}
+						/>
+					</Field>
+					<Field label={t('imports.posts')} for="telegram-limit" hint={t('imports.postsHint')}>
+						<Select
+							id="telegram-limit"
+							bind:value={limit}
+							options={Array.from(
+								new Set(
+									[10, 20, 30, 50].filter(
+										(value) => value <= (data.store?.telegram_max_posts_per_import ?? 50)
 									)
-								).map((value) => ({ label: String(value), value: String(value) }))}
-								disabled={starting}
-							/>
-						</Field>
-						<Button type="submit" shape="rounded" disabled={!canStart}>
-							{starting ? t('imports.starting') : t('imports.start')}
-						</Button>
-						{#if points && points.points_balance < points.telegram_book_cost}
-							<p class="text-xs text-sale">{t('imports.errors.noPoints')}</p>
-						{/if}
-					</form>
-				</Card>
-			</div>
+								)
+							).map((value) => ({ label: String(value), value: String(value) }))}
+							disabled={starting}
+						/>
+					</Field>
+					<Button type="submit" shape="rounded" disabled={!canStart}>
+						{starting ? t('imports.starting') : t('imports.start')}
+					</Button>
+					{#if pointsBalance < telegramBookCost}
+						<p class="text-xs text-sale">{t('imports.errors.noPoints')}</p>
+					{/if}
+				</form>
+			</Card>
+		</div>
 
 			<Card padding="lg">
 				<h2 class="mb-4 font-serif text-xl font-bold text-ink">{t('imports.history')}</h2>
@@ -252,7 +200,6 @@
 					</ul>
 				{/if}
 			</Card>
-		{/if}
 	</Container>
 </main>
 

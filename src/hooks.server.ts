@@ -10,7 +10,9 @@ import {
 	SECURITY_ENABLED,
 	TRUST_PROXY
 } from '$app/env/private';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { createSecurityHandle } from '#lib/server/security';
+import { readSession } from '#lib/server/session';
 
 const crowdsec =
 	CROWDSEC_LAPI_URL && CROWDSEC_BOUNCER_KEY
@@ -31,8 +33,7 @@ const appsec =
 			}
 		: undefined;
 
-/** Per-IP rate limits, CrowdSec decisions and the ipguard check, applied before any route runs. */
-export const handle = createSecurityHandle({
+const securityHandle = createSecurityHandle({
 	enabled: SECURITY_ENABLED,
 	trustProxy: TRUST_PROXY,
 	crowdsec,
@@ -40,3 +41,20 @@ export const handle = createSecurityHandle({
 	appsec,
 	accessLog: SECURITY_ACCESS_LOG || undefined
 });
+
+/** Resolves the signed account cookie, then applies the security rules. */
+export const handle: Handle = async ({ event, resolve }) => {
+	event.locals.user = readSession(event.cookies);
+
+	// Pages rendered for a signed-in seller contain private account data and must
+	// never be cached by a shared proxy or CDN.
+	if (
+		event.locals.user ||
+		event.url.pathname === '/account' ||
+		event.url.pathname.startsWith('/account/')
+	) {
+		event.setHeaders({ 'cache-control': 'private, no-store' });
+	}
+
+	return securityHandle({ event, resolve });
+};

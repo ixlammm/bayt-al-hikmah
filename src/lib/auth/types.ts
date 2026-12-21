@@ -1,3 +1,10 @@
+/** The verified seller identity carried by the server session cookie. */
+export type ServerSessionUser = {
+	uid: string;
+	email: string;
+	displayName: string;
+};
+
 /** The store details an owner fills in when they register. */
 export type StoreProfileInput = {
 	name: string;

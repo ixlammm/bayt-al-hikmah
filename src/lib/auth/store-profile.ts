@@ -2,7 +2,7 @@ import type { User } from 'firebase/auth';
 import { codedError } from './errors';
 import type { StoreProfile, StoreProfileInput } from './types';
 
-type StorePayload = {
+export type StorePayload = {
 	name?: string;
 	slug?: string;
 	picture?: string | null;
@@ -37,7 +37,7 @@ async function request(user: User, init: RequestInit, endpoint = ENDPOINT): Prom
 	});
 }
 
-function normalize(store: StorePayload): StoreProfile {
+export function normalizeStore(store: StorePayload): StoreProfile {
 	return {
 		name: store.name ?? '',
 		slug: store.slug,
@@ -64,7 +64,7 @@ export async function fetchStoreProfile(user: User): Promise<StoreProfile | null
 	if (!response.ok) throw codedError('store/load-failed');
 
 	const data = (await response.json()) as StoreResponse;
-	return data.store ? normalize(data.store) : null;
+	return data.store ? normalizeStore(data.store) : null;
 }
 
 /** Creates the store for a Firebase user. The API rejects a second store with `409`. */
@@ -90,7 +90,7 @@ export async function saveStoreProfile(
 	const data = (await response.json()) as StoreResponse;
 	if (!data.store) throw codedError('store/save-failed');
 
-	return normalize(data.store);
+	return normalizeStore(data.store);
 }
 
 /** Replaces the store picture, or removes it when `picture` is `null`. */
@@ -111,5 +111,5 @@ export async function updateStorePicture(user: User, picture: File | null): Prom
 	const data = (await response.json()) as StoreResponse;
 	if (!data.store) throw codedError('store/picture-failed');
 
-	return normalize(data.store);
+	return normalizeStore(data.store);
 }

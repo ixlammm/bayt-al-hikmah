@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
@@ -8,20 +8,26 @@
 	import Card from '#lib/base/Card.svelte';
 	import Container from '#lib/base/Container.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
-	import Spinner from '#lib/base/Spinner.svelte';
 	import StorePictureInput from '#lib/components/StorePictureInput.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
-	import { changeStorePicture, session, signOut, watchSession } from '#lib/auth/session.svelte';
+	import { changeStorePicture, signOut } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
+	import type { StoreProfile } from '#lib/auth/types';
+	import type { PageData } from './$types';
 
-	onMount(watchSession);
+	let { data }: { data: PageData } = $props();
 
+	let store = $state<StoreProfile | null>(untrack(() => data.store ?? null));
 	let pictureFile = $state<File | null>(null);
 	let pictureError = $state('');
 	let pictureNotice = $state('');
 	let savingPicture = $state(false);
+
+	$effect(() => {
+		store = data.store ?? null;
+	});
 
 	async function handleSavePicture() {
 		if (!pictureFile || savingPicture) return;
@@ -30,7 +36,7 @@
 		pictureNotice = '';
 		pictureError = '';
 		try {
-			await changeStorePicture(pictureFile);
+			store = await changeStorePicture(pictureFile);
 			pictureFile = null;
 			pictureNotice = t('auth.pictureSaved');
 		} catch (error) {
@@ -47,7 +53,7 @@
 		pictureNotice = '';
 		pictureError = '';
 		try {
-			await changeStorePicture(null);
+			store = await changeStorePicture(null);
 			pictureNotice = t('auth.pictureSaved');
 		} catch (error) {
 			pictureError = t(authErrorMessage(error));
@@ -81,19 +87,7 @@
 			<p class="mt-1 text-sm text-muted">{t('auth.accountDescription')}</p>
 		</div>
 
-		{#if !session.ready}
-			<div class="flex justify-center py-16 text-muted">
-				<Spinner size="lg" label={t('auth.loading')} />
-			</div>
-		{:else if !session.signedIn}
-			<div class="max-w-xl">
-				<Card padding="lg">
-					<EmptyState title={t('auth.signedOutTitle')} body={t('auth.signedOutBody')}>
-						<Button href="/login" shape="rounded">{t('auth.goToLogin')}</Button>
-					</EmptyState>
-				</Card>
-			</div>
-		{:else if !session.store}
+		{#if !store}
 			<div class="max-w-xl">
 				<Card padding="lg">
 					<EmptyState title={t('auth.noStoreTitle')} body={t('auth.noStoreBody')}>
@@ -105,9 +99,9 @@
 			<div class="grid gap-5 md:grid-cols-[minmax(220px,280px)_minmax(0,1fr)] md:items-start">
 				<Card padding="md" class="flex flex-col items-center gap-3 text-center">
 					<div class="w-full min-w-0">
-						<h2 class="truncate font-serif text-xl font-bold text-ink">{session.store.name}</h2>
-						<p class="break-all text-xs text-muted" dir="ltr">{session.store.email}</p>
-						{#if session.store.is_trusted}
+						<h2 class="truncate font-serif text-xl font-bold text-ink">{store.name}</h2>
+						<p class="break-all text-xs text-muted" dir="ltr">{store.email}</p>
+						{#if store.is_trusted}
 							<span class="mt-1 inline-flex">
 								<Badge tone="success">{t('sellerBooks.trusted')}</Badge>
 							</span>
@@ -118,7 +112,7 @@
 						layout="sidebar"
 						bind:file={pictureFile}
 						bind:error={pictureError}
-						currentUrl={session.store.picture}
+						currentUrl={store.picture}
 						disabled={savingPicture}
 						onremove={handleRemovePicture}
 					/>
@@ -175,34 +169,34 @@
 						<dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
 							<div>
 								<dt class="text-xs text-muted">{t('auth.fieldOwner')}</dt>
-								<dd class="mt-0.5 font-bold text-ink">{session.store.ownerName}</dd>
+								<dd class="mt-0.5 font-bold text-ink">{store.ownerName}</dd>
 							</div>
 							<div>
 								<dt class="text-xs text-muted">{t('auth.fieldPhone')}</dt>
 								<dd class="mt-0.5 font-bold text-ink">
-									<span dir="ltr">{session.store.phone}</span>
+									<span dir="ltr">{store.phone}</span>
 								</dd>
 							</div>
 							<div>
 								<dt class="text-xs text-muted">{t('auth.fieldCity')}</dt>
-								<dd class="mt-0.5 font-bold text-ink">{session.store.city}</dd>
+								<dd class="mt-0.5 font-bold text-ink">{store.city}</dd>
 							</div>
-							{#if formatDate(session.store.createdAt)}
+							{#if formatDate(store.createdAt)}
 								<div>
 									<dt class="text-xs text-muted">{t('auth.registeredOn')}</dt>
-									<dd class="mt-0.5 font-bold text-ink">{formatDate(session.store.createdAt)}</dd>
+									<dd class="mt-0.5 font-bold text-ink">{formatDate(store.createdAt)}</dd>
 								</div>
 							{/if}
 							<div class="sm:col-span-2">
 								<dt class="text-xs text-muted">{t('auth.fieldEmail')}</dt>
 								<dd class="mt-0.5 font-bold break-all text-ink">
-									<span dir="ltr">{session.store.email}</span>
+									<span dir="ltr">{store.email}</span>
 								</dd>
 							</div>
-							{#if session.store.description}
+							{#if store.description}
 								<div class="sm:col-span-2">
 									<dt class="text-xs text-muted">{t('auth.fieldDescription')}</dt>
-									<dd class="mt-0.5 leading-relaxed text-ink">{session.store.description}</dd>
+									<dd class="mt-0.5 leading-relaxed text-ink">{store.description}</dd>
 								</div>
 							{/if}
 						</dl>
@@ -216,10 +210,10 @@
 						<div>
 							<p class="text-xs font-bold text-muted">{t('imports.pointsLabel')}</p>
 							<p class="font-serif text-2xl font-bold text-ink">
-								{t('imports.points', { count: session.store.points_balance })}
+								{t('imports.points', { count: store.points_balance })}
 							</p>
 							<p class="text-xs text-muted">
-								{t('imports.cost', { count: session.store.telegram_book_cost })}
+								{t('imports.cost', { count: store.telegram_book_cost })}
 							</p>
 						</div>
 						<Button href="/account/import" shape="rounded">{t('imports.title')}</Button>

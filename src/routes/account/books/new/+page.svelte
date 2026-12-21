@@ -1,59 +1,23 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { User } from 'firebase/auth';
 	import Alert from '#lib/base/Alert.svelte';
 	import Card from '#lib/base/Card.svelte';
 	import Container from '#lib/base/Container.svelte';
-	import Spinner from '#lib/base/Spinner.svelte';
 	import BookForm from '#lib/components/store/BookForm.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
 	import { session } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
-	import {
-		createBook,
-		fetchBookMeta,
-		searchAuthors as findAuthors,
-		type SellerBookMeta
-	} from '#lib/store/books';
+	import { createBook, searchAuthors as findAuthors } from '#lib/store/books';
+	import type { PageData } from './$types';
 
-	let meta = $state<SellerBookMeta | null>(null);
-	let loading = $state(true);
-	let loadError = $state('');
+	let { data }: { data: PageData } = $props();
+
+	const meta = $derived(data.meta);
+	const loadError = $derived(data.failed ? t('sellerBooks.errors.loadFailed') : '');
 	let submitting = $state(false);
 	let formError = $state('');
-	let loadedFor = '';
-
-	$effect(() => {
-		if (!session.ready) return;
-		if (!session.signedIn) {
-			void goto('/login');
-			return;
-		}
-		if (!session.store) {
-			void goto('/register');
-			return;
-		}
-
-		const user = session.user;
-		if (!user || loadedFor === user.uid) return;
-
-		loadedFor = user.uid;
-		void load(user);
-	});
-
-	async function load(user: User) {
-		loading = true;
-		loadError = '';
-		try {
-			meta = await fetchBookMeta(user);
-		} catch (cause) {
-			loadError = t(authErrorMessage(cause));
-		} finally {
-			loading = false;
-		}
-	}
 
 	async function handleSubmit(form: FormData) {
 		if (!session.user) return;
@@ -86,17 +50,14 @@
 		{/if}
 
 		<Card padding="lg">
-			{#if loading}
-				<div class="flex justify-center py-16 text-muted">
-					<Spinner size="lg" label={t('sellerBooks.loading')} />
-				</div>
-			{:else if meta}
+			{#if meta}
 				<BookForm
 					{meta}
-					isTrusted={session.store?.is_trusted ?? false}
-					submitting={submitting}
+					isTrusted={data.isTrusted}
+					{submitting}
 					error={formError}
-					searchAuthors={(query) => findAuthors(session.user!, query)}
+					searchAuthors={(query) =>
+						session.user ? findAuthors(session.user, query) : Promise.resolve([])}
 					onsubmit={handleSubmit}
 				/>
 			{/if}

@@ -32,7 +32,7 @@
 	onMount(watchSession);
 
 	$effect(() => {
-		if (session.ready && session.signedIn) void goto('/account');
+		if (session.ready && session.signedIn && session.serverSynced) void goto('/account');
 	});
 
 	function validate() {

@@ -2,7 +2,7 @@ import { browser } from '$app/env';
 import type { User } from 'firebase/auth';
 import { codedError } from './errors';
 import { SESSION_HINT_COOKIE, type SessionHint } from './session-hint';
-import type { StoreProfile, StoreProfileInput } from './types';
+import type { ServerSessionUser, StoreProfile, StoreProfileInput } from './types';
 
 let currentUser = $state<User | null>(null);
 let currentStore = $state<StoreProfile | null>(null);
@@ -16,6 +16,12 @@ let writtenHint = '';
 
 /** The store just written by this tab, so an older profile read cannot clobber it. */
 let savedLocally: { uid: string; store: StoreProfile } | null = null;
+
+/** Store loaded by the SvelteKit server, reused on the client to avoid a second request. */
+let seededStore: { uid: string; store: StoreProfile | null } | null = null;
+/** The uid the server session cookie currently belongs to. */
+let serverUserId: string | null = null;
+let serverSync: { uid: string; promise: Promise<boolean> } | null = null;
 
 /** Reactive sign-in state shared by the header, the auth pages and the account page. */
 export const session = {
@@ -31,6 +37,9 @@ export const session = {
 	},
 	get signedIn(): boolean {
 		return currentUser !== null || (!ready && hintSignedIn);
+	},
+	get serverSynced(): boolean {
+		return currentUser !== null && serverUserId === currentUser.uid;
 	},
 	get displayName(): string {
 		return (
@@ -80,6 +89,19 @@ export function hydrateSession(hint: SessionHint | null) {
 	writtenHint = JSON.stringify(hint);
 }
 
+/**
+ * Seeds the server session identity and store from the layout data so the
+ * client does not re-fetch `/api/store` or re-open the session on first load.
+ */
+export function hydrateServerSession(serverUser: ServerSessionUser | null, store: StoreProfile | null) {
+	if (!browser || ready || currentUser) return;
+
+	if (serverUser) {
+		if (!serverUserId) serverUserId = serverUser.uid;
+		if (!seededStore) seededStore = { uid: serverUser.uid, store };
+	}
+}
+
 // Firebase is imported lazily so the first paint does not wait for the auth SDK bundle.
 async function authSdk() {
 	const [sdk, client] = await Promise.all([
@@ -89,10 +111,60 @@ async function authSdk() {
 	return { sdk, auth: client.firebaseAuth() };
 }
 
+/** Verifies the Firebase ID token on the SvelteKit server and opens the cookie session. */
+function pushServerSession(user: User): Promise<boolean> {
+	if (!browser) return Promise.resolve(false);
+	if (serverUserId === user.uid) return Promise.resolve(true);
+	if (serverSync?.uid === user.uid) return serverSync.promise;
+
+	const request = (async () => {
+		try {
+			const token = await user.getIdToken();
+			const response = await fetch('/api/session', {
+				method: 'POST',
+				headers: {
+					accept: 'application/json',
+					authorization: `Bearer ${token}`
+				}
+			});
+			if (!response.ok) return false;
+			serverUserId = user.uid;
+			return true;
+		} catch {
+			return false;
+		}
+	})();
+
+	serverSync = { uid: user.uid, promise: request };
+	void request.finally(() => {
+		if (serverSync?.promise === request) serverSync = null;
+	});
+	return request;
+}
+
+async function clearServerSession(): Promise<void> {
+	if (!browser) return;
+	const hadSession = serverUserId !== null;
+	serverUserId = null;
+	if (!hadSession) return;
+
+	try {
+		await fetch('/api/session', { method: 'DELETE' });
+	} catch {
+		// Signing out locally must still work when the network is unavailable.
+	}
+}
+
 let storeRequest: { uid: string; promise: Promise<StoreProfile | null> } | null = null;
 
-async function loadStore(user: User): Promise<StoreProfile | null> {
+async function loadStore(user: User, force = false): Promise<StoreProfile | null> {
 	const uid = user.uid;
+
+	// The server already loaded the store with the session cookie.
+	if (!force && seededStore?.uid === uid) {
+		currentStore = seededStore.store;
+		return currentStore;
+	}
 
 	// A token refresh fires onAuthStateChanged again. Reuse the request in flight
 	// instead of starting a second one, and keep the store that is already shown.
@@ -103,7 +175,9 @@ async function loadStore(user: User): Promise<StoreProfile | null> {
 			const { fetchStoreProfile } = await import('./store-profile');
 			const fetched = await fetchStoreProfile(user);
 			if (currentUser?.uid !== uid) return currentStore;
-			currentStore = fetched ?? (savedLocally?.uid === uid ? savedLocally.store : null);
+			const next = fetched ?? (savedLocally?.uid === uid ? savedLocally.store : null);
+			currentStore = next;
+			seededStore = { uid, store: next };
 			return currentStore;
 		} catch {
 			// The store API being down must not block signing in, and a refresh that
@@ -119,6 +193,13 @@ async function loadStore(user: User): Promise<StoreProfile | null> {
 	} finally {
 		if (storeRequest?.promise === request) storeRequest = null;
 	}
+}
+
+function rememberStore(user: User, store: StoreProfile): StoreProfile {
+	savedLocally = { uid: user.uid, store };
+	currentStore = store;
+	seededStore = { uid: user.uid, store };
+	return store;
 }
 
 async function persistStore(
@@ -159,6 +240,9 @@ export function watchSession() {
 
 			if (user) {
 				await loadStore(user);
+				if (serverUserId !== user.uid) await pushServerSession(user);
+			} else if (serverUserId) {
+				await clearServerSession();
 			}
 
 			ready = true;
@@ -176,8 +260,9 @@ export async function signInWithEmail(email: string, password: string) {
 	const { sdk, auth } = await authSdk();
 	const credential = await sdk.signInWithEmailAndPassword(auth, email.trim(), password);
 	currentUser = credential.user;
-	ready = true;
 	await loadStore(credential.user);
+	if (!(await pushServerSession(credential.user))) throw codedError('auth/session-failed');
+	ready = true;
 	syncHint();
 }
 
@@ -188,8 +273,9 @@ export async function signInWithGoogle() {
 
 	const credential = await sdk.signInWithPopup(auth, provider);
 	currentUser = credential.user;
-	ready = true;
 	await loadStore(credential.user);
+	if (!(await pushServerSession(credential.user))) throw codedError('auth/session-failed');
+	ready = true;
 	syncHint();
 }
 
@@ -211,9 +297,9 @@ export async function registerStore(
 	await sdk.updateProfile(credential.user, { displayName: input.ownerName.trim() });
 	const store = await persistStore(credential.user, input, picture);
 
-	savedLocally = { uid: credential.user.uid, store };
 	currentUser = credential.user;
-	currentStore = store;
+	rememberStore(credential.user, store);
+	if (!(await pushServerSession(credential.user))) throw codedError('auth/session-failed');
 	ready = true;
 	syncHint();
 	return store;
@@ -241,9 +327,9 @@ export async function registerStoreWithGoogle(
 	await sdk.updateProfile(user, { displayName: input.ownerName.trim() });
 	const store = await persistStore(user, input, picture);
 
-	savedLocally = { uid: user.uid, store };
 	currentUser = user;
-	currentStore = store;
+	rememberStore(user, store);
+	if (!(await pushServerSession(user))) throw codedError('auth/session-failed');
 	ready = true;
 	syncHint();
 	return store;
@@ -258,8 +344,7 @@ export async function completeStoreProfile(
 	if (!user) throw codedError('auth/not-signed-in');
 
 	const store = await persistStore(user, input, picture);
-	savedLocally = { uid: user.uid, store };
-	currentStore = store;
+	rememberStore(user, store);
 	syncHint();
 	return store;
 }
@@ -271,8 +356,7 @@ export async function changeStorePicture(picture: File | null): Promise<StorePro
 
 	const { updateStorePicture } = await import('./store-profile');
 	const store = await updateStorePicture(user, picture);
-	savedLocally = { uid: user.uid, store };
-	currentStore = store;
+	rememberStore(user, store);
 	syncHint();
 	return store;
 }
@@ -282,8 +366,9 @@ export async function refreshStore(): Promise<StoreProfile | null> {
 	const user = currentUser;
 	if (!user) return null;
 
-	const store = await loadStore(user);
+	const store = await loadStore(user, true);
 	currentStore = store;
+	if (store) seededStore = { uid: user.uid, store };
 	syncHint();
 	return store;
 }
@@ -292,8 +377,10 @@ export async function signOut() {
 	const { sdk, auth } = await authSdk();
 	await sdk.signOut(auth);
 	savedLocally = null;
+	seededStore = null;
 	currentUser = null;
 	currentStore = null;
 	ready = true;
+	await clearServerSession();
 	syncHint();
 }

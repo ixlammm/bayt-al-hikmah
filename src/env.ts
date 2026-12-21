@@ -12,6 +12,15 @@ export const variables = defineEnvVars({
 		description: 'Base URL of the Laravel backend that serves /api/site and the /admin panel.',
 		schema: (value) => (value ? value.replace(/\/$/, '') : 'http://harpoon:8000')
 	},
+	SESSION_SECRET: {
+		description: 'Secret used to sign the HttpOnly account session cookie. Generate with: openssl rand -hex 32',
+		schema: (value) => value ?? ''
+	},
+	INTERNAL_API_SECRET: {
+		description:
+			'Shared secret with the Laravel API for server-side authenticated reads (INTERNAL_API_SECRET there).',
+		schema: (value) => value ?? ''
+	},
 	SECURITY_ENABLED: {
 		description: 'Enable per-IP rate limits and CrowdSec decisions in the server hooks.',
 		schema: (value) => boolean(value, true)

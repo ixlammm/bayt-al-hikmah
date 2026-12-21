@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { User } from 'firebase/auth';
@@ -22,7 +22,7 @@
 	import { t, type MessageKey } from '#lib/i18n';
 	import { session, refreshStore } from '#lib/auth/session.svelte';
 	import { authErrorMessage } from '#lib/auth/errors';
-	import { fetchBookMeta, type SellerBookMeta } from '#lib/store/books';
+	import type { SellerBookMeta } from '#lib/store/books';
 	import {
 		cancelImport,
 		confirmImport,
@@ -34,6 +34,7 @@
 		type ImportStatus,
 		type TelegramImport
 	} from '#lib/store/imports';
+	import type { PageData } from './$types';
 
 	type EditableCandidate = {
 		id: number;
@@ -57,6 +58,10 @@
 		bookId: number | null;
 	};
 
+	let { data }: { data: PageData } = $props();
+
+	type ImportDetail = NonNullable<PageData['initial']>;
+
 	const importId = $derived(page.params.id ?? '');
 
 	let importData = $state<TelegramImport | null>(null);
@@ -64,14 +69,11 @@
 	let candidates = $state<EditableCandidate[]>([]);
 	let pointsBalance = $state(0);
 	let cost = $state(25);
-	let loading = $state(true);
-	let error = $state('');
+	let error = $state(untrack(() => (data.failed ? t('imports.errors.loadFailed') : '')));
 	let confirming = $state(false);
 	let cancelling = $state(false);
 	let createdBooks = $state<{ id: number; title: string }[]>([]);
-	let loadedId = $state('');
 	let destroyed = false;
-	let pollTimer: ReturnType<typeof setTimeout> | undefined;
 	let expandedId = $state<number | null>(null);
 
 	const statusLabels = {
@@ -128,51 +130,49 @@
 
 	onDestroy(() => {
 		destroyed = true;
-		clearTimeout(pollTimer);
 	});
 
 	$effect(() => {
-		if (!session.ready) return;
-		if (!session.signedIn) {
-			void goto('/login');
-			return;
-		}
-		if (!session.store) {
-			void goto('/register');
-			return;
-		}
-
+		const current = importData;
+		if (!current) return;
+		if (!['queued', 'scraping', 'extracting'].includes(current.status)) return;
 		const user = session.user;
-		const id = importId;
-		if (!user || !id || loadedId === id) return;
+		if (!user) return;
 
-		loadedId = id;
-		void load(user, id);
+		const timer = setTimeout(() => {
+			if (!destroyed) void poll(user);
+		}, 2000);
+		return () => clearTimeout(timer);
 	});
-
-	async function load(user: User, id: string) {
-		loading = true;
-		error = '';
-
-		try {
-			const [data, bookMeta] = await Promise.all([fetchImport(user, id), fetchBookMeta(user)]);
-			meta = bookMeta;
-			apply(data);
-		} catch (cause) {
-			error = t(authErrorMessage(cause));
-		} finally {
-			loading = false;
-		}
-	}
 
 	async function poll(user: User) {
 		if (destroyed) return;
 
 		try {
-			const data = await fetchImport(user, importId);
-			apply(data);
+			const next = await fetchImport(user, importId);
+			apply(next);
 		} catch {
 			// Keep the last good state; the next poll can recover.
+		}
+	}
+
+	function hydrateFromServer(initial: ImportDetail | null, bookMeta: SellerBookMeta | null) {
+		meta = bookMeta;
+		importData = initial?.import ?? null;
+		pointsBalance = initial?.points_balance ?? 0;
+		cost = initial?.telegram_book_cost ?? 25;
+
+		candidates =
+			importData?.status === 'review'
+				? (importData.candidates ?? []).map((candidate) => editable(candidate))
+				: [];
+
+		if (importData?.status === 'completed') {
+			createdBooks = (importData.candidates ?? [])
+				.filter((candidate) => candidate.book_id !== null)
+				.map((candidate) => ({ id: candidate.book_id as number, title: candidate.title ?? '' }));
+		} else {
+			createdBooks = [];
 		}
 	}
 
@@ -193,15 +193,6 @@
 			createdBooks = (data.import.candidates ?? [])
 				.filter((candidate) => candidate.book_id !== null)
 				.map((candidate) => ({ id: candidate.book_id as number, title: candidate.title ?? '' }));
-		}
-
-		clearTimeout(pollTimer);
-		pollTimer = undefined;
-
-		if (!destroyed && ['queued', 'scraping', 'extracting'].includes(data.import.status)) {
-			pollTimer = setTimeout(() => {
-				if (!destroyed && session.user) void poll(session.user);
-			}, 2000);
 		}
 	}
 
@@ -340,6 +331,15 @@
 		if (Number.isNaN(date.getTime())) return null;
 		return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 	}
+
+	untrack(() => hydrateFromServer(data.initial, data.meta));
+	let appliedData = untrack(() => data);
+	$effect(() => {
+		if (data === appliedData) return;
+		appliedData = data;
+		error = data.failed ? t('imports.errors.loadFailed') : '';
+		hydrateFromServer(data.initial, data.meta);
+	});
 </script>
 
 <svelte:head>
@@ -381,11 +381,7 @@
 			<Alert tone="error" class="mb-5">{error}</Alert>
 		{/if}
 
-		{#if loading}
-			<div class="flex justify-center py-16 text-muted">
-				<Spinner size="lg" label={t('imports.loading')} />
-			</div>
-		{:else if importData}
+		{#if importData}
 			{#if importData.error && importData.status !== 'review'}
 				<Alert tone="warning" class="mb-5">{importData.error}</Alert>
 			{/if}

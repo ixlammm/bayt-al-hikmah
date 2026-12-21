@@ -1,54 +1,19 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import type { User } from 'firebase/auth';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
 	import Card from '#lib/base/Card.svelte';
 	import Container from '#lib/base/Container.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
-	import Spinner from '#lib/base/Spinner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
-	import { session } from '#lib/auth/session.svelte';
-	import { authErrorMessage } from '#lib/auth/errors';
-	import { fetchOrders, type SellerOrder } from '#lib/store/orders';
+	import type { PageData } from './$types';
 
-	let orders = $state<SellerOrder[]>([]);
-	let loading = $state(true);
-	let error = $state('');
-	let loadedFor = '';
+	let { data }: { data: PageData } = $props();
 
-	$effect(() => {
-		if (!session.ready) return;
-		if (!session.signedIn) {
-			void goto('/login');
-			return;
-		}
-		if (!session.store) {
-			void goto('/register');
-			return;
-		}
-
-		const user = session.user;
-		if (!user || loadedFor === user.uid) return;
-
-		loadedFor = user.uid;
-		void load(user);
-	});
-
-	async function load(user: User) {
-		loading = true;
-		error = '';
-		try {
-			orders = await fetchOrders(user);
-		} catch (cause) {
-			error = t(authErrorMessage(cause));
-		} finally {
-			loading = false;
-		}
-	}
+	const orders = $derived(data.orders);
+	const error = $derived(data.failed ? t('orders.errors.loadFailed') : '');
 
 	function formatDate(value: string | null): string {
 		if (!value) return '';
@@ -82,15 +47,11 @@
 			<Alert tone="error" class="mb-5">{error}</Alert>
 		{/if}
 
-		{#if loading}
-			<div class="flex justify-center py-16 text-muted">
-				<Spinner size="lg" label={t('orders.loading')} />
-			</div>
-		{:else if orders.length === 0}
+		{#if orders.length === 0 && !error}
 			<Card padding="lg">
 				<EmptyState title={t('orders.emptyTitle')} body={t('orders.emptyBody')} />
 			</Card>
-		{:else}
+		{:else if orders.length > 0}
 			<p class="mb-3 text-xs font-bold text-muted">
 				{t('orders.count', { count: orders.length })}
 			</p>
