@@ -129,7 +129,7 @@
 										{@const color = book.color || '#e9ddcb'}
 										<a
 											href={book.href || '#'}
-											class="block shrink-0"
+											class="group/book relative block shrink-0 cursor-pointer transition-transform duration-300 ease-out hover:z-20 hover:-translate-y-2 hover:scale-[1.05] focus-visible:z-20 focus-visible:-translate-y-2 focus-visible:scale-[1.05] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
 											style="z-index: {slide.books.length - bi}; margin-inline-start: {bi === 0 ? 0 : -26}px;"
 											tabindex={i === index ? 0 : -1}
 											title={book.shop ? `${book.title} — ${book.shop}` : book.title}
@@ -140,12 +140,12 @@
 													src={book.image}
 													alt={t('hero.bookCoverAlt', { title: book.title })}
 													loading={i === 0 ? 'eager' : 'lazy'}
-													class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
+													class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] transition-[filter,box-shadow] duration-300 ease-out group-hover/book:brightness-110 group-hover/book:shadow-[0_24px_40px_rgba(20,25,20,0.45)] xl:h-48"
 													style="background-color: {color}; {blurStyle(book.blur) ?? ''} transform: rotate({rotation}deg);"
 												/>
 											{:else}
 												<div
-													class="flex h-36 w-24 items-center justify-center overflow-hidden rounded p-2 text-center text-sm leading-snug font-bold shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48 xl:w-32"
+													class="flex h-36 w-24 items-center justify-center overflow-hidden rounded p-2 text-center text-sm leading-snug font-bold shadow-[0_16px_28px_rgba(20,25,20,0.35)] transition-[filter,box-shadow] duration-300 ease-out group-hover/book:brightness-110 group-hover/book:shadow-[0_24px_40px_rgba(20,25,20,0.45)] xl:h-48 xl:w-32"
 													style="background: {color}; color: {readableText(color)}; transform: rotate({rotation}deg);"
 												>
 													<span>{book.title}</span>
