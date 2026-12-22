@@ -60,7 +60,7 @@
 				if (!response.ok) throw new Error('Search suggestions unavailable');
 				const payload = (await response.json()) as { suggestions?: SearchSuggestion[] };
 				if (controller.signal.aborted) return;
-				const next = (payload.suggestions ?? []).slice(0, 5);
+				const next = (payload.suggestions ?? []).slice(0, 3);
 				cache.set(term, next);
 				suggestions = next;
 			} catch {
@@ -187,12 +187,20 @@
 				id={listboxId}
 				role="listbox"
 				aria-label={t('search.suggestionsLabel')}
+				aria-busy={loading}
 				class="max-h-[min(70vh,24rem)] overflow-y-auto"
 			>
 				{#if loading}
-					<li class="px-4 py-3 text-sm text-muted" role="status">
-						{t('search.suggestionsLoading')}
-					</li>
+					<li class="sr-only" role="status">{t('search.suggestionsLoading')}</li>
+					{#each Array(3) as _}
+						<li role="presentation" aria-hidden="true" class="flex items-center gap-3 px-3 py-2.5">
+							<span class="block h-14 w-10 shrink-0 animate-pulse rounded border border-line bg-primary-soft"></span>
+							<span class="min-w-0 flex-1 space-y-2">
+								<span class="block h-3.5 w-2/3 animate-pulse rounded bg-primary-soft"></span>
+								<span class="block h-3 w-1/3 animate-pulse rounded bg-primary-soft/70"></span>
+							</span>
+						</li>
+					{/each}
 				{:else if suggestions.length === 0}
 					<li class="px-4 py-3 text-sm text-muted" role="status">
 						{t('search.suggestionsEmpty')}
