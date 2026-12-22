@@ -136,7 +136,11 @@ export const ui = {
 		emptyQueryBody: 'اكتب عنوان كتاب أو اسم مؤلف أو مكتبة أو كلمة من وصف الكتاب.',
 		emptyTitle: 'لا توجد نتائج',
 		emptyBody: 'لم نعثر على ما يطابق «{query}». جرّب كلمات أقل أو تحقق من الإملاء.',
-		unavailable: 'تعذّر إتمام البحث الآن. حاول مرة أخرى.'
+		unavailable: 'تعذّر إتمام البحث الآن. حاول مرة أخرى.',
+		suggestionsLabel: 'اقتراحات البحث',
+		suggestionsLoading: 'جارٍ البحث...',
+		suggestionsEmpty: 'لا توجد اقتراحات مطابقة',
+		viewAllSuggestions: 'عرض كل النتائج'
 	},
 	home: {
 		latest: 'أحدث الكتب',

@@ -97,6 +97,15 @@ export type LibraryListPage = {
 	meta: PageMeta;
 };
 
+export type SearchSuggestion = {
+	id: number;
+	title: string;
+	cover: string | null;
+	cover_blur?: string | null;
+	authors: string[];
+	library: { name: string; slug: string } | null;
+};
+
 export type SearchResults = {
 	query: string;
 	books: CategoryBook[];
