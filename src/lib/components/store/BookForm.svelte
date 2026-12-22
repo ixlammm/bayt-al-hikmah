@@ -11,6 +11,7 @@
 	import AuthorPicker from '#lib/components/store/AuthorPicker.svelte';
 import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 	import { t } from '#lib/i18n';
+	import { blurStyle } from '#lib/blur';
 	import type { SellerBook, SellerBookMeta } from '#lib/store/books';
 
 	let {
@@ -375,7 +376,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 
 		{#if book?.images.length}
 			<div class="flex flex-wrap gap-3">
-				{#each book.images as image (image.id)}
+				{#each book.images as image, imageIndex (image.id)}
 					<div
 						class="relative aspect-[2/3] w-24 overflow-hidden rounded-lg border border-line bg-surface transition-opacity"
 						class:opacity-40={removedImages.includes(image.id)}
@@ -383,6 +384,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 						<img
 							src={image.url || 'https://placehold.co/200x300/f7f3eb/736b61?text=Book'}
 							alt=""
+							style={imageIndex === 0 ? blurStyle(book.cover_blur) : undefined}
 							class="h-full w-full object-cover"
 						/>
 						<button

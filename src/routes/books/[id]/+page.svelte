@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { blurStyle } from '#lib/blur';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Breadcrumb from '#lib/base/Breadcrumb.svelte';
@@ -151,6 +152,7 @@
 						<img
 							src={book.cover}
 							alt={t('base.coverAlt', { title: book.title })}
+							style={blurStyle(book.cover_blur)}
 							class="h-full w-full object-cover"
 						/>
 					{:else}

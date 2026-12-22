@@ -6,6 +6,7 @@ export type HeroBook = {
 	id?: number;
 	title: string;
 	image: string | null;
+	blur?: string | null;
 	color?: string | null;
 	rotation?: number | null;
 	href?: string;

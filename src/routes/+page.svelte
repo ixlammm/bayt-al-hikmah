@@ -27,6 +27,7 @@
 						id: book.id,
 						title: book.title,
 						image: book.image,
+						blur: book.image_blur,
 						color: book.color,
 						rotation: book.rotation,
 						href: book.href,

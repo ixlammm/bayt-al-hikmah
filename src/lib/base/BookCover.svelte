@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { cn } from './utils';
 	import { t } from '#lib/i18n';
+	import { blurStyle } from '#lib/blur';
 	import Badge from './Badge.svelte';
 
 	type Variant = 'tile' | 'shelf' | 'plain';
 
 	let {
 		src,
+		blur,
 		title,
 		href,
 		variant = 'tile',
@@ -15,6 +17,7 @@
 		class: className
 	}: {
 		src: string;
+		blur?: string | null;
 		title: string;
 		href?: string;
 		variant?: Variant;
@@ -43,6 +46,7 @@
 				width="160"
 				height="240"
 				loading="lazy"
+				style={blurStyle(blur)}
 				class={cn(
 					'h-full w-full rounded-book object-cover transition-transform duration-200 ease-in-out',
 					hover && href && 'group-hover/cover:scale-[1.025]'
@@ -65,6 +69,7 @@
 			{src}
 			alt={alt}
 			loading="lazy"
+			style={blurStyle(blur)}
 			class="h-44 w-[118px] rounded-book object-cover shadow-cover lg:h-56 lg:w-[150px]"
 		/>
 		{#if badge}
@@ -74,5 +79,5 @@
 		{/if}
 	</a>
 {:else}
-	<img {src} alt={alt} loading="lazy" class={cn('h-auto w-full rounded-book', className)} />
+	<img {src} alt={alt} loading="lazy" style={blurStyle(blur)} class={cn('h-auto w-full rounded-book', className)} />
 {/if}

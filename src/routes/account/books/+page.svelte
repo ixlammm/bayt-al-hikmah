@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { blurStyle } from '#lib/blur';
 	import { untrack } from 'svelte';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
@@ -127,6 +128,7 @@
 								<img
 									src={book.cover || 'https://placehold.co/200x300/f7f3eb/736b61?text=Book'}
 									alt={book.title}
+									style={blurStyle(book.cover_blur)}
 									class="h-[132px] w-[88px] rounded border border-line object-cover"
 								/>
 							</a>

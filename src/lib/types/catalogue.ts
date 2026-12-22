@@ -34,6 +34,7 @@ export type CategoryBook = {
 	details_html: string;
 	index: BookIndexNode[];
 	cover: string | null;
+	cover_blur?: string | null;
 	images: string[];
 	authors: string[];
 	categories: { name: string; slug: string }[];
@@ -118,6 +119,7 @@ export type HeroSlideBook = {
 	id: number;
 	title: string;
 	image: string | null;
+	image_blur?: string | null;
 	color: string | null;
 	rotation: number | null;
 	href: string;

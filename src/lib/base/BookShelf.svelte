@@ -59,7 +59,7 @@
 		>
 			{#each books as book}
 				<div class="flex w-auto flex-shrink-0 rounded-book">
-					<BookCover src={book.image} title={book.title} href={book.href} variant="shelf" />
+					<BookCover src={book.image} blur={book.blur} title={book.title} href={book.href} variant="shelf" />
 				</div>
 			{/each}
 		</div>

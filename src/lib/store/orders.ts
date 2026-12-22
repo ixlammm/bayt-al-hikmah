@@ -12,7 +12,7 @@ export type SellerOrder = {
 	customer_phone: string;
 	status: 'new' | string;
 	created_at: string | null;
-	book: { id: number; title: string; cover: string | null; quantity: number } | null;
+	book: { id: number; title: string; cover: string | null; cover_blur?: string | null; quantity: number } | null;
 	library: { name: string; slug: string } | null;
 };
 

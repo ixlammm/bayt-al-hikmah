@@ -21,6 +21,7 @@ export type SellerBook = {
 	review_message: string | null;
 	reviewed_at: string | null;
 	cover: string | null;
+	cover_blur?: string | null;
 	images: { id: number; url: string | null }[];
 	created_at: string | null;
 };

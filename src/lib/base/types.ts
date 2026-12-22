@@ -7,6 +7,7 @@ export type BookSummary = {
 	price: string;
 	compareAtPrice?: string;
 	image: string;
+	blur?: string | null;
 	href: string;
 	/** Optional flag rendered on the cover, e.g. a sale or pre-order marker. */
 	badge?: string;
@@ -17,6 +18,7 @@ export type BookSummary = {
 export type CoverBook = {
 	title: string;
 	image: string;
+	blur?: string | null;
 	href: string;
 };
 
@@ -35,6 +37,7 @@ export type SponsoredItem = {
 	heading: string;
 	body: string;
 	image: string;
+	blur?: string | null;
 	href: string;
 	ctaLabel: string;
 	background?: string;

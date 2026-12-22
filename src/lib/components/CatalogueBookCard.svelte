@@ -2,6 +2,7 @@
 	import Store from '@lucide/svelte/icons/store';
 	import Layers from '@lucide/svelte/icons/layers';
 	import Badge from '#lib/base/Badge.svelte';
+	import { blurStyle } from '#lib/blur';
 	import { t } from '#lib/i18n';
 	import type { CategoryBook } from '#lib/types/catalogue';
 
@@ -20,6 +21,7 @@
 					src={book.cover}
 					alt={t('base.coverAlt', { title: book.title })}
 					loading="lazy"
+					style={blurStyle(book.cover_blur)}
 					class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
 				/>
 				<a

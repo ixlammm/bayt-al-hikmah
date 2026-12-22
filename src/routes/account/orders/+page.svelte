@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { blurStyle } from '#lib/blur';
 	import Alert from '#lib/base/Alert.svelte';
 	import Badge from '#lib/base/Badge.svelte';
 	import Button from '#lib/base/Button.svelte';
@@ -76,6 +77,7 @@
 								<img
 									src={order.book.cover}
 									alt={order.book_title}
+									style={blurStyle(order.book.cover_blur)}
 									class="h-[110px] w-[73px] shrink-0 rounded border border-line object-cover"
 									loading="lazy"
 								/>

@@ -25,7 +25,7 @@
 
 <li class={cn('grid list-none grid-cols-1 items-baseline gap-x-4', className)}>
 	<article class="flex h-full flex-col">
-		<BookCover src={book.image} title={book.title} href={book.href} badge={book.badge} />
+		<BookCover src={book.image} blur={book.blur} title={book.title} href={book.href} badge={book.badge} />
 
 		<a href={book.href} class="mt-2 block">
 			<h3 class="line-clamp-3 text-[16px] leading-tight font-bold tracking-tight text-ink hover:underline">

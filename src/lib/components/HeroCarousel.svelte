@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { blurStyle } from '#lib/blur';
 	import { onMount } from 'svelte';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
@@ -140,7 +141,7 @@
 													alt={t('hero.bookCoverAlt', { title: book.title })}
 													loading={i === 0 ? 'eager' : 'lazy'}
 													class="h-36 w-auto rounded shadow-[0_16px_28px_rgba(20,25,20,0.35)] xl:h-48"
-													style="background: {color}; transform: rotate({rotation}deg);"
+													style="background-color: {color}; {blurStyle(book.blur) ?? ''} transform: rotate({rotation}deg);"
 												/>
 											{:else}
 												<div
