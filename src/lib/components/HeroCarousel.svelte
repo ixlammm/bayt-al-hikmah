@@ -10,15 +10,32 @@
 
 	let index = $state(0);
 	let paused = $state(false);
+	let timer: ReturnType<typeof setInterval> | null = null;
+
+	function restartTimer() {
+		if (timer !== null) {
+			clearInterval(timer);
+			timer = null;
+		}
+
+		if (slides.length < 2 || paused) return;
+
+		timer = setInterval(() => {
+			index = (index + 1) % slides.length;
+		}, 7000);
+	}
 
 	onMount(() => {
-		if (slides.length < 2) return;
-
-		const timer = setInterval(() => {
-			if (!paused) index = (index + 1) % slides.length;
-		}, 7000);
-		return () => clearInterval(timer);
+		restartTimer();
+		return () => {
+			if (timer !== null) clearInterval(timer);
+		};
 	});
+
+	function goToSlide(next: number) {
+		index = next;
+		restartTimer();
+	}
 
 	const themes = {
 		sage: {
@@ -172,7 +189,7 @@
 					class="h-[10px] w-[10px] rounded-full transition-colors lg:h-[14px] lg:w-[14px] {i === index
 						? 'bg-primary'
 						: 'bg-primary-soft hover:bg-[#e8dccb]'}"
-					onclick={() => (index = i)}
+					onclick={() => goToSlide(i)}
 				></button>
 			{/each}
 		</div>
@@ -180,7 +197,10 @@
 			type="button"
 			aria-label={paused ? t('hero.play') : t('hero.pause')}
 			class="flex h-4 w-4 items-center justify-center text-primary transition-opacity hover:opacity-80"
-			onclick={() => (paused = !paused)}
+			onclick={() => {
+				paused = !paused;
+				restartTimer();
+			}}
 		>
 			{#if paused}
 				<Play class="h-[14px] w-[14px] fill-current" strokeWidth={0} />
