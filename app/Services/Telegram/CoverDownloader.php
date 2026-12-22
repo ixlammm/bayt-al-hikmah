@@ -83,37 +83,59 @@ class CoverDownloader
             return [];
         }
 
-        try {
-            $responses = Http::pool(
-                function (Pool $pool) use ($tasks) {
-                    foreach ($tasks as $taskKey => $task) {
-                        $pool->as($taskKey)
-                            ->withHeaders(['User-Agent' => $this->userAgent()])
-                            ->timeout(20)
-                            ->get($task['url']);
-                    }
-                },
-                max(1, (int) config('telegram.cover_concurrency', 8)),
-            );
-        } catch (Throwable) {
-            return [];
-        }
-
         $paths = [];
+        $pending = $tasks;
+        $attempts = max(1, (int) config('telegram.cover_download_attempts', 3));
+        $concurrency = max(1, (int) config('telegram.cover_concurrency', 8));
 
-        foreach ($tasks as $taskKey => $task) {
-            $response = $responses[$taskKey] ?? null;
-
-            if (! $response instanceof Response || ! $response->successful()) {
-                continue;
+        for ($attempt = 1; $attempt <= $attempts && $pending !== []; $attempt++) {
+            if ($attempt > 1) {
+                usleep(200_000 * ($attempt - 1));
             }
 
-            $suffix = $task['index'] === 0 ? '' : '-photo-'.$task['index'];
-            $path = $this->store($response->body(), $import, $task['key'], $suffix);
+            try {
+                $responses = Http::pool(
+                    function (Pool $pool) use ($pending) {
+                        foreach ($pending as $taskKey => $task) {
+                            $pool->as($taskKey)
+                                ->withHeaders([
+                                    'User-Agent' => $this->userAgent(),
+                                    'Accept' => 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+                                ])
+                                ->timeout(30)
+                                ->get($task['url']);
+                        }
+                    },
+                    min(count($pending), $concurrency),
+                );
+            } catch (Throwable) {
+                $responses = [];
+            }
 
-            if ($path !== null) {
+            $nextPending = [];
+
+            foreach ($pending as $taskKey => $task) {
+                $response = $responses[$taskKey] ?? null;
+
+                if (! $response instanceof Response || ! $response->successful()) {
+                    $nextPending[$taskKey] = $task;
+
+                    continue;
+                }
+
+                $suffix = $task['index'] === 0 ? '' : '-photo-'.$task['index'];
+                $path = $this->store($response->body(), $import, $task['key'], $suffix);
+
+                if ($path === null) {
+                    $nextPending[$taskKey] = $task;
+
+                    continue;
+                }
+
                 $paths[$task['key']][$task['index']] = $path;
             }
+
+            $pending = $nextPending;
         }
 
         foreach ($paths as $key => $list) {

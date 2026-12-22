@@ -27,6 +27,7 @@ return [
      * How many post photos are fetched from Telegram CDN at once.
      */
     'cover_concurrency' => (int) env('TELEGRAM_COVER_CONCURRENCY', 8),
+    'cover_download_attempts' => max(1, (int) env('TELEGRAM_COVER_DOWNLOAD_ATTEMPTS', 3)),
 
     /*
      * Maximum number of photos downloaded from one post for cover matching.
