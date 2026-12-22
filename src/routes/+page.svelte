@@ -7,11 +7,13 @@
 	import EmptyState from '#lib/base/EmptyState.svelte';
 	import { heroSlides as fallbackHeroSlides, type HeroSlide } from '#lib/data/home';
 	import { t } from '#lib/i18n';
+	import { session } from '#lib/auth/session.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
 	const home = $derived(data.home);
+	const hasStore = $derived(Boolean(data.store || session.store));
 	const hero = $derived<HeroSlide[]>(
 		data.home.hero === null
 			? fallbackHeroSlides
@@ -52,7 +54,9 @@
 	>
 		<div class="flex w-full flex-col items-center lg:max-w-[1250px]">
 			<div class="grid h-full w-full grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-10">
-				<SellerBanner />
+				{#if !hasStore}
+					<SellerBanner />
+				{/if}
 
 				{#if home.books.length}
 					<div class="col-span-1 my-3 flex w-full flex-col px-4 lg:col-span-2 lg:my-0 lg:px-0">
