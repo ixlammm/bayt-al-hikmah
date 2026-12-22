@@ -189,25 +189,32 @@ class ProcessTelegramImport implements ShouldQueue
             }
 
             try {
-                $coverPaths = $covers->downloadMany($import, $coverItems);
+                $photoPathsByKey = $covers->downloadAllPhotos($import, $coverItems);
             } catch (Throwable) {
-                $coverPaths = [];
+                $photoPathsByKey = [];
             }
 
             $entriesByKey = [];
             $withCover = [];
 
             foreach ($entries as $index => $entry) {
-                $path = $coverPaths[$entry['key']] ?? null;
-                $entries[$index]['cover_path'] = $path;
+                $paths = $photoPathsByKey[$entry['key']] ?? [];
+
+                if (! is_array($paths)) {
+                    $paths = [];
+                }
+
+                $paths = array_values(array_filter($paths, 'is_string'));
+                $entries[$index]['photo_paths'] = $paths;
+                $entries[$index]['cover_path'] = $paths[0] ?? null;
                 $entries[$index]['source_match'] = null;
                 $entriesByKey[$entry['key']] = $index;
 
-                if ($path !== null) {
+                if ($paths !== []) {
                     $withCover[] = [
                         'key' => $entry['key'],
                         'title' => $entry['book']['title'],
-                        'cover_path' => $path,
+                        'photos' => $paths,
                     ];
                 }
             }
@@ -226,14 +233,33 @@ class ProcessTelegramImport implements ShouldQueue
                         continue;
                     }
 
-                    $telegramCover = $entries[$index]['cover_path'];
                     $entries[$index]['cover_path'] = $matched['path'];
                     $entries[$index]['source_match'] = $matched['match'];
 
-                    if (is_string($telegramCover) && $telegramCover !== '' && $telegramCover !== $matched['path']) {
-                        Storage::disk('public')->delete($telegramCover);
+                    foreach ($entries[$index]['photo_paths'] ?? [] as $photoPath) {
+                        if (is_string($photoPath) && $photoPath !== '' && $photoPath !== $matched['path']) {
+                            Storage::disk('public')->delete($photoPath);
+                        }
+                    }
+
+                    $entries[$index]['photo_paths'] = [];
+                }
+            }
+
+            foreach ($entries as $index => $entry) {
+                if ($entry['source_match'] !== null) {
+                    continue;
+                }
+
+                $paths = $entry['photo_paths'] ?? [];
+
+                foreach (array_slice($paths, 1) as $extraPath) {
+                    if (is_string($extraPath) && $extraPath !== '') {
+                        Storage::disk('public')->delete($extraPath);
                     }
                 }
+
+                $entries[$index]['photo_paths'] = array_slice($paths, 0, 1);
             }
 
             foreach ($entries as $entry) {

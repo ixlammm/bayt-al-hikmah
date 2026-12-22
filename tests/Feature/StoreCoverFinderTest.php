@@ -270,6 +270,73 @@ HTML;
             && $request['q'] === 'المعجم الصغير');
     }
 
+    public function test_it_sends_every_post_photo_to_the_matcher_together(): void
+    {
+        Storage::fake('public');
+
+        [$import, $candidate] = $this->candidate();
+        $png = base64_decode(self::PNG);
+        Storage::disk('public')->put('imports/'.$import->id.'/candidate-1.jpg', $png);
+        Storage::disk('public')->put('imports/'.$import->id.'/candidate-1-photo-1.jpg', $png);
+
+        config([
+            'covers.stores' => [[
+                'key' => 'ibnaljawzi',
+                'store_identifier' => '551154196',
+                'origin' => 'https://ibnaljawzi.com',
+            ]],
+        ]);
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => Http::response(['data' => [[
+                'id' => '42',
+                'name' => 'قلب الأدلة',
+                'image' => ['url' => 'https://cdn.salla.sa/cover.jpg'],
+                'original_image' => 'https://cdn.salla.sa/cover.jpg',
+            ]]]),
+            'https://cdn.salla.sa/*' => Http::response($png),
+        ]);
+
+        $matcher = Mockery::mock(CoverMatcher::class);
+        $matcher->shouldReceive('bestMatches')->once()->withArgs(function (array $requests) use ($png) {
+            $request = reset($requests);
+
+            return is_array($request)
+                && count($request['photos'] ?? []) === 2
+                && $request['photos'][0] === $png
+                && $request['photos'][1] === $png;
+        })->andReturnUsing(function (array $requests) {
+            $key = array_key_first($requests);
+
+            return [$key => [
+                'id' => 'ibnaljawzi:42',
+                'score' => 50.0,
+                'inliers' => 40,
+                'good_matches' => 50,
+                'inlier_ratio' => 0.8,
+                'correlation' => 0.9,
+                'coverage' => 0.5,
+                'area_fraction' => 0.2,
+                'quality' => 0.8,
+                'width' => 500,
+                'height' => 700,
+            ]];
+        });
+        $this->app->instance(CoverMatcher::class, $matcher);
+
+        $result = app(StoreCoverFinder::class)->findItems($import, [[
+            'key' => 1,
+            'title' => 'قلب الأدلة على الطوائف المضلة',
+            'photos' => [
+                'imports/'.$import->id.'/candidate-1.jpg',
+                'imports/'.$import->id.'/candidate-1-photo-1.jpg',
+            ],
+        ]]);
+
+        $this->assertArrayHasKey(1, $result);
+        $this->assertSame('ibnaljawzi', $result[1]['match']['store']);
+    }
+
     public function test_http_matcher_prefers_the_better_quality_cover_among_matches(): void
     {
         config([

@@ -248,11 +248,12 @@ WooCommerce `zb_suggest` AJAX endpoint (with thumbnail size suffixes removed to
 fetch full-resolution images). Salla results follow `cursor.next` pagination up
 to `COVER_SEARCH_RESULTS_PER_STORE` (30) results per store, then normalized
 Arabic title similarity (`App\Support\TitleMatcher`) ranks them and keeps the
-top `COVER_CANDIDATES_PER_STORE` (8) per store for image matching. It then
-asks the internal OpenCV service `covers/` to find one of those covers inside
-the Telegram photo (grayscale SIFT + RANSAC homography, robust to perspective,
-rotation, colour changes and multi-book photos) through
-`App\Services\Covers\CoverMatcher`. When the same book matches in several
+top `COVER_CANDIDATES_PER_STORE` (8) per store for image matching. It
+downloads all photos of the Telegram post (up to
+`TELEGRAM_MAX_PHOTOS_PER_POST`) and asks the internal OpenCV service `covers/`
+to find one of those covers inside any photo in order (deterministic grayscale
+SIFT + RANSAC homography, robust to perspective, rotation, colour changes and
+multi-book photos) through `App\Services\Covers\CoverMatcher`. When the same book matches in several
 stores, the service scores cover quality (resolution, book-cover aspect ratio
 and clean border) and the matcher picks the best-quality matched cover,
 weighting match strength so weak false positives do not win. On a match

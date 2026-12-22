@@ -83,7 +83,7 @@ class StoreCoverFinder
      * Match store covers for items that have a downloaded Telegram photo,
      * keyed by an arbitrary item key (candidate id or temporary key).
      *
-     * @param  list<array{key: string|int, title: string, cover_path: ?string}>  $items
+     * @param  list<array{key: string|int, title: string, cover_path?: ?string, photos?: list<string>}>  $items
      * @param  (callable(array<string|int, array{path: string, match: array<string, mixed>}>): void)|null  $onChunk
      * @return array<string|int, array{path: string, match: array<string, mixed>}>
      */
@@ -103,25 +103,33 @@ class StoreCoverFinder
             }
 
             $title = trim((string) ($item['title'] ?? ''));
-            $photoPath = $item['cover_path'] ?? null;
+            $photoPaths = is_array($item['photos'] ?? null) ? $item['photos'] : array_filter([$item['cover_path'] ?? null], 'is_string');
 
-            if ($title === '' || ! is_string($photoPath) || $photoPath === '') {
+            if ($title === '' || $photoPaths === []) {
                 continue;
             }
 
-            if (! Storage::disk('public')->exists($photoPath)) {
-                continue;
+            $photos = [];
+
+            foreach ($photoPaths as $photoPath) {
+                if (! is_string($photoPath) || $photoPath === '' || ! Storage::disk('public')->exists($photoPath)) {
+                    continue;
+                }
+
+                $photo = Storage::disk('public')->get($photoPath);
+
+                if (is_string($photo) && $photo !== '') {
+                    $photos[] = $photo;
+                }
             }
 
-            $photo = Storage::disk('public')->get($photoPath);
-
-            if (! is_string($photo) || $photo === '') {
+            if ($photos === []) {
                 continue;
             }
 
             $list[$key] = [
                 'title' => $title,
-                'photo' => $photo,
+                'photos' => $photos,
             ];
         }
 
@@ -152,7 +160,7 @@ class StoreCoverFinder
             }
 
             $work[$id] = [
-                'photo' => $list[$id]['photo'],
+                'photos' => $list[$id]['photos'],
                 'products' => $products,
             ];
         }
@@ -180,7 +188,7 @@ class StoreCoverFinder
     }
 
     /**
-     * @param  array<string|int, array{photo: string, products: list<array<string, mixed>>}>  $chunk
+     * @param  array<string|int, array{photos: list<string>, products: list<array<string, mixed>>}>  $chunk
      * @return array<string|int, array{path: string, match: array<string, mixed>}>
      */
     private function processChunk(TelegramImport $import, array $chunk): array
@@ -224,10 +232,10 @@ class StoreCoverFinder
             }
 
             $matcherKey = 'b'.$candidateId;
-            $matcherRequests[$matcherKey] = [
-                'photo' => $item['photo'],
-                'candidates' => $payload,
-            ];
+            $photos = $item['photos'];
+            $matcherRequests[$matcherKey] = count($photos) === 1
+                ? ['photo' => $photos[0], 'candidates' => $payload]
+                : ['photos' => $photos, 'candidates' => $payload];
             $matcherMeta[$matcherKey] = $candidateId;
         }
 

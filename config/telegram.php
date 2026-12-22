@@ -29,6 +29,11 @@ return [
     'cover_concurrency' => (int) env('TELEGRAM_COVER_CONCURRENCY', 8),
 
     /*
+     * Maximum number of photos downloaded from one post for cover matching.
+     */
+    'max_photos_per_post' => (int) env('TELEGRAM_MAX_PHOTOS_PER_POST', 10),
+
+    /*
      * Replaced into every scraped post before it is stored or sent to the AI.
      * The post footer is removed first; this catches phones anywhere else.
      */

@@ -276,7 +276,7 @@ class ProcessTelegramImportTest extends TestCase
             },
             function ($jobImport, $item) use (&$seenCounts) {
                 $seenCounts[] = TelegramImportBook::query()->count();
-                $this->assertSame('imports/'.$jobImport->id.'/candidate-'.$item['key'].'.jpg', $item['cover_path']);
+                $this->assertSame(['imports/'.$jobImport->id.'/candidate-'.$item['key'].'.jpg'], $item['photos']);
                 $path = "imports/{$jobImport->id}/candidate-{$item['key']}-store.jpg";
                 Storage::disk('public')->put($path, 'store-cover');
 
@@ -500,14 +500,14 @@ class ProcessTelegramImportTest extends TestCase
         $this->app->instance(AiClient::class, $fake);
 
         $covers = Mockery::mock(CoverDownloader::class);
-        $covers->shouldReceive('downloadMany')->andReturnUsing(function ($jobImport, $items) use ($downloadCover) {
+        $covers->shouldReceive('downloadAllPhotos')->andReturnUsing(function ($jobImport, $items) use ($downloadCover) {
             $paths = [];
 
             foreach ($items as $item) {
                 $path = ($downloadCover ?? fn () => null)($item['media'], $jobImport, $item);
 
                 if ($path !== null) {
-                    $paths[$item['key']] = $path;
+                    $paths[$item['key']] = is_array($path) ? $path : [$path];
                 }
             }
 

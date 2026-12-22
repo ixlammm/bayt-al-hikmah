@@ -44,6 +44,87 @@ class CoverDownloader
     }
 
     /**
+     * Download every photo of each post (up to the configured maximum).
+     *
+     * @param  list<array{key?: string|int, candidate?: TelegramImportBook, media: list<array<string, mixed>>}>  $items
+     * @return array<string|int, list<string>> Item key => stored photo paths in post order.
+     */
+    public function downloadAllPhotos(TelegramImport $import, array $items): array
+    {
+        $maxPhotos = max(1, (int) config('telegram.max_photos_per_post', 10));
+        $tasks = [];
+        $counter = 0;
+
+        foreach ($items as $item) {
+            $key = null;
+
+            if (isset($item['key']) && (is_string($item['key']) || is_int($item['key'])) && (string) $item['key'] !== '') {
+                $key = $item['key'];
+            } elseif (($item['candidate'] ?? null) instanceof TelegramImportBook) {
+                $key = (int) $item['candidate']->id;
+            }
+
+            if ($key === null) {
+                continue;
+            }
+
+            $media = is_array($item['media'] ?? null) ? $item['media'] : [];
+
+            foreach ($this->photoUrls($media, $maxPhotos) as $photoIndex => $url) {
+                $tasks['t'.$counter++] = [
+                    'key' => $key,
+                    'index' => $photoIndex,
+                    'url' => $url,
+                ];
+            }
+        }
+
+        if ($tasks === []) {
+            return [];
+        }
+
+        try {
+            $responses = Http::pool(
+                function (Pool $pool) use ($tasks) {
+                    foreach ($tasks as $taskKey => $task) {
+                        $pool->as($taskKey)
+                            ->withHeaders(['User-Agent' => $this->userAgent()])
+                            ->timeout(20)
+                            ->get($task['url']);
+                    }
+                },
+                max(1, (int) config('telegram.cover_concurrency', 8)),
+            );
+        } catch (Throwable) {
+            return [];
+        }
+
+        $paths = [];
+
+        foreach ($tasks as $taskKey => $task) {
+            $response = $responses[$taskKey] ?? null;
+
+            if (! $response instanceof Response || ! $response->successful()) {
+                continue;
+            }
+
+            $suffix = $task['index'] === 0 ? '' : '-photo-'.$task['index'];
+            $path = $this->store($response->body(), $import, $task['key'], $suffix);
+
+            if ($path !== null) {
+                $paths[$task['key']][$task['index']] = $path;
+            }
+        }
+
+        foreach ($paths as $key => $list) {
+            ksort($list);
+            $paths[$key] = array_values($list);
+        }
+
+        return $paths;
+    }
+
+    /**
      * Download the first photo for several items concurrently.
      *
      * Each item needs a `media` list and either a `key` (string/int) or a
@@ -122,19 +203,34 @@ class CoverDownloader
     /** @param  list<array<string, mixed>>  $media */
     private function photoUrl(array $media): ?string
     {
+        return $this->photoUrls($media, 1)[0] ?? null;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $media
+     * @return list<string>
+     */
+    private function photoUrls(array $media, int $limit): array
+    {
+        $urls = [];
+
         foreach ($media as $item) {
+            if (count($urls) >= $limit) {
+                break;
+            }
+
             if (is_array($item)
                 && ($item['type'] ?? null) === 'photo'
                 && is_string($item['url'] ?? null)
                 && $item['url'] !== '') {
-                return $item['url'];
+                $urls[] = $item['url'];
             }
         }
 
-        return null;
+        return $urls;
     }
 
-    private function store(string $body, TelegramImport $import, string|int $key): ?string
+    private function store(string $body, TelegramImport $import, string|int $key, string $suffix = ''): ?string
     {
         if ($body === '' || strlen($body) > self::MAX_BYTES) {
             return null;
@@ -153,7 +249,7 @@ class CoverDownloader
             default => 'jpg',
         };
 
-        $path = "imports/{$import->id}/candidate-{$key}.{$extension}";
+        $path = "imports/{$import->id}/candidate-{$key}{$suffix}.{$extension}";
 
         if (! Storage::disk('public')->put($path, $body)) {
             return null;

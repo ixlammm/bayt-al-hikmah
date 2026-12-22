@@ -45,9 +45,21 @@ class HttpCoverMatcher implements CoverMatcher
                 continue;
             }
 
+            $photos = [];
+
+            if (is_array($request['photos'] ?? null)) {
+                foreach ($request['photos'] as $photo) {
+                    if (is_string($photo) && $photo !== '') {
+                        $photos[] = $photo;
+                    }
+                }
+            } elseif (is_string($request['photo'] ?? null) && $request['photo'] !== '') {
+                $photos[] = $request['photo'];
+            }
+
             $entries[] = [
                 'key' => $key,
-                'photo' => is_string($request['photo'] ?? null) ? $request['photo'] : '',
+                'photos' => $photos,
                 'candidates' => $this->cleanCandidates($request['candidates'] ?? []),
             ];
         }
@@ -70,17 +82,24 @@ class HttpCoverMatcher implements CoverMatcher
             $payloads = [];
 
             foreach ($chunk as $entry) {
-                if ($entry['photo'] === '' || $entry['candidates'] === []) {
+                if ($entry['photos'] === [] || $entry['candidates'] === []) {
                     continue;
                 }
 
-                $payloads[$entry['key']] = [
-                    'photo' => base64_encode($entry['photo']),
+                $payload = [
                     'candidates' => array_map(fn (array $candidate) => [
                         'id' => (string) $candidate['id'],
                         'image' => base64_encode((string) $candidate['image']),
                     ], $entry['candidates']),
                 ];
+
+                if (count($entry['photos']) === 1) {
+                    $payload['photo'] = base64_encode($entry['photos'][0]);
+                } else {
+                    $payload['photos'] = array_map('base64_encode', $entry['photos']);
+                }
+
+                $payloads[$entry['key']] = $payload;
             }
 
             if ($payloads === []) {
