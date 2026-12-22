@@ -7,6 +7,7 @@
 	import Container from '#lib/base/Container.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
 	import Footer from '#lib/components/Footer.svelte';
+	import ImportReadyNotice from '#lib/components/store/ImportReadyNotice.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
 	import { session } from '#lib/auth/session.svelte';
@@ -93,6 +94,10 @@
 				<Button href="/account/books/new" shape="rounded">{t('sellerBooks.add')}</Button>
 			</div>
 		</div>
+
+		{#if data.readyImport}
+			<ImportReadyNotice readyImport={data.readyImport} />
+		{/if}
 
 		{#if error}
 			<Alert tone="error" class="mb-5">{error}</Alert>

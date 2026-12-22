@@ -116,6 +116,23 @@ export type ImportList = {
 	telegram_book_cost: number;
 };
 
+export type ReadyImportNotice = {
+	id: number;
+	channel: string;
+	books_found: number;
+};
+
+/** Newest import waiting for the owner's review, if any. */
+export function pickReadyImport(imports: TelegramImport[] | undefined): ReadyImportNotice | null {
+	const ready = (imports ?? [])
+		.filter((item) => item.status === 'review')
+		.sort((a, b) => b.id - a.id)[0];
+
+	return ready
+		? { id: ready.id, channel: ready.channel, books_found: ready.books_found }
+		: null;
+}
+
 export type ConfirmBook = {
 	id: number;
 	title: string;

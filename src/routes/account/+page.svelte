@@ -9,6 +9,7 @@
 	import Container from '#lib/base/Container.svelte';
 	import EmptyState from '#lib/base/EmptyState.svelte';
 	import StorePictureInput from '#lib/components/StorePictureInput.svelte';
+	import ImportReadyNotice from '#lib/components/store/ImportReadyNotice.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { t } from '#lib/i18n';
@@ -86,6 +87,10 @@
 			<h1 class="font-serif text-3xl font-bold text-ink">{t('auth.accountTitle')}</h1>
 			<p class="mt-1 text-sm text-muted">{t('auth.accountDescription')}</p>
 		</div>
+
+		{#if data.readyImport}
+			<ImportReadyNotice readyImport={data.readyImport} />
+		{/if}
 
 		{#if !store}
 			<div class="max-w-xl">
