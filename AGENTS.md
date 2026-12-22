@@ -151,6 +151,9 @@ Public, read-only storefront endpoints:
   verifier, categories, store names/descriptions and categories. `App\Support\ArabicSearch`
   normalises hamza/alef/ya/taa-marbuta variants and diacritics, requires all query words, ranks
   matches and tolerates small typos. Returns `{ query, books, libraries, categories, meta }`.
+  `GET /api/search/suggestions?q=` returns the top five matching published books as
+  `{ query, suggestions }` (each with `id`, `title`, `cover`, `cover_blur`, `authors` and `library`)
+  for the header search bar's autocomplete.
 - `POST /api/orders` — guest checkout. Body: `book_id`, `quantity`, `customer_name`,
   `customer_phone`. It is a sensitive action behind `ipguard` (plus the global CrowdSec middleware).
   Inside a transaction it locks the published book, rejects a missing price (422) or insufficient

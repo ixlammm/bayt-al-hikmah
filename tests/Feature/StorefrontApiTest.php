@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\HeroSlide;
 use App\Models\Library;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -119,7 +120,7 @@ class StorefrontApiTest extends TestCase
         $second = $this->book(['title' => 'صحيح البخاري']);
         $draft = $this->book(['title' => 'مسودة', 'status' => Book::STATUS_DRAFT]);
 
-        $visible = \App\Models\HeroSlide::factory()->create([
+        $visible = HeroSlide::factory()->create([
             'theme' => 'festive',
             'eyebrow' => 'لطلاب العلم',
             'title' => 'طلب العلم يبدأ بكتاب',
@@ -144,7 +145,7 @@ class StorefrontApiTest extends TestCase
             'rotation' => 0,
             'position' => 2,
         ]);
-        \App\Models\HeroSlide::factory()->create(['title' => 'مخفي', 'is_visible' => false, 'position' => 0]);
+        HeroSlide::factory()->create(['title' => 'مخفي', 'is_visible' => false, 'position' => 0]);
 
         $response = $this->getJson('/api/home')->assertOk();
 
@@ -262,5 +263,36 @@ class StorefrontApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(0, 'books')
             ->assertJsonCount(0, 'libraries');
+    }
+
+    public function test_search_suggestions_return_the_top_five_published_books(): void
+    {
+        $books = collect(range(1, 7))->map(fn (int $index) => $this->book(
+            ['title' => 'تفسير القرآن '.$index],
+            ['ابن كثير']
+        ));
+        $this->book(['title' => 'تفسير القرآن مسودة', 'status' => Book::STATUS_DRAFT]);
+
+        $response = $this->getJson('/api/search/suggestions?q='.urlencode('تفسير القران'))
+            ->assertOk()
+            ->assertJsonPath('query', 'تفسير القران')
+            ->assertJsonCount(5, 'suggestions')
+            ->assertJsonStructure([
+                'query',
+                'suggestions' => [[
+                    'id', 'title', 'cover', 'cover_blur', 'authors',
+                    'library' => ['name', 'slug'],
+                ]],
+            ])
+            ->assertJsonPath('suggestions.0.authors.0', 'ابن كثير')
+            ->assertJsonPath('suggestions.0.library.slug', 'al-maarif-library');
+
+        $ids = collect($response->json('suggestions'))->pluck('id');
+        $this->assertCount(5, $ids->unique());
+        $this->assertTrue($ids->every(fn (int $id) => $books->contains('id', $id)));
+
+        $this->getJson('/api/search/suggestions?q=')
+            ->assertOk()
+            ->assertJsonCount(0, 'suggestions');
     }
 }

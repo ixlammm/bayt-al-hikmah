@@ -20,6 +20,7 @@ Route::get('site', SiteContentController::class)->name('api.site');
 Route::get('categories/{slug}', CategoryController::class)->name('api.categories.show');
 Route::get('home', HomeController::class)->name('api.home');
 Route::get('search', SearchController::class)->name('api.search');
+Route::get('search/suggestions', [SearchController::class, 'suggestions'])->name('api.search.suggestions');
 Route::get('books/{book}', [BookController::class, 'show'])->whereNumber('book')->name('api.books.show');
 Route::get('libraries', [LibraryController::class, 'index'])->name('api.libraries.index');
 Route::get('libraries/{slug}', [LibraryController::class, 'show'])->name('api.libraries.show');

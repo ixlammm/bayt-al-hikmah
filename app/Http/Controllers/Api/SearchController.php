@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Library;
 use App\Support\ArabicSearch;
 use App\Support\LibraryPresenter;
+use App\Support\Media;
 use App\Support\PublicBookPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,41 +20,22 @@ use Illuminate\Support\Collection;
  */
 class SearchController extends Controller
 {
+    /** Number of book suggestions returned for the top search bar. */
+    private const SUGGESTION_LIMIT = 5;
+
     public function __invoke(
         Request $request,
         PublicBookPresenter $bookPresenter,
         LibraryPresenter $libraryPresenter
     ): JsonResponse {
-        $phrase = trim((string) $request->query('q', ''));
-        $phrase = mb_substr($phrase, 0, 120);
+        $phrase = $this->phrase($request);
         $tokens = ArabicSearch::tokens($phrase);
 
         if ($tokens === []) {
             return response()->json($this->emptyPayload($phrase));
         }
 
-        $books = Book::query()
-            ->published()
-            ->with(['library', 'authors', 'images', 'indexNodes', 'category', 'categories'])
-            ->orderByDesc('id')
-            ->get()
-            ->map(function (Book $book) use ($tokens, $phrase) {
-                $categories = $book->allCategories()->pluck('name')->implode(' ');
-                $score = ArabicSearch::score([
-                    [$book->title, 12],
-                    [$book->authors->pluck('name')->implode(' '), 8],
-                    [$book->library?->name, 6],
-                    [$categories, 5],
-                    [$book->publisher, 4],
-                    [$book->verifier, 4],
-                    [$book->details, 3],
-                    [$book->library?->description, 2],
-                ], $tokens, $phrase);
-
-                return ['book' => $book, 'score' => $score];
-            })
-            ->filter(fn (array $item) => $item['score'] > 0)
-            ->sortBy([['score', 'desc'], ['book.id', 'desc']])
+        $books = $this->scoredBooks($tokens, $phrase)
             ->take(24)
             ->values();
 
@@ -108,6 +90,87 @@ class SearchController extends Controller
                 'categories_total' => $categories->count(),
             ],
         ]);
+    }
+
+    /**
+     * Lightweight book suggestions for the header search bar's autocomplete.
+     */
+    public function suggestions(Request $request): JsonResponse
+    {
+        $phrase = $this->phrase($request);
+        $tokens = ArabicSearch::tokens($phrase);
+
+        if ($tokens === []) {
+            return response()->json([
+                'query' => $phrase,
+                'suggestions' => [],
+            ]);
+        }
+
+        $suggestions = $this->scoredBooks($tokens, $phrase)
+            ->take(self::SUGGESTION_LIMIT)
+            ->values()
+            ->map(function (array $item) {
+                $book = $item['book'];
+
+                return [
+                    'id' => $book->id,
+                    'title' => $book->title,
+                    'cover' => Media::url($book->images->first()?->path),
+                    'cover_blur' => $book->coverBlur(),
+                    'authors' => $book->authors->pluck('name')->all(),
+                    'library' => $book->library ? [
+                        'name' => $book->library->name,
+                        'slug' => $book->library->slug,
+                    ] : null,
+                ];
+            })
+            ->all();
+
+        return response()->json([
+            'query' => $phrase,
+            'suggestions' => $suggestions,
+        ]);
+    }
+
+    private function phrase(Request $request): string
+    {
+        $phrase = trim((string) $request->query('q', ''));
+
+        return mb_substr($phrase, 0, 120);
+    }
+
+    /**
+     * Published books ranked by relevance for the normalized query tokens.
+     *
+     * @param  list<string>  $tokens
+     * @return Collection<int, array{book: Book, score: int}>
+     */
+    private function scoredBooks(array $tokens, string $phrase): Collection
+    {
+        return Book::query()
+            ->published()
+            ->with(['library', 'authors', 'images', 'indexNodes', 'category', 'categories'])
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (Book $book) use ($tokens, $phrase) {
+                $categories = $book->allCategories()->pluck('name')->implode(' ');
+                $score = ArabicSearch::score([
+                    [$book->title, 12],
+                    [$book->authors->pluck('name')->implode(' '), 8],
+                    [$book->library?->name, 6],
+                    [$categories, 5],
+                    [$book->publisher, 4],
+                    [$book->verifier, 4],
+                    [$book->details, 3],
+                    [$book->library?->description, 2],
+                ], $tokens, $phrase);
+
+                return ['book' => $book, 'score' => $score];
+            })
+            ->filter(fn (array $item) => $item['score'] > 0)
+            ->sortBy([['score', 'desc'], ['book.id', 'desc']])
+            ->values();
     }
 
     /** @return array<string, mixed> */
