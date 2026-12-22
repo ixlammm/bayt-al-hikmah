@@ -54,6 +54,7 @@ class HeroSlideController extends Controller
                 'id' => $book->id,
                 'title' => $book->title,
                 'cover' => Media::url($book->images->first()?->path),
+                'cover_blur' => $book->coverBlur(),
                 'shop' => $book->library?->name ?? '',
             ])
             ->all();
@@ -155,6 +156,7 @@ class HeroSlideController extends Controller
                         'book_id' => $book->book->id,
                         'title' => $book->book->title,
                         'image' => Media::url($book->book->images->first()?->path),
+                        'image_blur' => $book->book->coverBlur(),
                         'shop' => $book->book->library?->name ?? '',
                         'color' => $book->color ?? '#e9ddcb',
                         'rotation' => (int) $book->rotation,

@@ -34,6 +34,7 @@ class BookPresenter
             'review_message' => $book->review_message,
             'reviewed_at' => $book->reviewed_at?->toIso8601String(),
             'cover' => Media::url($book->images->first()?->path),
+            'cover_blur' => $book->coverBlur(),
             'images' => $book->images
                 ->map(fn (BookImage $image) => [
                     'id' => $image->id,

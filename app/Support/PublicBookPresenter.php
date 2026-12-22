@@ -30,6 +30,7 @@ class PublicBookPresenter
             'details_html' => RichText::toHtml($book->details),
             'index' => $book->indexTree(),
             'cover' => Media::url($book->images->first()?->path),
+            'cover_blur' => $book->coverBlur(),
             'images' => $book->images
                 ->map(fn ($image) => Media::url($image->path))
                 ->filter()

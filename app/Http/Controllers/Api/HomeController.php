@@ -44,6 +44,7 @@ class HomeController extends Controller
                         'id' => $book->book->id,
                         'title' => $book->book->title,
                         'image' => Media::url($book->book->images->first()?->path),
+                        'image_blur' => $book->book->coverBlur(),
                         'library' => [
                             'name' => $book->book->library?->name ?? '',
                             'slug' => $book->book->library?->slug ?? '',

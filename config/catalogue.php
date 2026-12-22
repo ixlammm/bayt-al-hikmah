@@ -5,6 +5,11 @@ return [
      * The paper qualities a book can be listed with. These are content values
      * shown on the storefront, so they are kept as Arabic labels.
      */
+    /*
+     * Width in pixels of the tiny blurred cover preview returned as a data URL.
+     */
+    'cover_blur_width' => (int) env('CATALOGUE_COVER_BLUR_WIDTH', 16),
+
     'paper_qualities' => [
         'شاموا',
         'شاموا فاخر',

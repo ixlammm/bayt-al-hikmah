@@ -26,6 +26,7 @@ class OrderPresenter
                 'id' => $order->book->id,
                 'title' => $order->book->title,
                 'cover' => Media::url($order->book->images->first()?->path),
+                'cover_blur' => $order->book->coverBlur(),
                 'quantity' => $order->book->quantity,
             ] : null,
             'library' => $order->library ? [

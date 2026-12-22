@@ -23,8 +23,12 @@ RUN apt-get update \
 		libpq-dev \
 		libonig-dev \
 		libzip-dev \
+		libpng-dev \
+		libjpeg62-turbo-dev \
+		libwebp-dev \
 		unzip \
-	&& docker-php-ext-install pdo_pgsql mbstring bcmath pcntl \
+	&& docker-php-ext-configure gd --with-jpeg --with-webp \
+	&& docker-php-ext-install pdo_pgsql mbstring bcmath pcntl gd \
 	&& rm -rf /var/lib/apt/lists/*
 
 # Book forms upload up to ten covers/images; the PHP defaults (2M/8M) reject them.

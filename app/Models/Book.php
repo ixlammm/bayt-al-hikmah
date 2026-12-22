@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CoverBlur;
 use Database\Factories\BookFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +30,7 @@ use Illuminate\Support\Collection;
     'source',
     'source_id',
     'source_url',
+    'cover_blur',
 ])]
 class Book extends Model
 {
@@ -119,6 +121,36 @@ class Book extends Model
         };
 
         return $build(0);
+    }
+
+    /** Tiny inline blur preview of the current cover, generated on first use. */
+    public function coverBlur(): ?string
+    {
+        if (is_string($this->cover_blur) && $this->cover_blur !== '') {
+            return $this->cover_blur;
+        }
+
+        $image = $this->relationLoaded('images') ? $this->images->first() : $this->images()->first();
+        $blur = CoverBlur::forPath($image?->path);
+
+        if ($blur !== null) {
+            $this->forceFill(['cover_blur' => $blur]);
+            static::query()->whereKey($this->getKey())->update(['cover_blur' => $blur]);
+        }
+
+        return $blur;
+    }
+
+    /** Recompute the blur preview after the book's images change. */
+    public function refreshCoverBlur(): void
+    {
+        $path = $this->images()->first()?->path;
+        $blur = CoverBlur::forPath($path);
+        $this->forceFill(['cover_blur' => $blur]);
+
+        if ($this->exists) {
+            static::query()->whereKey($this->getKey())->update(['cover_blur' => $blur]);
+        }
     }
 
     /** Every category the book is listed under, primary first. */
