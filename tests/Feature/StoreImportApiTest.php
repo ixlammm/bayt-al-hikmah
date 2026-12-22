@@ -39,6 +39,25 @@ class StoreImportApiTest extends TestCase
         $this->category = Category::factory()->create(['name' => 'التفسير', 'slug' => 'tafsir']);
     }
 
+    public function test_it_lists_recent_imports_newest_first(): void
+    {
+        $older = TelegramImport::factory()->create([
+            'library_id' => $this->library->id,
+            'channel' => 'older',
+            'status' => TelegramImport::STATUS_COMPLETED,
+        ]);
+        $newer = TelegramImport::factory()->create([
+            'library_id' => $this->library->id,
+            'channel' => 'newer',
+            'status' => TelegramImport::STATUS_REVIEW,
+        ]);
+
+        $this->getJson('/api/store/imports', $this->firebaseHeaders())
+            ->assertOk()
+            ->assertJsonPath('imports.0.id', $newer->id)
+            ->assertJsonPath('imports.1.id', $older->id);
+    }
+
     public function test_it_starts_an_import_for_the_signed_in_store(): void
     {
         Bus::fake();

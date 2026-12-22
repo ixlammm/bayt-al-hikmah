@@ -38,6 +38,7 @@ class StoreImportController extends Controller
             ->withCount([
                 'candidates as imported_count' => fn ($query) => $query->where('status', TelegramImportBook::STATUS_IMPORTED),
             ])
+            ->orderByDesc('id')
             ->limit(20)
             ->get()
             ->map(fn (TelegramImport $import) => $this->summary($import));
