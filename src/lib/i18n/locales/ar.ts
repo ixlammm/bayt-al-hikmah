@@ -530,6 +530,7 @@ export const ui = {
 		title: '{title} · كتابك',
 		authorsLabel: 'المؤلفون',
 		price: 'السعر: {price} دج',
+		priceValue: '{price} دج',
 		priceTbd: 'السعر غير محدد',
 		inStock: 'المتوفر: {count} نسخة',
 		outOfStock: 'غير متوفر حالياً',
