@@ -19,6 +19,15 @@ class TitleMatcherTest extends TestCase
         $this->assertGreaterThan($other, $correct);
     }
 
+    public function test_search_query_removes_punctuation_and_parentheses(): void
+    {
+        $this->assertSame(
+            'الواضح مختصر في أصول الفقه',
+            TitleMatcher::searchQuery('  الواضح (مختصر في أصول الفقه)!!  '),
+        );
+        $this->assertSame('كتاب في الفقه 1 2', TitleMatcher::searchQuery('«كتاب» في الفقه - 1/2'));
+    }
+
     public function test_exact_prefix_wins_over_longer_unrelated_text(): void
     {
         $query = 'معجم المؤلفين';

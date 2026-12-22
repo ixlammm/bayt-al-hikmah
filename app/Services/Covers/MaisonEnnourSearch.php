@@ -34,7 +34,7 @@ class MaisonEnnourSearch implements StoreSearch
             return [];
         }
 
-        $normalized = array_map(fn ($title) => trim((string) $title), $titles);
+        $normalized = array_map(fn ($title) => TitleMatcher::searchQuery((string) $title), $titles);
         $uniqueTitles = [];
 
         foreach ($normalized as $index => $title) {

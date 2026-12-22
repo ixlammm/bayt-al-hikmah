@@ -12,6 +12,7 @@ use App\Services\Covers\MaisonEnnourSearch;
 use App\Services\Covers\SallaStoreSearch;
 use App\Services\Covers\StoreCoverFinder;
 use App\Services\Covers\ZakariyyaBooksSearch;
+use App\Services\Covers\ZiydiaBooksSearch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -470,6 +471,82 @@ HTML;
         $this->assertSame(120.5, $result['match']['score']);
 
         Http::assertSent(fn (Request $request) => $request->url() === 'https://cdn.salla.sa/original.jpg');
+    }
+
+    public function test_salla_search_removes_punctuation_from_the_query(): void
+    {
+        config([
+            'covers.stores' => [[
+                'key' => 'ibnaljawzi',
+                'store_identifier' => '551154196',
+                'origin' => 'https://ibnaljawzi.com',
+            ]],
+        ]);
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => Http::response(['data' => []]),
+        ]);
+
+        app(SallaStoreSearch::class)->search('الواضح (مختصر في أصول الفقه)');
+
+        Http::assertSent(fn (Request $request) => $request['source_value'] === 'الواضح مختصر في أصول الفقه');
+    }
+
+    public function test_ziydia_searches_the_livewire_books_filter(): void
+    {
+        config([
+            'covers.stores' => [[
+                'platform' => 'ziydia',
+                'key' => 'ziydia',
+                'store_identifier' => 'ziydia',
+                'base_url' => 'https://ziydia.com',
+            ]],
+        ]);
+
+        $snapshot = htmlspecialchars(
+            json_encode(['data' => ['query' => ''], 'memo' => ['name' => 'books-filter-component']], JSON_UNESCAPED_UNICODE),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8',
+        );
+
+        $pageHtml = '<html><head><meta name="csrf-token" content="csrf-123"></head><body>'
+            .'<div wire:snapshot="'.$snapshot.'"></div></body></html>';
+
+        $resultsHtml = '<div wire:key="book-584"><div class="zi-book-card group">'
+            .'<a href="https://ziydia.com/book/584" class="zi-book-card__link">'
+            .'<div class="zi-book-cover"><img src="https://ziydia.com/book/image/584?v=1" alt=""></div>'
+            .'<div class="zi-book-card__meta"><h3>الواضح مختصر في أصول الفقه</h3></div>'
+            .'</a></div></div>';
+
+        Http::fake([
+            'https://ziydia.com/*' => function (Request $request) use ($pageHtml, $resultsHtml) {
+                if (str_contains($request->url(), '/livewire/update')) {
+                    return Http::response([
+                        'components' => [[
+                            'snapshot' => '{}',
+                            'effects' => ['html' => $resultsHtml],
+                        ]],
+                    ]);
+                }
+
+                return Http::response($pageHtml, 200, [
+                    'Set-Cookie' => 'XSRF-TOKEN=abc%3D; path=/; httponly',
+                ]);
+            },
+        ]);
+
+        $candidates = app(ZiydiaBooksSearch::class)->search('الواضح (مختصر في أصول الفقه)');
+
+        $this->assertCount(1, $candidates);
+        $this->assertSame('ziydia:584', $candidates[0]['id']);
+        $this->assertSame('الواضح مختصر في أصول الفقه', $candidates[0]['title']);
+        $this->assertSame('https://ziydia.com/book/584', $candidates[0]['url']);
+        $this->assertSame('https://ziydia.com/book/image/584?v=1', $candidates[0]['image_url']);
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/livewire/update')
+            && $request['_token'] === 'csrf-123'
+            && $request['components'][0]['updates']['query'] === 'الواضح مختصر في أصول الفقه'
+            && $request->hasHeader('X-Livewire'));
     }
 
     public function test_it_upgrades_a_matched_salla_product_to_a_better_gallery_image(): void

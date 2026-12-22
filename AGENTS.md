@@ -243,9 +243,12 @@ calls `App\Services\Covers\StoreCoverFinder`. `PartnerStoreSearch` queries the
 Salla storefronts (`almohadith.com`, `ibnaljawzi.com`, `alrawybookstore.com`,
 `suotuor.com`) through the shared `api.salla.dev/store/v1/products` endpoint
 (distinguished by the `store-identifier` header), `maisondennour.com` through
-its `/recherche` HTML results page, and `zakariyyabooks.com` through its
+its `/recherche` HTML results page, `zakariyyabooks.com` through its
 WooCommerce `zb_suggest` AJAX endpoint (with thumbnail size suffixes removed to
-fetch full-resolution images). Salla results follow `cursor.next` pagination up
+fetch full-resolution images), and `ziydia.com` through its Livewire
+`/livewire/update` books filter (CSRF token, snapshot and session cookies from
+`/books`). Search queries are stripped of punctuation/parentheses by
+`TitleMatcher::searchQuery()`. Salla results follow `cursor.next` pagination up
 to `COVER_SEARCH_RESULTS_PER_STORE` (30) results per store, then normalized
 Arabic title similarity (`App\Support\TitleMatcher`) ranks them and keeps the
 top `COVER_CANDIDATES_PER_STORE` (8) per store for image matching. It
@@ -266,10 +269,10 @@ metadata is stored in `telegram_import_books.source_match`; otherwise the
 Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API
 uses `COVER_MATCHER_URL` and `COVER_MATCHER_TOKEN`.
 
-AI fallback: `App\Services\Ai\FallbackAiClient` runs Gemini first and retries
-failed requests against DeepSeek (`DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`,
-default `deepseek-flash`) through `DeepSeekClient`; successful Gemini results
-still stream immediately. Import speed: Gemini extraction batches and
+AI fallback: `App\Services\Ai\FallbackAiClient` runs DeepSeek first
+(`DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, default `deepseek-flash`) and retries
+failed requests against Gemini (`GEMINI_API_KEY`) through `GeminiClient`;
+successful DeepSeek results still stream immediately. Import speed: AI extraction batches and
 author-verification batches are
 sent concurrently (`AI_CONCURRENCY`, sliding-window rate limit from
 `AI_REQUESTS_PER_MINUTE`). Telegram photo downloads run in one pool, and store

@@ -54,6 +54,12 @@ return [
             'store_identifier' => 'zakariyyabooks',
             'base_url' => 'https://www.zakariyyabooks.com',
         ],
+        [
+            'platform' => 'ziydia',
+            'key' => 'ziydia',
+            'store_identifier' => 'ziydia',
+            'base_url' => 'https://ziydia.com',
+        ],
     ],
 
     'allowed_image_hosts' => [

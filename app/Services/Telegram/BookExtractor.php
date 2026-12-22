@@ -131,6 +131,8 @@ Rules:
   channel promotions, or links.
 - Copy the title and author names from the post; remove honorifics and prayers
   such as "رحمه الله" and "حفظه الله".
+- Keep the complete title, including parenthetical or explanatory subtitles
+  such as "الواضح (مختصر في أصول الفقه)"; never shorten or drop title words.
 - If no author is stated, return an empty authors array.
 - "تأليف" marks the author, "تحقيق" marks the verifier, and "اعتنى به" or
   "مراجعة" may mark a verifier too.

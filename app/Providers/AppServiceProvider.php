@@ -22,8 +22,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AiClient::class, fn () => new FallbackAiClient(
-            $this->app->make(GeminiClient::class),
             $this->app->make(DeepSeekClient::class),
+            $this->app->make(GeminiClient::class),
+            'ai.gemini.key',
         ));
         $this->app->bind(CoverMatcher::class, HttpCoverMatcher::class);
         $this->app->bind(StoreSearch::class, PartnerStoreSearch::class);

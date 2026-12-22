@@ -9,6 +9,19 @@ namespace App\Support;
  */
 class TitleMatcher
 {
+    /**
+     * Normalise a title for store search: remove punctuation (including
+     * parentheses, brackets, quotes, dashes and slashes) and collapse spaces.
+     */
+    public static function searchQuery(?string $value): string
+    {
+        $text = (string) $value;
+        $text = preg_replace('/[^\p{L}\p{N}\p{M}\s]+/u', ' ', $text) ?? $text;
+        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+
+        return trim($text);
+    }
+
     public static function score(?string $query, ?string $candidate): float
     {
         $queryTokens = ArabicSearch::tokens($query);

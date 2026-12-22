@@ -15,6 +15,7 @@ class FallbackAiClient implements AiClient
     public function __construct(
         private readonly AiClient $primary,
         private readonly AiClient $fallback,
+        private readonly string $fallbackKeyConfig = 'ai.deepseek.key',
     ) {}
 
     public function generateJson(string $system, string $prompt, array $schema): array
@@ -108,6 +109,6 @@ class FallbackAiClient implements AiClient
 
     private function fallbackConfigured(): bool
     {
-        return trim((string) config('ai.deepseek.key')) !== '';
+        return trim((string) config($this->fallbackKeyConfig)) !== '';
     }
 }

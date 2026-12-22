@@ -6,7 +6,7 @@ return [
      * Gemini is wired first; the AiClient interface keeps the rest of the
      * import code provider-agnostic.
      */
-    'driver' => env('AI_DRIVER', 'gemini'),
+    'driver' => env('AI_DRIVER', 'deepseek'),
 
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),

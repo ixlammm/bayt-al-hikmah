@@ -12,6 +12,7 @@ class PartnerStoreSearch implements StoreSearch
         private readonly SallaStoreSearch $salla,
         private readonly MaisonEnnourSearch $maisonEnnour,
         private readonly ZakariyyaBooksSearch $zakariyyaBooks,
+        private readonly ZiydiaBooksSearch $ziydiaBooks,
     ) {}
 
     public function searchMany(array $titles): array
@@ -25,6 +26,7 @@ class PartnerStoreSearch implements StoreSearch
         $salla = $this->salla->searchMany($titles);
         $maison = $this->maisonEnnour->searchMany($titles);
         $zakariyya = $this->zakariyyaBooks->searchMany($titles);
+        $ziydia = $this->ziydiaBooks->searchMany($titles);
         $results = [];
 
         foreach (array_keys($titles) as $index) {
@@ -32,6 +34,7 @@ class PartnerStoreSearch implements StoreSearch
                 $salla[$index] ?? [],
                 $maison[$index] ?? [],
                 $zakariyya[$index] ?? [],
+                $ziydia[$index] ?? [],
             );
         }
 
