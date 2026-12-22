@@ -111,7 +111,7 @@
 				</button>
 				<button
 					type="button"
-					class="cursor-pointer rounded-full bg-primary-deep px-3 py-1.5 text-xs font-bold text-white hover:bg-[#463627]"
+					class="cursor-pointer rounded-full bg-primary-deep px-3 py-1.5 text-xs font-bold text-white hover:bg-ink"
 					onclick={() => (open = false)}
 				>
 					{applyLabel}

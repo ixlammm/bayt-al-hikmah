@@ -27,7 +27,7 @@
 			</Dialog.Close>
 			<div class="relative flex flex-col items-center px-5">
 				<img
-					src="https://placehold.co/96x82/efe4d4/5c4a33?text=Logo"
+					src="https://placehold.co/96x82/e0eef0/0a3f47?text=Logo"
 					alt={t('mission.logoAlt')}
 					class="my-4 rounded"
 					width="96"
@@ -43,7 +43,7 @@
 					{t('mission.body')}
 				</Dialog.Description>
 				<img
-					src="https://placehold.co/260x86/f1e7d8/5c4a33?text=Badge"
+					src="https://placehold.co/260x86/e0eef0/0a3f47?text=Badge"
 					alt={t('mission.badgeAlt')}
 					class="my-2 rounded"
 					height="86"
@@ -51,7 +51,7 @@
 				/>
 				<a
 					href="#"
-					class="mt-1 mb-4 w-full cursor-pointer rounded-full border-2 border-transparent bg-primary-deep px-8 py-4 text-center font-bold text-white transition-all duration-200 hover:scale-x-[1.025] hover:border-[#ab8b64] hover:bg-white hover:text-[#ab8b64]"
+					class="mt-1 mb-4 w-full cursor-pointer rounded-full border-2 border-transparent bg-primary-deep px-8 py-4 text-center font-bold text-white transition-all duration-200 hover:scale-x-[1.025] hover:border-primary hover:bg-white hover:text-primary"
 				>
 					{t('mission.learnMore')}
 				</a>

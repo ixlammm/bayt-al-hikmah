@@ -142,16 +142,16 @@ export function brandedChallengeBody(body: string): string {
 	const styles = `<style>
 			@font-face { font-family: 'Droid Arabic Kufi'; src: url('/fonts/DroidArabicKufi-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 			@font-face { font-family: 'Droid Arabic Kufi'; src: url('/fonts/DroidArabicKufi-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
-			html, body { height: 100%; width: 100%; margin: 0; background: #faf8f0 !important; color: #241c14; }
+			html, body { height: 100%; width: 100%; margin: 0; background: #f7fbfb !important; color: #0d2b30; }
 			body { display: flex !important; align-items: center !important; justify-content: center !important; min-height: 100vh; font-family: 'Droid Arabic Kufi', ui-sans-serif, system-ui, sans-serif !important; }
 			#kitabok-loader { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 32px 24px; text-align: center; }
-			.kitabok-loader-brand { display: flex; align-items: center; gap: 10px; color: #5c4a33; font-size: 28px; font-weight: 700; line-height: 1; }
-			.kitabok-loader-spinner { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #efe4d4; border-top-color: #ab8b64; animation: kitabok-loader-spin 0.9s linear infinite; }
-			#kitabok-loader p { margin: 0; color: #736b61; font-size: 14px; }
-			#kitabok-loader button { appearance: none; border: 0; border-radius: 4px; background: #ab8b64; color: #fff; padding: 9px 22px; font: inherit; font-size: 14px; cursor: pointer; }
+			.kitabok-loader-brand { display: flex; align-items: center; gap: 10px; color: #0a3f47; font-size: 28px; font-weight: 700; line-height: 1; }
+			.kitabok-loader-spinner { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #d8e9eb; border-top-color: #0e6f7c; animation: kitabok-loader-spin 0.9s linear infinite; }
+			#kitabok-loader p { margin: 0; color: #0e6f7c; font-size: 14px; }
+			#kitabok-loader button { appearance: none; border: 0; border-radius: 4px; background: #0e6f7c; color: #fff; padding: 9px 22px; font: inherit; font-size: 14px; cursor: pointer; }
 			#kitabok-loader button[hidden] { display: none; }
-			#kitabok-loader button:hover { background: #93744f; }
-			#kitabok-loader.is-error .kitabok-loader-spinner { animation: none; border-color: #e7e0d6; }
+			#kitabok-loader button:hover { background: #0b5a66; }
+			#kitabok-loader.is-error .kitabok-loader-spinner { animation: none; border-color: #d8e9eb; }
 			@keyframes kitabok-loader-spin { to { transform: rotate(360deg); } }
 		</style>`;
 

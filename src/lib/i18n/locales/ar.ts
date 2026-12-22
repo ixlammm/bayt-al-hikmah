@@ -1057,10 +1057,10 @@ export const content = {
 		],
 		legal: ['شروط الاستخدام', 'إشعار إمكانية الوصول', 'إشعار الخصوصية'],
 		socials: [
-			{ label: 'فيسبوك', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=FB' },
-			{ label: 'إنستغرام', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=IG' },
-			{ label: 'تويتر', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=X' },
-			{ label: 'يوتيوب', icon: 'https://placehold.co/30x30/efe4d4/5c4a33?text=YT' }
+			{ label: 'فيسبوك', icon: 'https://placehold.co/30x30/d8e9eb/0a3f47?text=FB' },
+			{ label: 'إنستغرام', icon: 'https://placehold.co/30x30/d8e9eb/0a3f47?text=IG' },
+			{ label: 'تويتر', icon: 'https://placehold.co/30x30/d8e9eb/0a3f47?text=X' },
+			{ label: 'يوتيوب', icon: 'https://placehold.co/30x30/d8e9eb/0a3f47?text=YT' }
 		]
 	},
 	topBar: [

@@ -23,7 +23,7 @@
 		sale: 'bg-sale text-white',
 		success: 'bg-green text-white',
 		warning: 'bg-warning-soft text-amber-800',
-		info: 'bg-info-soft text-green',
+		info: 'bg-info-soft text-primary',
 		outline: 'border border-line-strong bg-white text-ink'
 	};
 

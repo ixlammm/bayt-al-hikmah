@@ -4,25 +4,25 @@
 	--font-sans: 'Droid Arabic Kufi', ui-sans-serif, system-ui, sans-serif;
 	--font-serif: 'Droid Arabic Kufi', ui-serif, Georgia, sans-serif;
 
-	--color-primary: #ab8b64;
-	--color-primary-hover: #93744f;
-	--color-primary-deep: #5c4a33;
-	--color-espresso: #241c14;
-	--color-egg: #faf8f0;
-	--color-primary-soft: #efe4d4;
-	--color-primary-tint: #faf6ef;
-	--color-green: #0f5361;
+	--color-primary: #0e6f7c;
+	--color-primary-hover: #0b5a66;
+	--color-primary-deep: #0a3f47;
+	--color-espresso: #0d2b30;
+	--color-egg: #f7fbfb;
+	--color-primary-soft: #d8e9eb;
+	--color-primary-tint: #eef6f7;
+	--color-green: #1a7a5a;
 	--color-sale: #de2454;
 
 	/* Semantic tokens used by the base component library. They map the
 	   Bookshop.org primitives onto the Kitabok palette so shared components
 	   stay on-brand wherever they are used. */
-	--color-ink: #2c261f;
-	--color-muted: #736b61;
-	--color-line: #e7e0d6;
-	--color-line-strong: #d7cdbf;
-	--color-surface: #fbf9f5;
-	--color-surface-strong: #efe4d4;
+	--color-ink: #17282c;
+	--color-muted: #5c6f73;
+	--color-line: #dbe7e9;
+	--color-line-strong: #bfd4d7;
+	--color-surface: #f7fafa;
+	--color-surface-strong: #e0eef0;
 	--color-info-soft: #eaf1f4;
 	--color-warning-soft: #f6edda;
 
@@ -68,7 +68,7 @@
 	}
 
 	::selection {
-		background: #efe4d4;
+		background: #d8e9eb;
 	}
 }
 

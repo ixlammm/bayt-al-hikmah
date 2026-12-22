@@ -126,7 +126,7 @@
 						<div class="flex min-w-0 flex-1 gap-4 p-4">
 							<a href={`/account/books/${book.id}`} class="shrink-0">
 								<img
-									src={book.cover || 'https://placehold.co/200x300/f7f3eb/736b61?text=Book'}
+									src={book.cover || 'https://placehold.co/200x300/eef6f7/0b5a66?text=Book'}
 									alt={book.title}
 									style={blurStyle(book.cover_blur)}
 									class="h-[132px] w-[88px] rounded border border-line object-cover"

@@ -16,7 +16,7 @@
 {#if messages.length > 0}
 	<div
 		class="grid overflow-hidden text-center text-sm [&_a]:underline [&_a]:underline-offset-4"
-		style="background-color: #FAF8F0; color: #333333;"
+		style="background-color: var(--color-egg); color: var(--color-ink);"
 	>
 		{#each messages as message, i (i)}
 			<div

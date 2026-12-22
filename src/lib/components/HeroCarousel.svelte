@@ -50,13 +50,13 @@
 		},
 		festive: {
 			bg: 'linear-gradient(120deg,#0e352e 0%,#14453a 55%,#0a2b25 100%)',
-			text: 'text-[#fbf2dc]',
-			sub: 'text-[#e8dcc0]',
-			eyebrow: 'text-[#e7c777]',
-			button: 'bg-[#e9c46a] text-[#123c34] hover:bg-[#f0d48c]',
-			shelf: '#e9c46a',
-			glow: 'rgba(255,214,138,0.18)',
-			accent: '#e9c46a'
+			text: 'text-[#f7fbfb]',
+			sub: 'text-[#cfe2e5]',
+			eyebrow: 'text-[#9fc4ca]',
+			button: 'bg-[#eef6f7] text-[#123c34] hover:bg-[#d8e9eb]',
+			shelf: '#d8e9eb',
+			glow: 'rgba(200,240,245,0.16)',
+			accent: '#9fc4ca'
 		},
 		winter: {
 			bg: 'linear-gradient(120deg,#f4fafe 0%,#e3f1f8 50%,#cfe6f1 100%)',
@@ -73,7 +73,7 @@
 	const turns = [-6, 3, -3, 6];
 
 	function readableText(color: string | null | undefined): string {
-		let hex = (color ?? '#e9ddcb').replace('#', '');
+		let hex = (color ?? '#d8e9eb').replace('#', '');
 
 		if (hex.length === 3) {
 			hex = hex
@@ -87,7 +87,7 @@
 		const b = Number.parseInt(hex.slice(4, 6), 16) || 0;
 		const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-		return luminance > 0.6 ? '#2f261b' : '#fbf2dc';
+		return luminance > 0.6 ? '#17282c' : '#f7fbfb';
 	}
 </script>
 
@@ -143,7 +143,7 @@
 									{#each slide.books as book, bi (book.id ?? bi)}
 										{@const rotation =
 											typeof book.rotation === 'number' ? book.rotation : turns[bi % turns.length]}
-										{@const color = book.color || '#e9ddcb'}
+										{@const color = book.color || '#d8e9eb'}
 										<a
 											href={book.href || '#'}
 											class="group/book relative block shrink-0 cursor-pointer transition-transform duration-300 ease-out hover:z-20 hover:-translate-y-2 hover:scale-[1.05] focus-visible:z-20 focus-visible:-translate-y-2 focus-visible:scale-[1.05] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
@@ -188,7 +188,7 @@
 					aria-current={i === index}
 					class="h-[10px] w-[10px] rounded-full transition-colors lg:h-[14px] lg:w-[14px] {i === index
 						? 'bg-primary'
-						: 'bg-primary-soft hover:bg-[#e8dccb]'}"
+						: 'bg-primary-soft hover:bg-line-strong'}"
 					onclick={() => goToSlide(i)}
 				></button>
 			{/each}

@@ -18,10 +18,10 @@
 		</p>
 		<div class="flex space-x-4">
 			<a href="#" aria-label={t('footer.appStore')}>
-				<img src="https://placehold.co/140x45/ffffff/5c4a33?text=App+Store" alt="" width="140" height="45" class="rounded" />
+				<img src="https://placehold.co/140x45/ffffff/0a3f47?text=App+Store" alt="" width="140" height="45" class="rounded" />
 			</a>
 			<a href="#" aria-label={t('footer.playStore')}>
-				<img src="https://placehold.co/140x45/ffffff/5c4a33?text=Google+Play" alt="" width="140" height="45" class="rounded" />
+				<img src="https://placehold.co/140x45/ffffff/0a3f47?text=Google+Play" alt="" width="140" height="45" class="rounded" />
 			</a>
 		</div>
 	</div>
@@ -90,13 +90,13 @@
 			</div>
 
 			<section class="flex w-full flex-col items-center gap-6 lg:flex-row lg:justify-center lg:gap-10">
-				<div class="flex w-[220px] flex-col gap-1 rounded bg-[#2e2418] p-3" aria-label={t('footer.reviewsLabel')}>
+				<div class="flex w-[220px] flex-col gap-1 rounded bg-espresso p-3" aria-label={t('footer.reviewsLabel')}>
 					<div class="flex items-center gap-1 text-sm font-bold text-white">
 						<span class="text-[#00b67a]">★</span> {t('footer.reviewsTitle')}
 					</div>
 					<div class="flex gap-0.5" aria-label={t('footer.starsLabel')}>
 						{#each Array(5) as _}
-							<span class="flex h-5 w-5 items-center justify-center bg-[#00b67a] text-[#2e2418]">
+							<span class="flex h-5 w-5 items-center justify-center bg-[#00b67a] text-espresso">
 								<Star class="h-4 w-4 fill-white text-white" strokeWidth={0} />
 							</span>
 						{/each}
@@ -110,7 +110,7 @@
 				<div class="flex shrink-0 flex-row items-center justify-center gap-2.5">
 					<a href="#" aria-label={t('footer.badgeAlt')} class="block shrink-0">
 						<img
-							src="https://placehold.co/153x71/f1e7d8/5c4a33?text=Badge"
+							src="https://placehold.co/153x71/e0eef0/0a3f47?text=Badge"
 							alt={t('footer.badgeAlt')}
 							width="153"
 							height="71"
@@ -119,7 +119,7 @@
 					</a>
 					<a href="#" aria-label={t('footer.logoAlt')} class="block shrink-0">
 						<img
-							src="https://placehold.co/66x81/f1e7d8/5c4a33?text=Logo"
+							src="https://placehold.co/66x81/e0eef0/0a3f47?text=Logo"
 							alt={t('footer.logoAlt')}
 							width="66"
 							height="81"
@@ -133,7 +133,7 @@
 					<div class="flex items-center justify-center gap-[5px]">
 						{#each Array(4) as _}
 							<img
-								src="https://placehold.co/37x24/ffffff/5c4a33?text=Card"
+								src="https://placehold.co/37x24/ffffff/0a3f47?text=Card"
 								alt={t('footer.paymentCardAlt')}
 								width="37"
 								height="24"
@@ -143,7 +143,7 @@
 					</div>
 					<div class="mt-[5px] flex items-center justify-center gap-[5px]">
 						<img
-							src="https://placehold.co/120x26/ffffff/5c4a33?text=Payments"
+							src="https://placehold.co/120x26/ffffff/0a3f47?text=Payments"
 							alt={t('footer.paymentsAlt')}
 							width="120"
 							height="26"
@@ -163,7 +163,7 @@
 					{/each}
 					<span class="flex items-center gap-1">
 						<img
-							src="https://placehold.co/30x14/efe4d4/5c4a33?text=ON"
+							src="https://placehold.co/30x14/e0eef0/0a3f47?text=ON"
 							alt=""
 							class="h-3.5 w-auto rounded-sm"
 							aria-hidden="true"
@@ -177,7 +177,7 @@
 				</div>
 				<a href="#" class="flex items-center gap-2 rounded-full bg-white px-3 py-1.5" aria-label={t('footer.languageRegion')}>
 					<img
-						src="https://placehold.co/24x18/efe4d4/5c4a33?text=AR"
+						src="https://placehold.co/24x18/e0eef0/0a3f47?text=AR"
 						alt=""
 						width="24"
 						height="18"

@@ -20,7 +20,7 @@
 	} = $props();
 
 	const tones: Record<Tone, string> = {
-		info: 'border-info-soft bg-info-soft text-green',
+		info: 'border-info-soft bg-info-soft text-primary',
 		success: 'border-green/20 bg-green/5 text-green',
 		warning: 'border-warning-soft bg-warning-soft text-amber-800',
 		error: 'border-sale/20 bg-sale/5 text-sale'

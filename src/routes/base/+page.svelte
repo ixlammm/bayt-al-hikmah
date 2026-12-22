@@ -69,12 +69,12 @@
 		...sponsoredTitles[0],
 		href: '#',
 		ctaLabel: t('sponsored.learnMore'),
-		background: '#f3ece1'
+		background: '#eef6f7'
 	};
 
 	const trustFeatures = showcase.features.map((text) => ({ text }));
 	const payments = showcase.payments.map((name) => ({
-		src: `https://placehold.co/37x25/ffffff/5c4a33?text=${name}`,
+		src: `https://placehold.co/37x25/ffffff/0a3f47?text=${name}`,
 		alt: t('footer.paymentCardAlt')
 	}));
 

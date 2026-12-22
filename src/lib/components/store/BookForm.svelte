@@ -382,7 +382,7 @@ import CategoryPicker from '#lib/components/store/CategoryPicker.svelte';
 						class:opacity-40={removedImages.includes(image.id)}
 					>
 						<img
-							src={image.url || 'https://placehold.co/200x300/f7f3eb/736b61?text=Book'}
+							src={image.url || 'https://placehold.co/200x300/eef6f7/0b5a66?text=Book'}
 							alt=""
 							style={imageIndex === 0 ? blurStyle(book.cover_blur) : undefined}
 							class="h-full w-full object-cover"

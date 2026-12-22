@@ -6,7 +6,7 @@
 
 <div class="col-span-1 w-full px-4 lg:col-span-2 lg:px-0">
 	<div
-		class="flex flex-col items-start gap-5 rounded-xl border border-[#e4d7c3] bg-primary-tint p-6 md:flex-row md:items-center md:justify-between lg:p-8"
+		class="flex flex-col items-start gap-5 rounded-xl border border-line bg-primary-tint p-6 md:flex-row md:items-center md:justify-between lg:p-8"
 	>
 		<div class="flex items-start gap-4">
 			<span class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-deep sm:flex">
@@ -14,8 +14,8 @@
 			</span>
 			<div>
 				<p class="text-xs font-bold text-primary">{t('seller.eyebrow')}</p>
-				<h2 class="mt-1 font-serif text-2xl leading-snug font-bold text-[#3d3022]">{t('seller.title')}</h2>
-				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-[#5c4a33]">
+				<h2 class="mt-1 font-serif text-2xl leading-snug font-bold text-ink">{t('seller.title')}</h2>
+				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
 					{t('seller.body')}
 				</p>
 			</div>

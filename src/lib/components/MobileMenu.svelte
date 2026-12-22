@@ -44,7 +44,7 @@
 				</div>
 
 				<nav class="flex-1 px-4" aria-label={t('mobileMenu.nav')}>
-					<ul class="mt-0.5 flex flex-col divide-y-[0.5px] divide-[#faf6ef]">
+					<ul class="mt-0.5 flex flex-col divide-y-[0.5px] divide-[#eef6f7]">
 						{#each items as item}
 							<li>
 								{#if item.groups?.length}
@@ -58,7 +58,7 @@
 														{item.label}
 													</span>
 													<span
-														class="flex h-5 w-5 items-center justify-center rounded bg-[#faf6ef] p-0.5 text-[#333]"
+														class="flex h-5 w-5 items-center justify-center rounded bg-[#eef6f7] p-0.5 text-[#333]"
 													>
 														<Plus class="h-4 w-4 group-data-[state=open]:hidden" strokeWidth={3} />
 														<Minus class="hidden h-4 w-4 group-data-[state=open]:block" strokeWidth={3} />
@@ -107,7 +107,7 @@
 				</nav>
 
 				<div class="flex shrink-0 flex-col gap-2 bg-white px-4 pt-2 pb-4 shadow-[0px_-2px_0.5px_rgba(249,244,255,0.75)]">
-					<div class="flex items-center gap-2 rounded bg-[#faf6ef] px-2 py-3 text-xs leading-relaxed text-[#333]">
+					<div class="flex items-center gap-2 rounded bg-[#eef6f7] px-2 py-3 text-xs leading-relaxed text-[#333]">
 						<div class="flex min-w-0 flex-1 items-center gap-1">
 							<Store class="h-5 w-5 shrink-0" strokeWidth={1.7} />
 							<p class="min-w-0 flex-1">{t('mobileMenu.discover')}</p>

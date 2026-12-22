@@ -41,12 +41,12 @@ export type SponsoredTitle = {
 };
 
 const palettes = [
-	['e9ddcb', '5c4a33'],
-	['d8c7ae', '4a3a28'],
-	['f1e7d8', '6b563d'],
-	['cbb79d', '3d3022'],
-	['e3d4bf', '5c4a33'],
-	['f5ede1', '7a6147']
+	['d9e8ea', '0a3f47'],
+	['c8dde0', '173a42'],
+	['e6f1f2', '2d5d66'],
+	['bcd4d8', '0d2b30'],
+	['d2e4e6', '1c4d55'],
+	['eef6f7', '3b6b73']
 ] as const;
 
 function cover(n: number, width = 300, height = 450) {
@@ -75,8 +75,8 @@ export const featuredLists: ListRow[] = content.featuredLists.map((list, i) => (
 
 export const sponsoredTitles: SponsoredTitle[] = content.sponsoredTitles.map((item) => ({
 	...item,
-	bg: '#f3ece1',
-	image: 'https://placehold.co/600x470/efe4d4/5c4a33?text=Sponsored'
+	bg: '#eef6f7',
+	image: 'https://placehold.co/600x470/e0eef0/0a3f47?text=Sponsored'
 }));
 
 export const listRows: ListRow[] = content.rowTitles.map((title, i) => ({
