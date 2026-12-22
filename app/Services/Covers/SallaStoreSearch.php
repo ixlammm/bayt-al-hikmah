@@ -338,6 +338,7 @@ class SallaStoreSearch
 
         return [
             'id' => $store['key'].':'.$productId,
+            'platform' => 'salla',
             'store' => $store['key'],
             'store_identifier' => $store['store_identifier'],
             'product_id' => $productId,

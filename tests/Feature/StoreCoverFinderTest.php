@@ -472,6 +472,85 @@ HTML;
         Http::assertSent(fn (Request $request) => $request->url() === 'https://cdn.salla.sa/original.jpg');
     }
 
+    public function test_it_upgrades_a_matched_salla_product_to_a_better_gallery_image(): void
+    {
+        Storage::fake('public');
+
+        [$import, $candidate] = $this->candidate();
+        $png = base64_decode(self::PNG);
+        Storage::disk('public')->put($candidate->cover_path, $png);
+
+        config([
+            'covers.stores' => [[
+                'key' => 'ibnaljawzi',
+                'store_identifier' => '551154196',
+                'origin' => 'https://ibnaljawzi.com',
+            ]],
+        ]);
+
+        $galleryHtml = "<salla-slider id=\"details-slider-42\" data-images='"
+            .'[{&quot;url&quot;:&quot;https://cdn.salla.sa/search.jpg&quot;},'
+            .'{&quot;url&quot;:&quot;https://cdn.salla.sa/gallery-2.jpg&quot;}]'
+            ."'></salla-slider>";
+
+        Http::fake([
+            'https://api.salla.dev/store/v1/products*' => Http::response(['data' => [[
+                'id' => '42',
+                'name' => 'قلب الأدلة على الطوائف المضلة',
+                'url' => 'https://ibnaljawzi.com/ReBwbz',
+                'image' => ['url' => 'https://cdn.salla.sa/search.jpg'],
+                'original_image' => 'https://cdn.salla.sa/search.jpg',
+            ]]]),
+            'https://cdn.salla.sa/*' => Http::response($png),
+            'https://ibnaljawzi.com/ReBwbz' => Http::response($galleryHtml),
+        ]);
+
+        $matcher = Mockery::mock(CoverMatcher::class);
+        $matcher->shouldReceive('bestMatches')->twice()->andReturnUsing(function (array $requests) {
+            $key = array_key_first($requests);
+            $request = $requests[$key];
+            $ids = array_column($request['candidates'], 'id');
+
+            if (in_array('ibnaljawzi:42#1', $ids, true)) {
+                return [$key => [
+                    'id' => 'ibnaljawzi:42#1',
+                    'score' => 250.0,
+                    'inliers' => 200,
+                    'good_matches' => 250,
+                    'inlier_ratio' => 0.8,
+                    'correlation' => 0.95,
+                    'coverage' => 0.6,
+                    'area_fraction' => 0.3,
+                    'quality' => 0.97,
+                    'width' => 1100,
+                    'height' => 1600,
+                ]];
+            }
+
+            return [$key => [
+                'id' => 'ibnaljawzi:42',
+                'score' => 110.0,
+                'inliers' => 100,
+                'good_matches' => 150,
+                'inlier_ratio' => 0.66,
+                'correlation' => 0.75,
+                'coverage' => 0.5,
+                'area_fraction' => 0.4,
+                'quality' => 0.5,
+                'width' => 500,
+                'height' => 700,
+            ]];
+        });
+        $this->app->instance(CoverMatcher::class, $matcher);
+
+        $result = app(StoreCoverFinder::class)->find($import, $candidate);
+
+        $this->assertNotNull($result);
+        $this->assertSame('https://cdn.salla.sa/gallery-2.jpg', $result['match']['image_url']);
+        $this->assertSame(0.97, $result['match']['quality']);
+        $this->assertSame(200, $result['match']['inliers']);
+    }
+
     public function test_it_returns_null_when_the_matcher_finds_nothing_or_fails(): void
     {
         Storage::fake('public');

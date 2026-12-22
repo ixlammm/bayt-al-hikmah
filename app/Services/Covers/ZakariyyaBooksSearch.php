@@ -233,6 +233,7 @@ class ZakariyyaBooksSearch implements StoreSearch
 
             $products[] = [
                 'id' => $store['key'].':'.$productId,
+                'platform' => 'zakariyyabooks',
                 'store' => $store['key'],
                 'store_identifier' => (string) ($store['store_identifier'] ?? ''),
                 'product_id' => $productId,

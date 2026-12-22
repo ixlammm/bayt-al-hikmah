@@ -257,7 +257,10 @@ SIFT + RANSAC homography, robust to perspective, rotation, colour changes and
 multi-book photos) through `App\Services\Covers\CoverMatcher`. When the same book matches in several
 stores, the service scores cover quality (resolution, book-cover aspect ratio
 and clean border) and the matcher picks the best-quality matched cover,
-weighting match strength so weak false positives do not win. On a match
+weighting match strength so weak false positives do not win. Salla product
+pages are also inspected for their `data-images` gallery so multi-image
+products can match or upgrade to a better gallery image than the search
+thumbnail. On a match
 the searched store cover replaces the Telegram photo and the chosen product
 metadata is stored in `telegram_import_books.source_match`; otherwise the
 Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API

@@ -259,6 +259,7 @@ class MaisonEnnourSearch implements StoreSearch
 
             $products[] = [
                 'id' => $store['key'].':'.$productId,
+                'platform' => 'maisondennour',
                 'store' => $store['key'],
                 'store_identifier' => (string) ($store['store_identifier'] ?? ''),
                 'product_id' => $productId,
