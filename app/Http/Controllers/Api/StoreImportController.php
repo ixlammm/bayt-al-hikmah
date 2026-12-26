@@ -9,6 +9,7 @@ use App\Models\Book;
 use App\Models\Library;
 use App\Models\TelegramImport;
 use App\Models\TelegramImportBook;
+use App\Services\Covers\CoverNormalizer;
 use App\Support\BookPresenter;
 use App\Support\Media;
 use App\Support\Telegram\ChannelName;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 /**
  * A store owner's Telegram imports. Everything is scoped to the library
@@ -123,8 +125,12 @@ class StoreImportController extends Controller
         ]);
     }
 
-    public function confirm(Request $request, TelegramImport $import, BookPresenter $presenter): JsonResponse
-    {
+    public function confirm(
+        Request $request,
+        TelegramImport $import,
+        BookPresenter $presenter,
+        CoverNormalizer $normalizer
+    ): JsonResponse {
         $library = $this->library($request);
 
         if (! $library) {
@@ -224,10 +230,64 @@ class StoreImportController extends Controller
             return $books;
         });
 
-        $created->each(function (Book $book) use ($import) {
-            $this->attachCover($book, $import);
+        $createdCandidates = $import->candidates()
+            ->whereIn('book_id', $created->pluck('id'))
+            ->get()
+            ->keyBy('book_id');
+
+        $pendingCovers = [];
+
+        foreach ($created as $book) {
+            /** @var TelegramImportBook|null $candidate */
+            $candidate = $createdCandidates->get($book->id);
+            $source = $candidate?->cover_path;
+
+            if (! $candidate || ! is_string($source) || $source === '') {
+                continue;
+            }
+
+            if (! Storage::disk('public')->exists($source)) {
+                continue;
+            }
+
+            $bytes = Storage::disk('public')->get($source);
+
+            if (! is_string($bytes) || $bytes === '') {
+                continue;
+            }
+
+            $pendingCovers[$book->id] = [
+                'candidate' => $candidate,
+                'source' => $source,
+                'bytes' => $bytes,
+            ];
+        }
+
+        $normalizedCovers = [];
+
+        if ($pendingCovers !== []) {
+            try {
+                $normalizedCovers = $normalizer->normalizeMany(
+                    array_map(fn (array $item) => $item['bytes'], $pendingCovers)
+                );
+            } catch (Throwable) {
+                $normalizedCovers = [];
+            }
+        }
+
+        foreach ($created as $book) {
+            if (isset($pendingCovers[$book->id])) {
+                $pending = $pendingCovers[$book->id];
+                $this->attachCover(
+                    $book,
+                    $pending['candidate'],
+                    $pending['source'],
+                    $normalizedCovers[$book->id] ?? null
+                );
+            }
+
             $book->load(['category', 'authors', 'images']);
-        });
+        }
 
         // Covers of candidates the owner skipped are no longer needed.
         Storage::disk('public')->deleteDirectory('imports/'.$import->id);
@@ -323,28 +383,34 @@ class StoreImportController extends Controller
         }
     }
 
-    private function attachCover(Book $book, TelegramImport $import): void
-    {
-        $candidate = $import->candidates()->where('book_id', $book->id)->first();
-
-        if (! $candidate || ! $candidate->cover_path) {
-            return;
-        }
-
-        $source = $candidate->cover_path;
-
-        if (! Storage::disk('public')->exists($source)) {
-            return;
-        }
-
-        $extension = pathinfo($source, PATHINFO_EXTENSION) ?: 'jpg';
+    /** @param array{bytes: string, extension: string}|null $normalized */
+    private function attachCover(
+        Book $book,
+        TelegramImportBook $candidate,
+        string $source,
+        ?array $normalized
+    ): void {
         $directory = "books/{$book->id}";
-        $target = "{$directory}/cover.{$extension}";
-
         Storage::disk('public')->makeDirectory($directory);
+        $target = null;
 
-        if (! Storage::disk('public')->move($source, $target)) {
-            return;
+        if ($normalized !== null) {
+            $target = "{$directory}/cover.{$normalized['extension']}";
+
+            if (! Storage::disk('public')->put($target, $normalized['bytes'])) {
+                $target = null;
+            } elseif ($source !== $target) {
+                Storage::disk('public')->delete($source);
+            }
+        }
+
+        if ($target === null) {
+            $extension = pathinfo($source, PATHINFO_EXTENSION) ?: 'jpg';
+            $target = "{$directory}/cover.{$extension}";
+
+            if (! Storage::disk('public')->move($source, $target)) {
+                return;
+            }
         }
 
         $book->images()->create([

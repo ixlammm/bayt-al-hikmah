@@ -10,6 +10,7 @@ use App\Models\Library;
 use App\Models\PointTransaction;
 use App\Models\TelegramImport;
 use App\Models\TelegramImportBook;
+use App\Services\Covers\CoverNormalizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
@@ -218,6 +219,70 @@ class StoreImportApiTest extends TestCase
         $this->assertSame(1, Book::query()->count());
     }
 
+    public function test_confirm_normalizes_the_imported_cover_before_attaching_it(): void
+    {
+        $import = TelegramImport::factory()->create([
+            'library_id' => $this->library->id,
+            'channel' => 'ilmsafi',
+            'status' => TelegramImport::STATUS_REVIEW,
+            'books_found' => 1,
+            'points_spent' => 25,
+        ]);
+
+        $source = $this->jpegBytes([35, 35, 35]);
+        $normalized = $this->jpegBytes([140, 120, 100], 80, 120);
+
+        Storage::disk('public')->put('imports/'.$import->id.'/candidate-1.jpg', $source);
+        $candidate = TelegramImportBook::factory()->create([
+            'telegram_import_id' => $import->id,
+            'library_id' => $this->library->id,
+            'message_id' => 101,
+            'book_index' => 0,
+            'title' => 'كتاب',
+            'cover_path' => 'imports/'.$import->id.'/candidate-1.jpg',
+            'author_matches' => [],
+        ]);
+
+        $normalizer = new class($normalized) implements CoverNormalizer
+        {
+            public function __construct(private readonly string $normalized) {}
+
+            public function normalize(string $image): ?array
+            {
+                return ['bytes' => $this->normalized, 'extension' => 'jpg'];
+            }
+
+            public function normalizeMany(array $images): array
+            {
+                $results = [];
+
+                foreach (array_keys($images) as $key) {
+                    $results[$key] = ['bytes' => $this->normalized, 'extension' => 'jpg'];
+                }
+
+                return $results;
+            }
+        };
+        $this->app->instance(CoverNormalizer::class, $normalizer);
+
+        $this->postJson('/api/store/imports/'.$import->id.'/confirm', [
+            'books' => [[
+                'id' => $candidate->id,
+                'title' => 'كتاب',
+                'category_id' => $this->category->id,
+                'authors' => [],
+                'volumes_count' => 1,
+            ]],
+        ], $this->firebaseHeaders())->assertOk();
+
+        $book = Book::query()->firstOrFail();
+        $image = $book->images->first();
+        $this->assertNotNull($image);
+        $this->assertSame('books/'.$book->id.'/cover.jpg', $image->path);
+        $this->assertSame($normalized, Storage::disk('public')->get($image->path));
+        $this->assertNull($candidate->fresh()->cover_path);
+    }
+
     public function test_show_returns_candidates_while_the_import_is_still_extracting(): void
     {
         $import = TelegramImport::factory()->create([
@@ -299,5 +364,19 @@ class StoreImportApiTest extends TestCase
             ->assertJsonPath('points_balance', 475)
             ->assertJsonPath('telegram_book_cost', 25)
             ->assertJsonPath('transactions.0.points', -25);
+    }
+
+    /** @param array{int, int, int} $rgb */
+    private function jpegBytes(array $rgb, int $width = 64, int $height = 96): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        $color = imagecolorallocate($image, ...$rgb);
+        imagefill($image, 0, 0, $color);
+        ob_start();
+        imagejpeg($image, null, 85);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        return (string) $bytes;
     }
 }

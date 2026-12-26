@@ -7,7 +7,9 @@ use App\Services\Ai\DeepSeekClient;
 use App\Services\Ai\FallbackAiClient;
 use App\Services\Ai\GeminiClient;
 use App\Services\Covers\CoverMatcher;
+use App\Services\Covers\CoverNormalizer;
 use App\Services\Covers\HttpCoverMatcher;
+use App\Services\Covers\HttpCoverNormalizer;
 use App\Services\Covers\PartnerStoreSearch;
 use App\Services\Covers\StoreSearch;
 use App\Services\Embeddings\EmbeddingClient;
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
             'ai.gemini.key',
         ));
         $this->app->bind(CoverMatcher::class, HttpCoverMatcher::class);
+        $this->app->bind(CoverNormalizer::class, HttpCoverNormalizer::class);
         $this->app->bind(StoreSearch::class, PartnerStoreSearch::class);
         $this->app->bind(EmbeddingClient::class, Model2VecClient::class);
     }

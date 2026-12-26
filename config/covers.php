@@ -75,6 +75,15 @@ return [
     'matcher_token' => env('COVER_MATCHER_TOKEN'),
     'matcher_timeout' => (int) env('COVER_MATCHER_TIMEOUT', 60),
 
+    /*
+     * Brightness/illumination normalization lives on the same covers service.
+     * Falls back to the original cover when the service is unavailable.
+     */
+    'normalizer_url' => env('COVER_NORMALIZER_URL') ?: env('COVER_MATCHER_URL', 'http://127.0.0.1:8092'),
+    'normalizer_token' => env('COVER_NORMALIZER_TOKEN') ?: env('COVER_MATCHER_TOKEN'),
+    'normalizer_timeout' => (int) env('COVER_NORMALIZER_TIMEOUT', 30),
+    'normalizer_concurrency' => (int) env('COVER_NORMALIZER_CONCURRENCY', 4),
+
     'search_concurrency' => (int) env('COVER_SEARCH_CONCURRENCY', 8),
     'download_concurrency' => (int) env('COVER_DOWNLOAD_CONCURRENCY', 8),
     'matcher_concurrency' => (int) env('COVER_MATCHER_CONCURRENCY', 2),

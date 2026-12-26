@@ -270,8 +270,16 @@ products can match or upgrade to a better gallery image than the search
 thumbnail. On a match
 the searched store cover replaces the Telegram photo and the chosen product
 metadata is stored in `telegram_import_books.source_match`; otherwise the
-Telegram photo stays. Run `docker compose -f covers/compose.dev.yml up`; the API
-uses `COVER_MATCHER_URL` and `COVER_MATCHER_TOKEN`.
+Telegram photo stays. Imported covers are then brightness-normalized by the
+same covers service (`POST /normalize`: smooth illumination flattening so the
+whole cover has even brightness, percentile tone stretching, and a mild
+saturation lift) through `App\Services\Covers\HttpCoverNormalizer` when the
+owner confirms the import. The original cover stays untouched if the service is
+unavailable. Backfill existing imported covers with
+`./bin/php artisan covers:normalize --source=telegram` (supports `--book=ID`
+and `--dry-run`). Run `docker compose -f covers/compose.dev.yml up --build`;
+the API uses `COVER_MATCHER_URL` and `COVER_MATCHER_TOKEN` (optionally
+`COVER_NORMALIZER_URL` / `COVER_NORMALIZER_TOKEN`).
 
 AI fallback: `App\Services\Ai\FallbackAiClient` runs DeepSeek first
 (`DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, default `deepseek-flash`) and retries
@@ -303,6 +311,7 @@ search, candidate image downloads and cover matching run in parallel chunks
   using `config/catalogue.php` aliases for shortened names; `--delete-manual` removes the hand-made
   authors afterwards and leaves unmatched names as text
 - `app/Services/SiteContent.php` — builds the API payload
+- `app/Services/Covers/{CoverNormalizer,HttpCoverNormalizer}.php` — brightness/illumination normalization through the covers service; `app/Console/Commands/NormalizeCovers.php` backfills existing covers
 - `app/Http/Controllers/Api/CategoryController.php` — the `/api/categories/{slug}` payload
 - `app/Http/Controllers/Admin/*` — dashboard, menu, top bar, category, library and book CRUD
 - `resources/views/admin/*` — Blade UI (`layouts/app.blade.php` holds the sidebar shell)
