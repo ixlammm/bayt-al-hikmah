@@ -19,6 +19,7 @@ class CoverNormalizerTest extends TestCase
     public function test_http_normalizer_posts_the_cover_and_returns_normalized_bytes(): void
     {
         config([
+            'covers.normalizer_enabled' => true,
             'covers.normalizer_url' => 'http://covers.test',
             'covers.normalizer_token' => 'secret-token',
         ]);
@@ -45,9 +46,25 @@ class CoverNormalizerTest extends TestCase
             && $request['image'] === base64_encode($source));
     }
 
+    public function test_http_normalizer_is_disabled_by_default(): void
+    {
+        config([
+            'covers.normalizer_enabled' => false,
+            'covers.normalizer_url' => 'http://covers.test',
+            'covers.normalizer_token' => 'secret-token',
+        ]);
+
+        Http::fake(['*' => Http::response(['image' => 'should-not-be-called'])]);
+
+        $this->assertNull(app(HttpCoverNormalizer::class)->normalize($this->jpegBytes([40, 40, 40])));
+        $this->assertSame([], app(HttpCoverNormalizer::class)->normalizeMany(['a' => $this->jpegBytes([40, 40, 40])]));
+        Http::assertNothingSent();
+    }
+
     public function test_http_normalizer_skips_invalid_images_and_falls_back_on_failure(): void
     {
         config([
+            'covers.normalizer_enabled' => true,
             'covers.normalizer_url' => 'http://covers.test',
             'covers.normalizer_token' => 'secret-token',
         ]);
@@ -64,6 +81,7 @@ class CoverNormalizerTest extends TestCase
     {
         Storage::fake('public');
         config([
+            'covers.normalizer_enabled' => true,
             'covers.normalizer_url' => 'http://covers.test',
             'covers.normalizer_token' => 'secret-token',
         ]);

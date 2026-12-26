@@ -20,6 +20,12 @@ class NormalizeCovers extends Command
 
     public function handle(CoverNormalizer $normalizer): int
     {
+        if (! config('covers.normalizer_enabled', false)) {
+            $this->warn('Cover normalization is disabled. Set COVER_NORMALIZE_ENABLED=true to enable it.');
+
+            return self::SUCCESS;
+        }
+
         $query = Book::query()->with('images');
 
         $bookOption = $this->option('book');

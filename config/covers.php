@@ -76,9 +76,11 @@ return [
     'matcher_timeout' => (int) env('COVER_MATCHER_TIMEOUT', 60),
 
     /*
-     * Brightness/illumination normalization lives on the same covers service.
-     * Falls back to the original cover when the service is unavailable.
+     * Brightness/illumination/palette normalization lives on the same covers
+     * service. Disabled by default; set COVER_NORMALIZE_ENABLED=true to use it.
+     * Falls back to the original cover when disabled or unavailable.
      */
+    'normalizer_enabled' => filter_var(env('COVER_NORMALIZE_ENABLED', false), FILTER_VALIDATE_BOOL),
     'normalizer_url' => env('COVER_NORMALIZER_URL') ?: env('COVER_MATCHER_URL', 'http://127.0.0.1:8092'),
     'normalizer_token' => env('COVER_NORMALIZER_TOKEN') ?: env('COVER_MATCHER_TOKEN'),
     'normalizer_timeout' => (int) env('COVER_NORMALIZER_TIMEOUT', 30),

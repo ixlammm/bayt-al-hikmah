@@ -21,6 +21,10 @@ class HttpCoverNormalizer implements CoverNormalizer
 
     public function normalizeMany(array $images): array
     {
+        if (! config('covers.normalizer_enabled', false)) {
+            return [];
+        }
+
         $payloads = [];
 
         foreach ($images as $key => $image) {
