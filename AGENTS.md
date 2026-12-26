@@ -279,8 +279,8 @@ colour keeping its real hue and only shifting luminance when text contrast is
 too low (neutral grey backgrounds deepen to near-black behind light text,
 coloured backgrounds stay rich), foreground colours are pushed 1.5x away from
 the background luminance and kept vivid/palette-clean, same-hue foreground
-shades merge into one clean text/ink colour per hue group (sampled from pixels
-furthest from the background so edge blends don't shift the hue), isolated small specks far from text/
+shades merge into one clean text/ink colour per hue group (the most chromatic
+interior cluster, so highlights/edge blends don't wash gold to cream/peach), isolated small specks far from text/
 ornament cores are absorbed into the background, up to 2x/1600px with
 anti-aliased edges) through
 `App\Services\Covers\HttpCoverNormalizer` when the owner confirms the import. The original cover stays untouched if the service is
