@@ -124,7 +124,7 @@ shared with `/api/books/{id}`, `/api/libraries/{slug}`, `/api/search` and `/api/
       "details_html": "<p>…</p>",
       "index": [{ "title": "المجلد الأول", "children": [] }],
       "cover": "https://…",
-      "cover_blur": "data:image/jpeg;base64,…",
+      "cover_blur": "data:image/webp;base64,…",
       "images": ["https://…"],
       "authors": ["ابن كثير"],
       "categories": [{ "name": "التفسير الكامل", "slug": "tafsir-kamil" }],

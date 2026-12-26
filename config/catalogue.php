@@ -8,7 +8,7 @@ return [
     /*
      * Width in pixels of the tiny blurred cover preview returned as a data URL.
      */
-    'cover_blur_width' => (int) env('CATALOGUE_COVER_BLUR_WIDTH', 16),
+    'cover_blur_width' => (int) env('CATALOGUE_COVER_BLUR_WIDTH', 48),
 
     'paper_qualities' => [
         'شاموا',

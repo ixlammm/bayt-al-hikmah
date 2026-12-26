@@ -24,11 +24,11 @@ class CoverBlurTest extends TestCase
 
         $book->refresh();
         $this->assertNotNull($book->cover_blur);
-        $this->assertStringStartsWith('data:image/jpeg;base64,', $book->cover_blur);
-        $bytes = base64_decode(substr($book->cover_blur, strlen('data:image/jpeg;base64,')));
+        $this->assertMatchesRegularExpression('#^data:image/(webp|jpeg);base64,#', $book->cover_blur);
+        $bytes = base64_decode(substr($book->cover_blur, strpos($book->cover_blur, ',') + 1));
         $size = getimagesizefromstring($bytes);
         $this->assertNotFalse($size);
-        $this->assertSame(16, $size[0]);
+        $this->assertSame(48, $size[0]);
         $this->assertGreaterThan(0, $size[1]);
 
         $public = app(PublicBookPresenter::class)->payload($book->fresh(['images', 'library', 'authors', 'category', 'categories']));
@@ -63,7 +63,7 @@ class CoverBlurTest extends TestCase
         $blur = $book->coverBlur();
 
         $this->assertNotNull($blur);
-        $this->assertStringStartsWith('data:image/jpeg;base64,', $blur);
+        $this->assertMatchesRegularExpression('#^data:image/(webp|jpeg);base64,#', $blur);
         $this->assertSame($blur, $book->fresh()->cover_blur);
     }
 
