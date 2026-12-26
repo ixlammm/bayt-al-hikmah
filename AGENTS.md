@@ -275,8 +275,9 @@ same covers service (`POST /normalize`: smooth illumination flattening so the
 whole cover has even brightness, percentile tone stretching, a mild
 saturation lift, and palette reconstruction for detected low-colour graphic
 covers: huge connected background areas of close colours are merged into one
-high-contrast colour chosen against the text colour, foreground colours stay
-palette-clean, up to 2x/1600px with anti-aliased edges) through
+colour keeping its real hue and only shifting luminance when text contrast is
+too low, foreground colours stay vivid/palette-clean, up to 2x/1600px with
+anti-aliased edges) through
 `App\Services\Covers\HttpCoverNormalizer` when the owner confirms the import. The original cover stays untouched if the service is
 unavailable. Backfill existing imported covers with
 `./bin/php artisan covers:normalize --source=telegram` (supports `--book=ID`
