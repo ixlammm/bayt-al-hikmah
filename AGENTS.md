@@ -272,9 +272,10 @@ the searched store cover replaces the Telegram photo and the chosen product
 metadata is stored in `telegram_import_books.source_match`; otherwise the
 Telegram photo stays. Imported covers are then brightness-normalized by the
 same covers service (`POST /normalize`: smooth illumination flattening so the
-whole cover has even brightness, percentile tone stretching, and a mild
-saturation lift) through `App\Services\Covers\HttpCoverNormalizer` when the
-owner confirms the import. The original cover stays untouched if the service is
+whole cover has even brightness, percentile tone stretching, a mild
+saturation lift, and palette reconstruction for detected low-colour graphic
+covers: 3–6 Lab colours, up to 2x/1600px, anti-aliased edges) through
+`App\Services\Covers\HttpCoverNormalizer` when the owner confirms the import. The original cover stays untouched if the service is
 unavailable. Backfill existing imported covers with
 `./bin/php artisan covers:normalize --source=telegram` (supports `--book=ID`
 and `--dry-run`). Run `docker compose -f covers/compose.dev.yml up --build`;
