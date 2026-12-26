@@ -32,6 +32,7 @@ x-api-environment: &api-environment
   MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}
   COVER_MATCHER_URL: http://covers:8092
   COVER_MATCHER_TOKEN: ${COVER_MATCHER_TOKEN:?set COVER_MATCHER_TOKEN in deploy/.env}
+  COVER_NORMALIZE_ENABLED: ${COVER_NORMALIZE_ENABLED:-false}
   IPGUARD_URL: http://ipguard:8100
   IPGUARD_ENABLED: 'true'
   IPGUARD_FAIL_OPEN: 'true'
