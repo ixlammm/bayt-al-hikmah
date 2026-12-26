@@ -277,7 +277,9 @@ saturation lift, and palette reconstruction for detected low-colour graphic
 covers: huge connected background areas of close colours are merged into one
 colour keeping its real hue and only shifting luminance when text contrast is
 too low, foreground colours are pushed away from the background luminance and
-kept vivid/palette-clean, up to 2x/1600px with anti-aliased edges) through
+kept vivid/palette-clean, isolated small foreground specks far from text/
+ornament cores are absorbed into the background, up to 2x/1600px with
+anti-aliased edges) through
 `App\Services\Covers\HttpCoverNormalizer` when the owner confirms the import. The original cover stays untouched if the service is
 unavailable. Backfill existing imported covers with
 `./bin/php artisan covers:normalize --source=telegram` (supports `--book=ID`
