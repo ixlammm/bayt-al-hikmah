@@ -274,7 +274,9 @@ Telegram photo stays. Imported covers are then brightness-normalized by the
 same covers service (`POST /normalize`: smooth illumination flattening so the
 whole cover has even brightness, percentile tone stretching, a mild
 saturation lift, and palette reconstruction for detected low-colour graphic
-covers: 3–6 Lab colours, up to 2x/1600px, anti-aliased edges) through
+covers: huge connected background areas of close colours are merged into one
+high-contrast colour chosen against the text colour, foreground colours stay
+palette-clean, up to 2x/1600px with anti-aliased edges) through
 `App\Services\Covers\HttpCoverNormalizer` when the owner confirms the import. The original cover stays untouched if the service is
 unavailable. Backfill existing imported covers with
 `./bin/php artisan covers:normalize --source=telegram` (supports `--book=ID`
