@@ -283,10 +283,12 @@ shades merge into one clean text/ink colour per hue group (the most chromatic
 interior cluster, so highlights/edge blends don't wash gold to cream/peach), isolated small specks far from text/
 ornament cores are absorbed into the background, up to 2x/1600px with
 anti-aliased edges) through
-`App\Services\Covers\HttpCoverNormalizer` when the owner confirms the import. This normalization is opt-in and disabled by
-default (`COVER_NORMALIZE_ENABLED=false` in the env; set `true` to enable).
-The original cover stays untouched when disabled or when the service is
-unavailable. Backfill existing imported covers with
+`App\Services\Covers\HttpCoverNormalizer` when the owner confirms the import. Brightness normalization is on by default
+(`COVER_NORMALIZE_ENABLED=true`); set it to `false` to skip normalization
+entirely. Palette/background/text reconstruction and noise cleanup are opt-in
+via `COVER_RECONSTRUCT_ENABLED=true` (off by default; sent to the covers
+service as `reconstruct_palette`). The original cover stays untouched when
+disabled or when the service is unavailable. Backfill existing imported covers with
 `./bin/php artisan covers:normalize --source=telegram` (supports `--book=ID`
 and `--dry-run`). Run `docker compose -f covers/compose.dev.yml up --build`;
 the API uses `COVER_MATCHER_URL` and `COVER_MATCHER_TOKEN` (optionally

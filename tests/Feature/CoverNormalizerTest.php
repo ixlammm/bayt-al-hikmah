@@ -20,6 +20,7 @@ class CoverNormalizerTest extends TestCase
     {
         config([
             'covers.normalizer_enabled' => true,
+            'covers.reconstructor_enabled' => false,
             'covers.normalizer_url' => 'http://covers.test',
             'covers.normalizer_token' => 'secret-token',
         ]);
@@ -43,10 +44,34 @@ class CoverNormalizerTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request->url() === 'http://covers.test/normalize'
             && $request->hasHeader('Authorization', 'Bearer secret-token')
-            && $request['image'] === base64_encode($source));
+            && $request['image'] === base64_encode($source)
+            && $request['reconstruct_palette'] === false);
     }
 
-    public function test_http_normalizer_is_disabled_by_default(): void
+    public function test_http_normalizer_requests_reconstruction_only_when_enabled(): void
+    {
+        config([
+            'covers.normalizer_enabled' => true,
+            'covers.reconstructor_enabled' => true,
+            'covers.normalizer_url' => 'http://covers.test',
+            'covers.normalizer_token' => 'secret-token',
+        ]);
+
+        $source = $this->jpegBytes([40, 40, 40]);
+
+        Http::fake([
+            'http://covers.test/normalize' => Http::response([
+                'image' => base64_encode($source),
+                'extension' => 'jpg',
+            ]),
+        ]);
+
+        app(HttpCoverNormalizer::class)->normalize($source);
+
+        Http::assertSent(fn (Request $request) => $request['reconstruct_palette'] === true);
+    }
+
+    public function test_http_normalizer_respects_disabled_master_switch(): void
     {
         config([
             'covers.normalizer_enabled' => false,
@@ -65,6 +90,7 @@ class CoverNormalizerTest extends TestCase
     {
         config([
             'covers.normalizer_enabled' => true,
+            'covers.reconstructor_enabled' => false,
             'covers.normalizer_url' => 'http://covers.test',
             'covers.normalizer_token' => 'secret-token',
         ]);
@@ -82,6 +108,7 @@ class CoverNormalizerTest extends TestCase
         Storage::fake('public');
         config([
             'covers.normalizer_enabled' => true,
+            'covers.reconstructor_enabled' => false,
             'covers.normalizer_url' => 'http://covers.test',
             'covers.normalizer_token' => 'secret-token',
         ]);

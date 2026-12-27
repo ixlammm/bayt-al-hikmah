@@ -32,7 +32,10 @@ class HttpCoverNormalizer implements CoverNormalizer
                 continue;
             }
 
-            $payloads[$key] = ['image' => base64_encode($image)];
+            $payloads[$key] = [
+                'image' => base64_encode($image),
+                'reconstruct_palette' => (bool) config('covers.reconstructor_enabled', false),
+            ];
         }
 
         if ($payloads === []) {
