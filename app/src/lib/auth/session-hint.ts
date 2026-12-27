@@ -4,7 +4,7 @@
  * of flashing "sign in" until Firebase resolves on the client. Never used for
  * authorisation: the real session still comes from Firebase on the client.
  */
-export const SESSION_HINT_COOKIE = 'kitabok_session_hint';
+export const SESSION_HINT_COOKIE = 'bayt_al_hikmah_session_hint';
 
 export type SessionHint = {
 	signedIn: true;

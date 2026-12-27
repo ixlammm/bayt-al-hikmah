@@ -33,7 +33,7 @@ class StoreApiTest extends TestCase
 
         openssl_pkey_export($key, $this->privateKey);
 
-        $csr = openssl_csr_new(['commonName' => 'kitabok.test'], $key, ['digest_alg' => 'sha256']);
+        $csr = openssl_csr_new(['commonName' => 'bayt-al-hikmah.test'], $key, ['digest_alg' => 'sha256']);
         $certificate = openssl_csr_sign($csr, null, $key, 1, ['digest_alg' => 'sha256']);
         openssl_x509_export($certificate, $this->certificate);
 
@@ -66,9 +66,9 @@ class StoreApiTest extends TestCase
         Library::factory()->create(['firebase_uid' => 'firebase-uid-1', 'name' => 'مكتبة الأفق']);
 
         $headers = [
-            'X-Kitabok-Internal-Secret' => 'server-secret',
-            'X-Kitabok-Uid' => 'firebase-uid-1',
-            'X-Kitabok-Email' => 'seller@example.com',
+            'X-Bayt-Al-Hikmah-Internal-Secret' => 'server-secret',
+            'X-Bayt-Al-Hikmah-Uid' => 'firebase-uid-1',
+            'X-Bayt-Al-Hikmah-Email' => 'seller@example.com',
         ];
 
         $this->getJson('/api/store', $headers)
@@ -76,8 +76,8 @@ class StoreApiTest extends TestCase
             ->assertJsonPath('store.name', 'مكتبة الأفق');
 
         $this->getJson('/api/store', [
-            'X-Kitabok-Internal-Secret' => 'wrong-secret',
-            'X-Kitabok-Uid' => 'firebase-uid-1',
+            'X-Bayt-Al-Hikmah-Internal-Secret' => 'wrong-secret',
+            'X-Bayt-Al-Hikmah-Uid' => 'firebase-uid-1',
         ])->assertUnauthorized();
     }
 
@@ -216,7 +216,7 @@ class StoreApiTest extends TestCase
 
     private function fakePicture(string $name = 'logo.png'): UploadedFile
     {
-        $path = tempnam(sys_get_temp_dir(), 'kitabok-store-picture').'.png';
+        $path = tempnam(sys_get_temp_dir(), 'bayt-al-hikmah-store-picture').'.png';
         $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
         file_put_contents($path, base64_decode($png));
 

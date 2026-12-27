@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         User::updateOrCreate(
-            ['email' => env('ADMIN_EMAIL', 'admin@kitabok.test')],
+            ['email' => env('ADMIN_EMAIL', 'admin@bayt-al-hikmah.test')],
             [
                 'name' => env('ADMIN_NAME', 'Site Admin'),
                 'password' => env('ADMIN_PASSWORD', 'password'),

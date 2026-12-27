@@ -25,7 +25,7 @@ class ImportShamelaAuthors extends Command
         $this->info("Fetching {$url}…");
 
         $response = Http::withHeaders([
-            'User-Agent' => 'Kitabok/1.0 (+https://kitabok.test)',
+            'User-Agent' => 'Bayt Al Hikmah/1.0 (+https://bayt-al-hikmah.test)',
             'Accept' => 'text/html',
         ])->timeout(60)->retry(2, 1000)->get($url);
 

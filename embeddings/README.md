@@ -7,10 +7,10 @@ model distilled from BAAI/bge-m3. It runs on CPU, has no API quota, and is
 reached only by the Laravel API and worker.
 
 ```bash
-docker build -t kitabok-embeddings .
+docker build -t bayt-al-hikmah-embeddings .
 docker run --rm --network host \
   -e MODEL2VEC_TOKEN=dev-token \
-  kitabok-embeddings
+  bayt-al-hikmah-embeddings
 ```
 
 ```bash

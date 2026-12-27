@@ -1,4 +1,4 @@
-name: kitabok/appsec-overlay
+name: bayt-al-hikmah/appsec-overlay
 # Background bot challenge:
 # - Normal pages without a challenge cookie are allowed through (WAF rules still
 #   run); the app loads /__crowdsec/check in a hidden iframe to solve the

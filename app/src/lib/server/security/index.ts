@@ -77,15 +77,15 @@ interface SecurityState {
 }
 
 // Kept on globalThis so Vite's dev reload doesn't stack pollers and buckets.
-const globalState = globalThis as unknown as { __kitabokSecurity?: SecurityState };
+const globalState = globalThis as unknown as { __baytAlHikmahSecurity?: SecurityState };
 
 function state(): SecurityState {
-	globalState.__kitabokSecurity ??= {
+	globalState.__baytAlHikmahSecurity ??= {
 		limiter: new TokenBucketLimiter(),
 		bouncer: undefined,
 		pendingChallenges: new Map()
 	};
-	return globalState.__kitabokSecurity;
+	return globalState.__baytAlHikmahSecurity;
 }
 
 /** Allows an unverified page navigation while the hidden iframe solves the challenge. */
@@ -242,7 +242,7 @@ function securityLog(
 	const path = encodeURI(event.url.pathname).slice(0, 200);
 	const suffix = extra ? ` ${extra}` : '';
 	log(
-		`kitabok-security ip=${ip} status=${status} method=${event.request.method} path=${path} reason=${reason}${suffix} ua=${ua}`
+		`bayt-al-hikmah-security ip=${ip} status=${status} method=${event.request.method} path=${path} reason=${reason}${suffix} ua=${ua}`
 	);
 }
 

@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"kitabok/scraping/tgscraper"
+	"bayt-al-hikmah/scraping/tgscraper"
 )
 
 var commands = map[string]bool{

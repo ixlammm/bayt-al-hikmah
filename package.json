@@ -1,5 +1,5 @@
 {
-	"name": "kitabok",
+	"name": "bayt-al-hikmah",
 	"private": true,
 	"scripts": {
 		"dev": "concurrently -k -n api,worker,scraper,embeddings,covers,ipguard,crowdsec,admin,web,drizzle -c yellow,green,magenta,blue,cyan,red,yellow,magenta,cyan,gray \"bun run dev:api\" \"bun run dev:worker\" \"bun run dev:scraper\" \"bun run dev:embeddings\" \"bun run dev:covers\" \"bun run dev:ipguard\" \"bun run dev:crowdsec\" \"bun run dev:admin\" \"bun run dev:web\" \"bun run dev:drizzle\"",

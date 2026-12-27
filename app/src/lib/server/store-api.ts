@@ -23,9 +23,9 @@ export function storeApi(
 ): Promise<Response> {
 	const headers = new Headers(init.headers);
 	headers.set('accept', 'application/json');
-	headers.set('x-kitabok-internal-secret', INTERNAL_API_SECRET);
-	headers.set('x-kitabok-uid', user.uid);
-	if (user.email) headers.set('x-kitabok-email', user.email);
+	headers.set('x-bayt-al-hikmah-internal-secret', INTERNAL_API_SECRET);
+	headers.set('x-bayt-al-hikmah-uid', user.uid);
+	if (user.email) headers.set('x-bayt-al-hikmah-email', user.email);
 
 	return fetch(`${API_URL}/api/store${path}`, {
 		...init,

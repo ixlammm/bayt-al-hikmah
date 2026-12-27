@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"kitabok/scraping/tgscraper"
+	"bayt-al-hikmah/scraping/tgscraper"
 )
 
 type datasetItem struct {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run PHP for this project. Uses a local `php` when available, otherwise the
-# kitabok-api-dev Docker image (built from Dockerfile.dev) so the project works
+# bayt-al-hikmah-api-dev Docker image (built from Dockerfile.dev) so the project works
 # on machines without PHP installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,4 +16,4 @@ exec docker run --rm -i \
 	-e COMPOSER_HOME=/tmp/composer \
 	-v "$PWD:/app" \
 	-w /app \
-	kitabok-api-dev php "$@"
+	bayt-al-hikmah-api-dev php "$@"

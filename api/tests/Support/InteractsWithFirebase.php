@@ -24,7 +24,7 @@ trait InteractsWithFirebase
 
         openssl_pkey_export($key, $this->firebasePrivateKey);
 
-        $csr = openssl_csr_new(['commonName' => 'kitabok.test'], $key, ['digest_alg' => 'sha256']);
+        $csr = openssl_csr_new(['commonName' => 'bayt-al-hikmah.test'], $key, ['digest_alg' => 'sha256']);
         $certificate = openssl_csr_sign($csr, null, $key, 1, ['digest_alg' => 'sha256']);
         openssl_x509_export($certificate, $this->firebaseCertificate);
 

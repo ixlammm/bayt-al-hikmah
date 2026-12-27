@@ -296,7 +296,7 @@ class StoreBookApiTest extends TestCase
 
         openssl_pkey_export($key, $this->privateKey);
 
-        $csr = openssl_csr_new(['commonName' => 'kitabok.test'], $key, ['digest_alg' => 'sha256']);
+        $csr = openssl_csr_new(['commonName' => 'bayt-al-hikmah.test'], $key, ['digest_alg' => 'sha256']);
         $certificate = openssl_csr_sign($csr, null, $key, 1, ['digest_alg' => 'sha256']);
         openssl_x509_export($certificate, $this->certificate);
 
@@ -343,7 +343,7 @@ class StoreBookApiTest extends TestCase
 
     private function fakeCover(): UploadedFile
     {
-        $path = tempnam(sys_get_temp_dir(), 'kitabok-cover').'.png';
+        $path = tempnam(sys_get_temp_dir(), 'bayt-al-hikmah-cover').'.png';
         $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
         file_put_contents($path, base64_decode($png));
 

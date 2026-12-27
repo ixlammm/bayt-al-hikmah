@@ -106,7 +106,7 @@ export class CrowdSecBouncer {
 			// A wrong key would otherwise log every poll interval.
 			if (this.lastError !== this.loggedError) {
 				this.loggedError = this.lastError;
-				this.options.log?.(`kitabok-security crowdsec refresh failed: ${this.lastError}`);
+				this.options.log?.(`bayt-al-hikmah-security crowdsec refresh failed: ${this.lastError}`);
 			}
 		}
 	}
@@ -133,7 +133,7 @@ export class CrowdSecBouncer {
 
 		if (changed) {
 			this.options.log?.(
-				`kitabok-security crowdsec decisions=${next.size} ignored=${skipped}`
+				`bayt-al-hikmah-security crowdsec decisions=${next.size} ignored=${skipped}`
 			);
 		}
 	}

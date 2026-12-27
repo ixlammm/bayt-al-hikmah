@@ -22,7 +22,7 @@ from `content.baseShowcase` in `src/lib/i18n/locales/ar.ts`.
   `left`/`right`. Icons that imply direction (chevrons) are mirrored in `SectionHeader` and `Pagination`.
 - **Tokens, not raw hex.** Use `text-ink`, `text-muted`, `bg-surface`, `border-line`, `bg-sale`,
   `bg-primary`, `shadow-cover`, `rounded-card`, `rounded-book`. The bookshop semantic names are mapped onto
-  the Kitabok palette in `app.css`.
+  the Bayt Al Hikmah palette in `app.css`.
 - **`class` passthrough.** Every component accepts an optional `class` and appends it to its own classes,
   so page layouts can adjust spacing without forking the component.
 - **Links or buttons.** `Button`, `Card` and `ProductFormatCard` render an `<a>` when given `href`,

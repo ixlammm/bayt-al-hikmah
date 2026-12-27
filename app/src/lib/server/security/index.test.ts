@@ -11,7 +11,7 @@ import {
 } from './index';
 
 function event(path: string, init?: RequestInit & { ip?: string }): RequestEvent {
-	const url = new URL(path, 'http://kitabok.test');
+	const url = new URL(path, 'http://bayt-al-hikmah.test');
 	return {
 		url,
 		request: new Request(url, init),
@@ -78,10 +78,10 @@ describe('classifyRequest', () => {
 		expect(appSecCalls).toBe(0);
 
 		// SvelteKit normalises event.url while request.url keeps the /__data.json suffix.
-		const normalizedUrl = new URL('/account/import', 'http://kitabok.test');
+		const normalizedUrl = new URL('/account/import', 'http://bayt-al-hikmah.test');
 		const dataEvent = {
 			url: normalizedUrl,
-			request: new Request('http://kitabok.test/account/import/__data.json', {
+			request: new Request('http://bayt-al-hikmah.test/account/import/__data.json', {
 				headers: { accept: '*/*' }
 			}),
 			getClientAddress: () => '192.0.2.1'
@@ -171,7 +171,7 @@ describe('createSecurityHandle', () => {
 		expect(blocked.headers.get('content-type')).toContain('application/json');
 	});
 	test('appends nginx-combined access lines when accessLog is configured', async () => {
-		const file = join(tmpdir(), `kitabok-access-${Date.now()}-${Math.random()}.log`);
+		const file = join(tmpdir(), `bayt-al-hikmah-access-${Date.now()}-${Math.random()}.log`);
 		const handle = createSecurityHandle({
 			enabled: true,
 			trustProxy: false,

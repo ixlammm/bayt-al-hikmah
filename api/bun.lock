@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "kitabok-api",
+      "name": "bayt-al-hikmah-api",
       "dependencies": {
         "@dnd-kit/svelte": "^0.5.3",
         "@svgrid/grid": "^3.0.38",

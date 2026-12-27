@@ -64,10 +64,10 @@ unavailable. Existing imported covers can be normalized with
 ## Run
 
 ```bash
-docker build -t kitabok-covers .
+docker build -t bayt-al-hikmah-covers .
 docker run --rm --network host \
   -e COVER_MATCHER_TOKEN=dev-token \
-  kitabok-covers
+  bayt-al-hikmah-covers
 ```
 
 ```bash

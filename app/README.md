@@ -1,4 +1,4 @@
-# Kitabok · كتابك
+# Bayt Al Hikmah · بيت الحكمة
 
 Frontend for an Islamic books marketplace. Sellers — bookstores, publishers and independent booksellers —
 open stores and list their books; readers and students of knowledge search that catalogue and buy
@@ -66,7 +66,7 @@ mobile menu and account page read from it. Firebase is imported lazily, after th
 CrowdSec (`bun run dev:crowdsec`, `compose.crowdsec.dev.yml`): its LAPI listens on
 `127.0.0.1:18080`, the `app` bouncer key is `dev-crowdsec-bouncer-key`, and the security hook appends
 nginx-combined access lines to `SECURITY_ACCESS_LOG=.dev-logs/access.log` so the same CrowdSec
-parsers and the `kitabok/rate-limit-abuse` scenario run without nginx. Production uses the nginx log
+parsers and the `bayt-al-hikmah/rate-limit-abuse` scenario run without nginx. Production uses the nginx log
 path and the deploy compose stack instead; both write alerts/decisions shown in the Laravel
 CrowdSec monitoring dashboard (`/admin/advanced/crowdsec`). CrowdSec's AppSec component (WAF +
 bot detection) is also wired in: the hook forwards every request to `CROWDSEC_APPSEC_URL` with the
@@ -80,7 +80,7 @@ re-solves the challenge, so the visitor keeps browsing. Only scripts that ignore
 exhaust that window see the fallback page, and its UI is restyled to the store's own branded loader
 (`brandedChallengeBody` in `src/lib/server/security/appsec.ts` using the `ui.loader` i18n keys)
 rather than mentioning a security check. `/api/*`, static assets, verified crawlers and `/admin*` +
-`/up` (via `kitabok-appsec-overlay`) skip the challenge but still pass through the WAF rules.
+`/up` (via `bayt-al-hikmah-appsec-overlay`) skip the challenge but still pass through the WAF rules.
 Automation/headless browsers are rejected by the fingerprint and produce `bot-detection` alerts;
 repeated challenge abuse is banned. Browsing and read APIs stay
 open to every IP; ipguard is enforced on `/register`, `POST /api/store` (seller registration) and
@@ -94,7 +94,7 @@ the harvested proxy/Tor bad-IP lists; blocked sensitive requests answer `403` an
 returns the verdict. The limits are 600 requests/minute overall, 180 for pages, 60 for `/login` and
 `/register` (page loads), 120 for API reads and 30 for API writes, with assets under `/_app/` and
 `/fonts/` excluded. Rate-limit rejections answer `429` with `Retry-After`. Each rejection is logged as
-a `kitabok-security ip=... status=... reason=...` line for log shippers.
+a `bayt-al-hikmah-security ip=... status=... reason=...` line for log shippers.
 
 - `SECURITY_ENABLED=false` turns the hooks off for a local run.
 - `IPGUARD_ENABLED=false` or an empty `IPGUARD_URL` turns off the IP guard. `IPGUARD_FAIL_OPEN`
@@ -155,8 +155,8 @@ API_URL=https://api.example.com node build   # PORT=3000 by default
 The production image builds the same output:
 
 ```bash
-docker build -t kitabok-app .
-docker run --rm -p 3000:3000 --env-file .env kitabok-app
+docker build -t bayt-al-hikmah-app .
+docker run --rm -p 3000:3000 --env-file .env bayt-al-hikmah-app
 ```
 
 Set `ORIGIN`, `PROTOCOL_HEADER=x-forwarded-proto` and `HOST_HEADER=x-forwarded-host` when the container

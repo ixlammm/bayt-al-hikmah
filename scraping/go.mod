@@ -1,4 +1,4 @@
-module kitabok/scraping
+module bayt-al-hikmah/scraping
 
 go 1.27
 

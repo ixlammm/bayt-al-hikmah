@@ -41,7 +41,7 @@ CONFIG = MatchConfig(
     min_coverage=float(os.getenv("COVER_MATCHER_MIN_COVERAGE", "0.025")),
 )
 
-app = FastAPI(title="Kitabok cover matcher", docs_url=None, redoc_url=None)
+app = FastAPI(title="Bayt Al Hikmah cover matcher", docs_url=None, redoc_url=None)
 
 
 class CandidateImage(BaseModel):

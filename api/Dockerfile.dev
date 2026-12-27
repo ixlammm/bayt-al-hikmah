@@ -10,6 +10,6 @@ RUN apt-get update \
 	&& docker-php-ext-install pdo_pgsql gd \
 	&& rm -rf /var/lib/apt/lists/*
 
-RUN printf 'memory_limit=512M\n' > /usr/local/etc/php/conf.d/kitabok.ini
+RUN printf 'memory_limit=512M\n' > /usr/local/etc/php/conf.d/bayt-al-hikmah.ini
 
 WORKDIR /app

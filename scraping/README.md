@@ -1,11 +1,11 @@
-# kitabok scrapers
+# bayt-al-hikmah scrapers
 
 Go port of [specialteam/TelegramScraper](https://github.com/specialteam/TelegramScraper)
 (the PyPI package `telegram-channel-scraper`). It reads public Telegram channels
 through the logged-out web preview `https://t.me/s/<channel>` — no API key, no
 login, no phone number, no bot token.
 
-Everything lives in this `scraping/` directory (Go module `kitabok/scraping`);
+Everything lives in this `scraping/` directory (Go module `bayt-al-hikmah/scraping`);
 run the commands below from here.
 
 ## Install / build
@@ -74,7 +74,7 @@ from nine Islamic bookstores and the Label Studio import steps.
 ```go
 import (
     "context"
-    "kitabok/scraping/tgscraper"
+    "bayt-al-hikmah/scraping/tgscraper"
 )
 
 s, _ := tgscraper.NewScraper(tgscraper.WithDelay(0))
@@ -157,11 +157,11 @@ Laravel import job. It never exposes Telegram pages; it returns message id, url,
 date, text and media, and drops posts without text.
 
 ```bash
-docker build -t kitabok-scraper .
+docker build -t bayt-al-hikmah-scraper .
 docker run --rm --network host \
   -e TGSCRAPER_ADDR=127.0.0.1:8099 \
   -e TGSCRAPER_TOKEN=dev-token \
-  kitabok-scraper
+  bayt-al-hikmah-scraper
 ```
 
 ```bash

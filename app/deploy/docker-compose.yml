@@ -1,7 +1,7 @@
-name: kitabok
+name: bayt-al-hikmah
 
 x-api-environment: &api-environment
-  APP_NAME: Kitabok
+  APP_NAME: Bayt Al Hikmah
   APP_ENV: production
   APP_DEBUG: 'false'
   APP_KEY: ${APP_KEY:?set APP_KEY in deploy/.env}
@@ -10,15 +10,15 @@ x-api-environment: &api-environment
   DB_CONNECTION: pgsql
   DB_HOST: db
   DB_PORT: '5432'
-  DB_DATABASE: ${POSTGRES_DB:-kitabok}
-  DB_USERNAME: ${POSTGRES_USER:-kitabok}
+  DB_DATABASE: ${POSTGRES_DB:-bayt_al_hikmah}
+  DB_USERNAME: ${POSTGRES_USER:-bayt_al_hikmah}
   DB_PASSWORD: ${POSTGRES_PASSWORD}
   DB_QUEUE_RETRY_AFTER: '360'
   FRONTEND_URL: ${APP_ORIGIN}
   FRONTEND_URLS: ${APP_ORIGIN}
   FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
   ADMIN_NAME: ${ADMIN_NAME:-Site Admin}
-  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitabok.test}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@bayt-al-hikmah.test}
   ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deploy/.env}
   TGSCRAPER_URL: http://scraper:8090
   TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:?set TGSCRAPER_TOKEN in deploy/.env}
@@ -40,7 +40,7 @@ x-api-environment: &api-environment
   CROWDSEC_LAPI_URL: http://crowdsec:8080
   CROWDSEC_APPSEC_URL: http://crowdsec:7422
   CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
-  CROWDSEC_MONITOR_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
+  CROWDSEC_MONITOR_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-bayt-al-hikmah-monitor}
   CROWDSEC_MONITOR_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:?set CROWDSEC_MONITOR_PASSWORD in deploy/.env}
   INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in deploy/.env}
 
@@ -50,8 +50,8 @@ services:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-kitabok}
-      POSTGRES_USER: ${POSTGRES_USER:-kitabok}
+      POSTGRES_DB: ${POSTGRES_DB:-bayt_al_hikmah}
+      POSTGRES_USER: ${POSTGRES_USER:-bayt_al_hikmah}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -200,7 +200,7 @@ services:
       # Creates the bouncer key used by the SvelteKit app and Laravel on first start.
       BOUNCER_KEY_app: ${CROWDSEC_APP_BOUNCER_KEY}
       # Machine account used by the Laravel dashboard to read alerts.
-      AGENT_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
+      AGENT_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-bayt-al-hikmah-monitor}
       AGENT_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:?set CROWDSEC_MONITOR_PASSWORD in deploy/.env}
     volumes:
       - crowdsec-data:/var/lib/crowdsec/data

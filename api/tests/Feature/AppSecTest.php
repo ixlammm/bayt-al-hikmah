@@ -50,7 +50,7 @@ class AppSecTest extends TestCase
     {
         Http::fake(['http://crowdsec.test/*' => Http::response(['action' => 'allow'], 200)]);
 
-        $this->withServerVariables(['HTTP_HOST' => 'kitabok-api.cronnest.com'])
+        $this->withServerVariables(['HTTP_HOST' => 'bayt-al-hikmah-api.cronnest.com'])
             ->withHeaders([
                 'CF-Connecting-IP' => '203.0.113.50',
                 'Cookie' => 'session=abc',

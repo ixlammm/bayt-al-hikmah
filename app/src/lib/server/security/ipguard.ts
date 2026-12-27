@@ -69,7 +69,7 @@ function noteFailure(options: IpGuardConfig, message: string): void {
 	if (message === lastFailureMessage && now - lastFailureLoggedAt < 60_000) return;
 	lastFailureMessage = message;
 	lastFailureLoggedAt = now;
-	options.log?.(`kitabok-security ipguard unavailable: ${message}`);
+	options.log?.(`bayt-al-hikmah-security ipguard unavailable: ${message}`);
 }
 
 export interface IpGuardDecision {

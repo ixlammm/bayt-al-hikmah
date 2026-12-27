@@ -1,13 +1,13 @@
 # Drizzle Gateway
 
-Self-hosted Drizzle Studio for inspecting and editing the Kitabok database.
+Self-hosted Drizzle Studio for inspecting and editing the Bayt Al Hikmah database.
 The container listens on `127.0.0.1:4983`; the Cloudflare tunnel route
-`kitabok-drizzle.cronnest.com` forwards to it. Connections are created from
+`bayt-al-hikmah-drizzle.cronnest.com` forwards to it. Connections are created from
 `DATABASE_URL_<Name>` environment variables on the first boot of the store
-volume (the Kitabok connection is named `Kitabok`).
+volume (the Bayt Al Hikmah connection is named `BaytAlHikmah`).
 
 ```bash
-cp .env.example .env   # set MASTERPASS and DATABASE_URL_Kitabok
+cp .env.example .env   # set MASTERPASS and DATABASE_URL_BaytAlHikmah
 docker compose -f compose.dev.yml up -d
 ```
 

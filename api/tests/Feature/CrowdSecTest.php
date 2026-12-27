@@ -38,7 +38,7 @@ class CrowdSecTest extends TestCase
             'type' => 'ban',
             'scope' => 'Ip',
             'origin' => 'crowdsec',
-            'scenario' => 'kitabok/rate-limit-abuse',
+            'scenario' => 'bayt-al-hikmah/rate-limit-abuse',
             'duration' => '4h',
         ];
     }
@@ -52,7 +52,7 @@ class CrowdSecTest extends TestCase
             'id' => 7,
             'uuid' => 'alert-uuid',
             'created_at' => '2026-12-20T18:00:00Z',
-            'scenario' => 'kitabok/rate-limit-abuse',
+            'scenario' => 'bayt-al-hikmah/rate-limit-abuse',
             'message' => 'Rate limit abuse',
             'kind' => 'crowdsec',
             'source' => ['ip' => '203.0.113.10', 'scope' => 'Ip', 'value' => '203.0.113.10'],
@@ -64,7 +64,7 @@ class CrowdSecTest extends TestCase
                 'value' => '203.0.113.10',
                 'type' => 'ban',
                 'scope' => 'Ip',
-                'scenario' => 'kitabok/rate-limit-abuse',
+                'scenario' => 'bayt-al-hikmah/rate-limit-abuse',
                 'duration' => '4h',
             ]],
             'meta' => [
@@ -78,7 +78,7 @@ class CrowdSecTest extends TestCase
         config([
             'crowdsec.url' => 'http://crowdsec.test',
             'crowdsec.bouncer_key' => 'bouncer-key',
-            'crowdsec.monitor_username' => 'kitabok-monitor',
+            'crowdsec.monitor_username' => 'bayt-al-hikmah-monitor',
             'crowdsec.monitor_password' => 'monitor-secret',
         ]);
     }
@@ -202,7 +202,7 @@ class CrowdSecTest extends TestCase
             ->assertSee('CrowdSec')
             ->assertSee('Online')
             ->assertSee('203.0.113.10')
-            ->assertSee('kitabok/rate-limit-abuse')
+            ->assertSee('bayt-al-hikmah/rate-limit-abuse')
             ->assertSee('Rate limit abuse')
             ->assertSee('cdp=100,utc_timezone=15')
             ->assertSee('2026-12-20 18:00:00 UTC')
@@ -217,7 +217,7 @@ class CrowdSecTest extends TestCase
             }
             $data = $request->data();
 
-            return ($data['machine_id'] ?? null) === 'kitabok-monitor'
+            return ($data['machine_id'] ?? null) === 'bayt-al-hikmah-monitor'
                 && ($data['password'] ?? null) === 'monitor-secret';
         });
 

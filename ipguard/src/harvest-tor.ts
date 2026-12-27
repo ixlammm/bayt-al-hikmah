@@ -134,7 +134,7 @@ async function fetchTorExitIp(
 		proxy: torProxyUrl(config, sequence),
 		headers: {
 			accept: 'text/plain',
-			'user-agent': 'kitabok-ipguard/0.1'
+			'user-agent': 'bayt-al-hikmah-ipguard/0.1'
 		},
 		signal: AbortSignal.timeout(config.torRequestTimeoutMs)
 	} as RequestInit);

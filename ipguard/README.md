@@ -1,6 +1,6 @@
-# kitabok ipguard
+# bayt-al-hikmah ipguard
 
-IP reputation and access-control service for Kitabok. It builds and maintains the
+IP reputation and access-control service for Bayt Al Hikmah. It builds and maintains the
 bad-IP lists and the offline IP databases, then answers "is this IP good?" for the
 storefront and API.
 
@@ -105,7 +105,7 @@ bun run src/cli.ts import
 `bun run serve` starts the HTTP API, the daily import schedule (immediate when the
 DB is missing or older than `IPLOCATE_REFRESH_SECONDS`), TTL cleanup and the
 proxy harvester. `compose.dev.yml` runs `ipguard` and `tor-harvester` sharing the
-`ipguard-data` volume; in the Kitabok root, `bun run dev:ipguard` starts it.
+`ipguard-data` volume; in the Bayt Al Hikmah root, `bun run dev:ipguard` starts it.
 
 ### Proxy daily traffic cap
 
@@ -153,7 +153,7 @@ See `.env.example` for all variables. The ones that matter most:
   normal subscriber, hence the TTL. Tune `PROXY_IP_TTL_SECONDS` to the provider's
   rotation behaviour.
 - The Laravel admin panel consumes `/v1/stats`, `/v1/ips` and `/v1/ip/:ip` for the IP reputation dashboard (`/admin/ipguard`).
-- **iplocate.io data** (IP-to-country and IP-to-ASN) is licensed CC BY-SA 4.0. Kitabok's UI/docs must
+- **iplocate.io data** (IP-to-country and IP-to-ASN) is licensed CC BY-SA 4.0. Bayt Al Hikmah's UI/docs must
   credit it: "IP address data powered by [IPLocate.io](https://www.iplocate.io)".
 - `bad_ips` expiry is enforced at read time (`expires_at > now`) and rows are
   removed by an hourly cleanup; the Tor `tor_seen` table is intentionally never

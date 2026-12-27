@@ -4,7 +4,7 @@
 # nginx-level limits. Five 429s within ~50s is enough to stop a script that is
 # rotating paths to look like normal traffic.
 type: leaky
-name: kitabok/rate-limit-abuse
+name: bayt-al-hikmah/rate-limit-abuse
 description: 'Detect clients repeatedly hitting application rate limits'
 filter: "evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.http_status == '429'"
 groupby: evt.Meta.source_ip

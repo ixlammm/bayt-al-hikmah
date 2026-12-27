@@ -1,10 +1,10 @@
-# Deploying Kitabok with nginx + CrowdSec
+# Deploying Bayt Al Hikmah with nginx + CrowdSec
 
 This is the VPS topology: Cloudflare in front, host nginx at the edge, and the
 storefront, API, database, queue worker, Telegram scraper, Model2Vec embedding
 service and CrowdSec engine in Docker Compose. It assumes the `api/`,
 `scraping/`, `embeddings/` and `covers/` checkouts sit next to `app/` (the
-kitabok repo layout), because the Compose file builds them from `../../api`,
+bayt-al-hikmah repo layout), because the Compose file builds them from `../../api`,
 `../../scraping`, `../../embeddings` and `../../covers`.
 
 The database image is `pgvector/pgvector:pg17`: author matching uses the vector
@@ -117,17 +117,17 @@ From the repository root (`cd ..` if you are still in `deploy`):
 ```bash
 sudo apt install nginx
 sudo mkdir -p /etc/nginx/snippets
-sudo cp deploy/nginx/kitabok-proxy.conf      /etc/nginx/snippets/
+sudo cp deploy/nginx/bayt-al-hikmah-proxy.conf      /etc/nginx/snippets/
 sudo cp deploy/nginx/cloudflare-real-ip.conf /etc/nginx/snippets/cloudflare-real-ip.conf
-sudo cp deploy/nginx/kitabok.conf            /etc/nginx/sites-available/kitabok
-sudo ln -sf /etc/nginx/sites-available/kitabok /etc/nginx/sites-enabled/kitabok
+sudo cp deploy/nginx/bayt-al-hikmah.conf            /etc/nginx/sites-available/bayt-al-hikmah
+sudo ln -sf /etc/nginx/sites-available/bayt-al-hikmah /etc/nginx/sites-enabled/bayt-al-hikmah
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Add TLS before serving real traffic. With Cloudflare **Full (strict)**, request a
 Cloudflare Origin Certificate, install it on the host, and uncomment the 443
-server in `kitabok.conf`. Do not run Cloudflare in Flexible mode: the origin would
+server in `bayt-al-hikmah.conf`. Do not run Cloudflare in Flexible mode: the origin would
 receive plain HTTP.
 
 Refresh the Cloudflare ranges occasionally (Cloudflare announces changes on its
@@ -166,7 +166,7 @@ Use Debian 12+ or Ubuntu 24.04+; older Ubuntu nginx packages ship without the Lu
 Create a key for this nginx and put it in the bouncer config:
 
 ```bash
-docker compose exec crowdsec cscli bouncers add kitabok-nginx -o raw
+docker compose exec crowdsec cscli bouncers add bayt-al-hikmah-nginx -o raw
 sudo nano /etc/crowdsec/bouncers/crowdsec-nginx-bouncer.conf
 ```
 
@@ -184,7 +184,7 @@ docker compose exec crowdsec cscli bouncers list
 ```
 
 The package adds `/etc/nginx/conf.d/crowdsec_nginx.conf`, which applies the Lua
-check to every server block, including the Kitabok site.
+check to every server block, including the Bayt Al Hikmah site.
 
 ### Cloudflare settings
 
@@ -233,9 +233,9 @@ docker compose exec crowdsec cscli decisions delete --ip 203.0.113.10
 for i in $(seq 1 200); do curl -s -o /dev/null -w '%{http_code}\n' https://your-domain/; done | sort | uniq -c
 ```
 
-`kitabok-security ip=... status=429 ...` lines in `docker compose logs app` are
+`bayt-al-hikmah-security ip=... status=429 ...` lines in `docker compose logs app` are
 the app limiter firing; nginx logs the same request as 429, which the
-`kitabok/rate-limit-abuse` scenario turns into a ban after five hits.
+`bayt-al-hikmah/rate-limit-abuse` scenario turns into a ban after five hits.
 
 ## Tuning and limits
 

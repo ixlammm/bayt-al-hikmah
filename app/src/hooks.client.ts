@@ -1,7 +1,7 @@
 import type { HandleClientError } from '@sveltejs/kit/hooks';
 import { browser } from '$app/env';
 
-const RELOAD_KEY = 'kitabok:auto-reload-at';
+const RELOAD_KEY = 'bayt-al-hikmah:auto-reload-at';
 const RELOAD_GUARD_MS = 10_000;
 
 // The dev server is also used as a live preview. Reload the whole document when

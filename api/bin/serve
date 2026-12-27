@@ -15,4 +15,4 @@ exec docker run --rm -i \
 	-e COMPOSER_HOME=/tmp/composer \
 	-v "$PWD:/app" \
 	-w /app \
-	kitabok-api-dev php artisan serve --host=0.0.0.0 --port="${PORT:-8000}"
+	bayt-al-hikmah-api-dev php artisan serve --host=0.0.0.0 --port="${PORT:-8000}"

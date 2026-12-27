@@ -116,7 +116,7 @@ export async function harvestProxyOnce(
 			// sticky exit per proxy connection, so connection reuse would keep
 			// returning the same IP instead of rotating.
 			connection: 'close',
-			'user-agent': 'kitabok-ipguard/0.1'
+			'user-agent': 'bayt-al-hikmah-ipguard/0.1'
 		},
 		signal: AbortSignal.timeout(config.fetchTimeoutMs)
 	} as RequestInit);

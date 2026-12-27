@@ -7,7 +7,7 @@
 	<title>@yield('title', __('admin.advanced.title')) · {{ __('admin.brand') }}</title>
 	<script>
 		(() => {
-			if (localStorage.getItem('kitabok-admin-theme') === 'light') {
+			if (localStorage.getItem('bayt-al-hikmah-admin-theme') === 'light') {
 				document.documentElement.classList.remove('dark');
 			}
 		})();
@@ -190,7 +190,7 @@
 
 			document.getElementById('theme-toggle')?.addEventListener('click', () => {
 				const dark = document.documentElement.classList.toggle('dark');
-				localStorage.setItem('kitabok-admin-theme', dark ? 'dark' : 'light');
+				localStorage.setItem('bayt-al-hikmah-admin-theme', dark ? 'dark' : 'light');
 			});
 		})();
 	</script>

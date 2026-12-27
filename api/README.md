@@ -1,12 +1,12 @@
-# Kitabok API · كتابك
+# Bayt Al Hikmah API · بيت الحكمة
 
-Laravel backend for the كتابك storefront. It serves the public site content the SvelteKit frontend
+Laravel backend for the بيت الحكمة storefront. It serves the public site content the SvelteKit frontend
 reads and an English, left-to-right admin panel where the team edits the main navigation and the
 rotating top bar message. The content itself stays Arabic and its previews render right-to-left.
 
 The admin follows the ReUI **Signal** surface: dark first with a light theme toggle, square panels held
 together by one-pixel borders, Inter, and color used only as signal. The theme choice is stored in
-`localStorage` as `kitabok-admin-theme`. Screens are Svelte 5 components mounted on Blade pages: a
+`localStorage` as `bayt-al-hikmah-admin-theme`. Screens are Svelte 5 components mounted on Blade pages: a
 storefront-shaped menu editor with in-place editing and drag-to-reorder from
 [@dnd-kit/svelte](https://dndkit.com/svelte), the book form's tree index built with
 [@svgrid/grid](https://svgrid.com), and a Markdown editor built with
@@ -24,7 +24,7 @@ storefront-shaped menu editor with in-place editing and drag-to-reorder from
 ```bash
 cp .env.example .env
 # edit DB_* (PostgreSQL) and FRONTEND_URL
-docker build -t kitabok-api-dev -f Dockerfile.dev .   # only needed without local PHP
+docker build -t bayt-al-hikmah-api-dev -f Dockerfile.dev .   # only needed without local PHP
 
 ./bin/php artisan key:generate
 ./bin/php artisan migrate --seed
@@ -34,15 +34,15 @@ bun run build          # writes public/build; rerun after any admin UI change
 ```
 
 `bin/php`, `bin/composer` and `bin/serve` use the host binaries when available and otherwise run the
-`kitabok-api-dev` image built from `Dockerfile.dev` (PHP 8.4 + `pdo_pgsql`). The image runs with
+`bayt-al-hikmah-api-dev` image built from `Dockerfile.dev` (PHP 8.4 + `pdo_pgsql`). The image runs with
 `--network host`, so `DB_HOST=127.0.0.1` reaches a database running on the host.
 
 Create the database first, for example:
 
 ```bash
-createdb kitabok
+createdb bayt_al_hikmah
 # or, from inside a Postgres container:
-# psql -U postgres -d postgres -c 'CREATE DATABASE kitabok'
+# psql -U postgres -d postgres -c 'CREATE DATABASE bayt_al_hikmah'
 ```
 
 ## Run
@@ -55,7 +55,7 @@ createdb kitabok
 - Public content API: <http://localhost:8000/api/site>
 - Category pages API: <http://localhost:8000/api/categories/tafsir-kamil>
 
-The seeded admin account is `admin@kitabok.test` / `password` (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+The seeded admin account is `admin@bayt-al-hikmah.test` / `password` (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
 in `.env`). Change it before deploying.
 
 ## Localization

@@ -19,13 +19,13 @@ class VerifyFirebaseToken
     public function handle(Request $request, Closure $next): Response
     {
         if ($this->isTrustedServerRequest($request)) {
-            $uid = trim((string) $request->header('X-Kitabok-Uid'));
+            $uid = trim((string) $request->header('X-Bayt-Al-Hikmah-Uid'));
 
             if ($uid === '') {
                 return response()->json(['message' => 'Unauthenticated.'], 401);
             }
 
-            $email = trim((string) $request->header('X-Kitabok-Email'));
+            $email = trim((string) $request->header('X-Bayt-Al-Hikmah-Email'));
 
             $request->attributes->set('firebase_uid', $uid);
             $request->attributes->set('firebase_email', $email !== '' ? $email : null);
@@ -57,7 +57,7 @@ class VerifyFirebaseToken
     private function isTrustedServerRequest(Request $request): bool
     {
         $secret = (string) config('firebase.internal_secret');
-        $provided = $request->header('X-Kitabok-Internal-Secret');
+        $provided = $request->header('X-Bayt-Al-Hikmah-Internal-Secret');
 
         return $secret !== ''
             && is_string($provided)

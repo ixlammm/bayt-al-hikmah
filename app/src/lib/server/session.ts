@@ -3,7 +3,7 @@ import type { Cookies } from '@sveltejs/kit';
 import { SESSION_SECRET } from '$app/env/private';
 import type { ServerSessionUser } from '#lib/auth/types';
 
-const SESSION_COOKIE = 'kitabok_session';
+const SESSION_COOKIE = 'bayt_al_hikmah_session';
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 
 type SessionPayload = ServerSessionUser & { exp: number };

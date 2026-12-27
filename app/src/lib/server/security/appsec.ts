@@ -97,20 +97,20 @@ export function brandedChallengeBody(body: string): string {
 	const retryLabel = jsString(t('loader.retry'));
 	const errorLabel = jsString(t('loader.error'));
 
-	const loader = `<div id="kitabok-loader" role="status" aria-live="polite">
-			<div class="kitabok-loader-brand">
+	const loader = `<div id="bayt-al-hikmah-loader" role="status" aria-live="polite">
+			<div class="bayt-al-hikmah-loader-brand">
 				<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
 				<span>${brand}</span>
 			</div>
-			<span class="kitabok-loader-spinner" aria-hidden="true"></span>
-			<p id="kitabok-loader-status">${loading}</p>
-			<button id="kitabok-loader-retry" type="button" hidden>${retry}</button>
+			<span class="bayt-al-hikmah-loader-spinner" aria-hidden="true"></span>
+			<p id="bayt-al-hikmah-loader-status">${loading}</p>
+			<button id="bayt-al-hikmah-loader-retry" type="button" hidden>${retry}</button>
 		</div>
 		<script>
 			(function () {
-				var loader = document.getElementById('kitabok-loader');
-				var status = document.getElementById('kitabok-loader-status');
-				var retry = document.getElementById('kitabok-loader-retry');
+				var loader = document.getElementById('bayt-al-hikmah-loader');
+				var status = document.getElementById('bayt-al-hikmah-loader-status');
+				var retry = document.getElementById('bayt-al-hikmah-loader-retry');
 				if (!loader || !status) return;
 				var reloaded = false;
 				var errorText = ${errorLabel};
@@ -144,15 +144,15 @@ export function brandedChallengeBody(body: string): string {
 			@font-face { font-family: 'Droid Arabic Kufi'; src: url('/fonts/DroidArabicKufi-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 			html, body { height: 100%; width: 100%; margin: 0; background: #f7fbfb !important; color: #0d2b30; }
 			body { display: flex !important; align-items: center !important; justify-content: center !important; min-height: 100vh; font-family: 'Droid Arabic Kufi', ui-sans-serif, system-ui, sans-serif !important; }
-			#kitabok-loader { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 32px 24px; text-align: center; }
-			.kitabok-loader-brand { display: flex; align-items: center; gap: 10px; color: #0a3f47; font-size: 28px; font-weight: 700; line-height: 1; }
-			.kitabok-loader-spinner { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #d8e9eb; border-top-color: #0e6f7c; animation: kitabok-loader-spin 0.9s linear infinite; }
-			#kitabok-loader p { margin: 0; color: #0e6f7c; font-size: 14px; }
-			#kitabok-loader button { appearance: none; border: 0; border-radius: 4px; background: #0e6f7c; color: #fff; padding: 9px 22px; font: inherit; font-size: 14px; cursor: pointer; }
-			#kitabok-loader button[hidden] { display: none; }
-			#kitabok-loader button:hover { background: #0b5a66; }
-			#kitabok-loader.is-error .kitabok-loader-spinner { animation: none; border-color: #d8e9eb; }
-			@keyframes kitabok-loader-spin { to { transform: rotate(360deg); } }
+			#bayt-al-hikmah-loader { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 32px 24px; text-align: center; }
+			.bayt-al-hikmah-loader-brand { display: flex; align-items: center; gap: 10px; color: #0a3f47; font-size: 28px; font-weight: 700; line-height: 1; }
+			.bayt-al-hikmah-loader-spinner { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #d8e9eb; border-top-color: #0e6f7c; animation: bayt-al-hikmah-loader-spin 0.9s linear infinite; }
+			#bayt-al-hikmah-loader p { margin: 0; color: #0e6f7c; font-size: 14px; }
+			#bayt-al-hikmah-loader button { appearance: none; border: 0; border-radius: 4px; background: #0e6f7c; color: #fff; padding: 9px 22px; font: inherit; font-size: 14px; cursor: pointer; }
+			#bayt-al-hikmah-loader button[hidden] { display: none; }
+			#bayt-al-hikmah-loader button:hover { background: #0b5a66; }
+			#bayt-al-hikmah-loader.is-error .bayt-al-hikmah-loader-spinner { animation: none; border-color: #d8e9eb; }
+			@keyframes bayt-al-hikmah-loader-spin { to { transform: rotate(360deg); } }
 		</style>`;
 
 	let output = body
@@ -275,7 +275,7 @@ export async function evaluateAppSec(
 		response = await fetchImpl(target, init);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
-		config.log?.(`kitabok-security appsec unavailable: ${message}`);
+		config.log?.(`bayt-al-hikmah-security appsec unavailable: ${message}`);
 		if (config.failOpen ?? true) return { response: null, action: 'error', error: message };
 		return {
 			response: internal ? notFoundResponse() : denyResponse(event, 403),
@@ -309,7 +309,7 @@ export async function evaluateAppSec(
 	}
 
 	const message = `HTTP ${response.status}`;
-	config.log?.(`kitabok-security appsec returned ${message}`);
+	config.log?.(`bayt-al-hikmah-security appsec returned ${message}`);
 	if (config.failOpen ?? true) return { response: null, action: 'error', error: message };
 	return {
 		response: internal ? notFoundResponse() : denyResponse(event, 403),

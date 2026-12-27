@@ -1,6 +1,6 @@
-# Kitabok API & admin panel
+# Bayt Al Hikmah API & admin panel
 
-Laravel backend for the كتابك storefront: a small CMS and a public content API.
+Laravel backend for the بيت الحكمة storefront: a small CMS and a public content API.
 
 ## Stack
 
@@ -22,11 +22,11 @@ Laravel backend for the كتابك storefront: a small CMS and a public content 
 ## Commands
 
 PHP and Composer may not be installed on the host. `bin/php` and `bin/composer` use the local
-binaries when present and otherwise run `kitabok-api-dev` (built from `Dockerfile.dev`, which adds
+binaries when present and otherwise run `bayt-al-hikmah-api-dev` (built from `Dockerfile.dev`, which adds
 `pdo_pgsql` to `php:8.4-cli`).
 
 ```bash
-docker build -t kitabok-api-dev -f Dockerfile.dev .   # once, for the Docker fallback
+docker build -t bayt-al-hikmah-api-dev -f Dockerfile.dev .   # once, for the Docker fallback
 
 ./bin/php artisan migrate:fresh --seed                 # reset the database + seed content
 ./bin/php artisan test                                 # PHPUnit (SQLite in memory)
@@ -39,7 +39,7 @@ bun run dev                                            # same, in watch mode
 
 - URL: `/admin` (login page at `/admin/login`)
 - Credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env` and are (re)applied by
-  `DatabaseSeeder`; defaults are `admin@kitabok.test` / `password`.
+  `DatabaseSeeder`; defaults are `admin@bayt-al-hikmah.test` / `password`.
 
 Sections:
 

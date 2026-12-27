@@ -1,4 +1,4 @@
-"""Internal Model2Vec embedding service for the Kitabok author index.
+"""Internal Model2Vec embedding service for the Bayt Al Hikmah author index.
 
 The model is a static, multilingual table distilled from BAAI/bge-m3. It runs
 on CPU, needs no GPU or external API, and produces 256-dimensional vectors.
@@ -21,7 +21,7 @@ if not TOKEN:
 MODEL = StaticModel.from_pretrained(MODEL_NAME)
 DIMENSIONS = int(MODEL.encode(["اختبار"], normalize=True).shape[1])
 
-app = FastAPI(title="Kitabok embeddings", docs_url=None, redoc_url=None)
+app = FastAPI(title="Bayt Al Hikmah embeddings", docs_url=None, redoc_url=None)
 
 
 class EmbedRequest(BaseModel):

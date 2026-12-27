@@ -7,7 +7,7 @@
 	<title>{{ __('admin.reviews.position', ['position' => $position, 'total' => $total]) }} · {{ __('admin.brand') }}</title>
 	<script>
 		(() => {
-			if (localStorage.getItem('kitabok-admin-theme') === 'light') {
+			if (localStorage.getItem('bayt-al-hikmah-admin-theme') === 'light') {
 				document.documentElement.classList.remove('dark');
 			}
 		})();

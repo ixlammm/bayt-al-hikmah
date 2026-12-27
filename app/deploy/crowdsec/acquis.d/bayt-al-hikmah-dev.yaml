@@ -1,7 +1,7 @@
 # Dev acquisition: the SvelteKit security hook appends nginx-combined lines here
-# so the same parsers and kitabok/rate-limit-abuse scenario work without nginx.
+# so the same parsers and bayt-al-hikmah/rate-limit-abuse scenario work without nginx.
 source: file
 filenames:
-  - /var/log/kitabok/access.log
+  - /var/log/bayt-al-hikmah/access.log
 labels:
   type: nginx

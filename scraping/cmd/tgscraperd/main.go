@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"kitabok/scraping/tgscraper"
+	"bayt-al-hikmah/scraping/tgscraper"
 )
 
 const (

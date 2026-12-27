@@ -9,8 +9,8 @@ export default defineConfig({
 		// wildcard address on the same port, which otherwise makes Vite fall back.
 		strictPort: true,
 		// Allow access through this machine's Tailscale name (`bun run dev:tailscale`)
-		// and the Cloudflare dev route (kitabok.cronnest.com).
-		allowedHosts: ['harpoon', '.ts.net', 'kitabok.cronnest.com']
+		// and the Cloudflare dev route (bayt-al-hikmah.cronnest.com).
+		allowedHosts: ['harpoon', '.ts.net', 'bayt-al-hikmah.cronnest.com']
 	},
 	plugins: [
 		tailwindcss(),

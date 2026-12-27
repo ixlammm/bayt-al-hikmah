@@ -12,7 +12,7 @@ type CertificateCache = {
 };
 
 const globalCache = globalThis as unknown as {
-	__kitabokFirebaseCerts?: CertificateCache;
+	__baytAlHikmahFirebaseCerts?: CertificateCache;
 };
 
 function decodeSegment(segment: string): string {
@@ -24,7 +24,7 @@ function decodeSegment(segment: string): string {
 }
 
 async function certificates(fresh = false): Promise<Record<string, string>> {
-	const cached = globalCache.__kitabokFirebaseCerts;
+	const cached = globalCache.__baytAlHikmahFirebaseCerts;
 
 	if (!fresh && cached && Date.now() - cached.fetchedAt < CERTIFICATES_TTL_MS) {
 		return cached.certificates;
@@ -44,7 +44,7 @@ async function certificates(fresh = false): Promise<Record<string, string>> {
 	if (entries.length === 0) throw new Error('Firebase certificates response was empty.');
 
 	const next = { fetchedAt: Date.now(), certificates: Object.fromEntries(entries) };
-	globalCache.__kitabokFirebaseCerts = next;
+	globalCache.__baytAlHikmahFirebaseCerts = next;
 	return next.certificates;
 }
 

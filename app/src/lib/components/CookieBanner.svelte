@@ -6,11 +6,11 @@
 	let visible = $state(false);
 
 	onMount(() => {
-		visible = localStorage.getItem('kitabok-cookie-consent') !== 'true';
+		visible = localStorage.getItem('bayt-al-hikmah-cookie-consent') !== 'true';
 	});
 
 	function decide() {
-		localStorage.setItem('kitabok-cookie-consent', 'true');
+		localStorage.setItem('bayt-al-hikmah-cookie-consent', 'true');
 		visible = false;
 	}
 </script>

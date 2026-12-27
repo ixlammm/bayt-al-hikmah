@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "kitabok",
+      "name": "bayt-al-hikmah",
       "devDependencies": {
         "concurrently": "^10.0.7",
         "wait-on": "^9.5.1",

@@ -4,7 +4,7 @@ import { createSecurityHandle } from './index';
 import { evaluateIpGuard, isSensitiveRequest, queryIpGuard } from './ipguard';
 
 function event(path: string, headers: Record<string, string> = {}, ip = '127.0.0.1'): RequestEvent {
-	const url = new URL(path, 'http://kitabok.test');
+	const url = new URL(path, 'http://bayt-al-hikmah.test');
 	return {
 		url,
 		request: new Request(url, { headers }),
@@ -115,12 +115,12 @@ describe('ipguard in the security handle', () => {
 		});
 		expect(store.status).toBe(200);
 
-		const storePost = new Request('http://kitabok.test/api/store', {
+		const storePost = new Request('http://bayt-al-hikmah.test/api/store', {
 			method: 'POST',
 			headers: { 'cf-connecting-ip': '8.8.8.8', 'cf-ipcountry': 'US' }
 		});
 		const postEvent = {
-			url: new URL('http://kitabok.test/api/store'),
+			url: new URL('http://bayt-al-hikmah.test/api/store'),
 			request: storePost,
 			getClientAddress: () => '127.0.0.1'
 		} as unknown as RequestEvent;
@@ -154,7 +154,7 @@ describe('ipguard in the security handle', () => {
 			['/api/store', 'GET'],
 			['/api/store/books', 'POST']
 		]) {
-			const request = new Request(`http://kitabok.test${path}`, {
+			const request = new Request(`http://bayt-al-hikmah.test${path}`, {
 				method,
 				headers: { 'cf-connecting-ip': '8.8.8.8', 'cf-ipcountry': 'US' }
 			});

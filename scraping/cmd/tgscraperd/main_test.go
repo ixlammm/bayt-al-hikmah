@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"kitabok/scraping/tgscraper"
+	"bayt-al-hikmah/scraping/tgscraper"
 )
 
 func testServer(fetch fetchFunc) *server {

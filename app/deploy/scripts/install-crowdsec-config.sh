@@ -9,11 +9,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 docker compose cp crowdsec/acquis.d/nginx.yaml crowdsec:/etc/crowdsec/acquis.d/nginx.yaml
-docker compose cp crowdsec/scenarios/kitabok-rate-limit-abuse.yaml crowdsec:/etc/crowdsec/scenarios/kitabok-rate-limit-abuse.yaml
+docker compose cp crowdsec/scenarios/bayt-al-hikmah-rate-limit-abuse.yaml crowdsec:/etc/crowdsec/scenarios/bayt-al-hikmah-rate-limit-abuse.yaml
 docker compose cp crowdsec/acquis.d/appsec.yaml crowdsec:/etc/crowdsec/acquis.d/appsec.yaml
-docker compose cp crowdsec/appsec-configs/kitabok-appsec-overlay.yaml crowdsec:/etc/crowdsec/appsec-configs/kitabok-appsec-overlay.yaml
+docker compose cp crowdsec/appsec-configs/bayt-al-hikmah-appsec-overlay.yaml crowdsec:/etc/crowdsec/appsec-configs/bayt-al-hikmah-appsec-overlay.yaml
 docker compose restart crowdsec
 
 echo "CrowdSec config installed. Check with:"
 echo "  docker compose exec crowdsec cscli metrics"
-echo "  docker compose exec crowdsec cscli scenarios list | grep kitabok"
+echo "  docker compose exec crowdsec cscli scenarios list | grep bayt-al-hikmah"

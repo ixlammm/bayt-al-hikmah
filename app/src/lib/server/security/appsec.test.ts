@@ -9,13 +9,13 @@ function event(
 	init: RequestInit = {},
 	ip = '203.0.113.50'
 ): RequestEvent {
-	const url = new URL(path, 'http://kitabok.cronnest.com');
+	const url = new URL(path, 'http://bayt-al-hikmah.cronnest.com');
 	return {
 		url,
 		request: new Request(url, {
 			...init,
 			headers: {
-				host: 'kitabok.cronnest.com',
+				host: 'bayt-al-hikmah.cronnest.com',
 				'user-agent': 'Mozilla/5.0 test',
 				'cf-connecting-ip': ip,
 				...(init.headers as Record<string, string> | undefined)
@@ -68,7 +68,7 @@ describe('evaluateAppSec', () => {
 		const headers = new Headers(seenInit?.headers);
 		expect(headers.get('x-crowdsec-appsec-ip')).toBe('203.0.113.50');
 		expect(headers.get('x-crowdsec-appsec-uri')).toBe('/catalogue?page=2');
-		expect(headers.get('x-crowdsec-appsec-host')).toBe('kitabok.cronnest.com');
+		expect(headers.get('x-crowdsec-appsec-host')).toBe('bayt-al-hikmah.cronnest.com');
 		expect(headers.get('x-crowdsec-appsec-verb')).toBe('GET');
 		expect(headers.get('x-crowdsec-appsec-api-key')).toBe('bouncer-key');
 		expect(headers.get('x-crowdsec-appsec-user-agent')).toBe('Mozilla/5.0 test');
@@ -200,7 +200,7 @@ describe('evaluateAppSec', () => {
 		}, { pathOverride: '/__crowdsec/check' });
 
 		expect(seenHeaders?.get('x-crowdsec-appsec-uri')).toBe('/__crowdsec/check');
-		expect(seenHeaders?.get('x-crowdsec-appsec-host')).toBe('kitabok.cronnest.com');
+		expect(seenHeaders?.get('x-crowdsec-appsec-host')).toBe('bayt-al-hikmah.cronnest.com');
 		expect(seenHeaders?.get('cookie')).toBe('a=b');
 		expect(result.action).toBe('challenge');
 	});
@@ -236,7 +236,7 @@ describe('evaluateAppSec', () => {
 		const body = await result.response!.text();
 		expect(body).toContain('<html lang="ar" dir="rtl">');
 		expect(body).toContain(`<title>${t('brand')}</title>`);
-		expect(body).toContain('id="kitabok-loader"');
+		expect(body).toContain('id="bayt-al-hikmah-loader"');
 		expect(body).toContain(t('loader.loading'));
 		expect(body).not.toContain('Security Check');
 		expect(body).toContain('/crowdsec-internal/challenge/fpscanner.js');
@@ -527,7 +527,7 @@ describe('AppSec in the security handle', () => {
 			expect(await response.text()).toBe('origin');
 		}
 		const fallback = await handle({ event: navigation(), resolve });
-		expect(await fallback.text()).toContain('id="kitabok-loader"');
+		expect(await fallback.text()).toContain('id="bayt-al-hikmah-loader"');
 		expect(resolved).toBe(12);
 		expect(requests.at(-1)).toBe('/__crowdsec/check');
 	});
