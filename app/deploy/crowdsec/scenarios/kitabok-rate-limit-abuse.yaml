@@ -1,0 +1,21 @@
+# Bans clients that keep hitting the app's per-IP rate limits.
+#
+# The app answers 429 and nginx logs it, so CrowdSec sees both the app-level and
+# nginx-level limits. Five 429s within ~50s is enough to stop a script that is
+# rotating paths to look like normal traffic.
+type: leaky
+name: kitabok/rate-limit-abuse
+description: 'Detect clients repeatedly hitting application rate limits'
+filter: "evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.http_status == '429'"
+groupby: evt.Meta.source_ip
+leakspeed: 10s
+capacity: 5
+blackhole: 5m
+labels:
+  service: http
+  confidence: 3
+  spoofable: 0
+  classification:
+    - attack.T1595
+  behavior: 'http:bruteforce'
+  label: 'Rate limit abuse'

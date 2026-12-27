@@ -1,0 +1,19 @@
+name: kitabok/appsec-overlay
+# Background bot challenge:
+# - Normal pages without a challenge cookie are allowed through (WAF rules still
+#   run); the app loads /__crowdsec/check in a hidden iframe to solve the
+#   proof-of-work + fingerprint challenge and receive __crowdsec_challenge.
+# - Once the cookie is present, SendChallenge() validates it on normal requests,
+#   so forged/expired cookies still get the fallback challenge page.
+# - /__crowdsec/check and the internal challenge endpoints always get the
+#   challenge. Admin and health paths never get challenged.
+inband:
+  pre_eval:
+    - filter: >-
+        req.URL.Path == '/admin' || req.URL.Path startsWith '/admin/' ||
+        req.URL.Path == '/up' ||
+        (!(req.URL.Path == '/__crowdsec/check') &&
+         !(req.URL.Path startsWith '/crowdsec-internal/challenge/') &&
+         !(req.Header.Get("Cookie") contains "__crowdsec_challenge="))
+      apply:
+        - ExemptFromChallenge("background")

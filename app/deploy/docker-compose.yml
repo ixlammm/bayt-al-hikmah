@@ -1,0 +1,224 @@
+name: kitabok
+
+x-api-environment: &api-environment
+  APP_NAME: Kitabok
+  APP_ENV: production
+  APP_DEBUG: 'false'
+  APP_KEY: ${APP_KEY:?set APP_KEY in deploy/.env}
+  APP_URL: ${APP_ORIGIN:?set APP_ORIGIN in deploy/.env}
+  LOG_CHANNEL: stderr
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_PORT: '5432'
+  DB_DATABASE: ${POSTGRES_DB:-kitabok}
+  DB_USERNAME: ${POSTGRES_USER:-kitabok}
+  DB_PASSWORD: ${POSTGRES_PASSWORD}
+  DB_QUEUE_RETRY_AFTER: '360'
+  FRONTEND_URL: ${APP_ORIGIN}
+  FRONTEND_URLS: ${APP_ORIGIN}
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+  ADMIN_NAME: ${ADMIN_NAME:-Site Admin}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitabok.test}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deploy/.env}
+  TGSCRAPER_URL: http://scraper:8090
+  TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:?set TGSCRAPER_TOKEN in deploy/.env}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY in deploy/.env}
+  GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3.5-flash}
+  DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+  DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+  AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-12}
+  MODEL2VEC_URL: http://embeddings:8091
+  MODEL2VEC_TOKEN: ${MODEL2VEC_TOKEN:?set MODEL2VEC_TOKEN in deploy/.env}
+  MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}
+  COVER_MATCHER_URL: http://covers:8092
+  COVER_MATCHER_TOKEN: ${COVER_MATCHER_TOKEN:?set COVER_MATCHER_TOKEN in deploy/.env}
+  COVER_NORMALIZE_ENABLED: ${COVER_NORMALIZE_ENABLED:-true}
+  COVER_RECONSTRUCT_ENABLED: ${COVER_RECONSTRUCT_ENABLED:-false}
+  IPGUARD_URL: http://ipguard:8100
+  IPGUARD_ENABLED: 'true'
+  IPGUARD_FAIL_OPEN: 'true'
+  CROWDSEC_LAPI_URL: http://crowdsec:8080
+  CROWDSEC_APPSEC_URL: http://crowdsec:7422
+  CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
+  CROWDSEC_MONITOR_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
+  CROWDSEC_MONITOR_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:?set CROWDSEC_MONITOR_PASSWORD in deploy/.env}
+  INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in deploy/.env}
+
+services:
+  db:
+    # pgvector is required by the author embedding search.
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kitabok}
+      POSTGRES_USER: ${POSTGRES_USER:-kitabok}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  api:
+    build:
+      context: ../../api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *api-environment
+    volumes:
+      - api-storage:/app/storage/app/public
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8000:8000'
+    networks: [internal]
+
+  worker:
+    build:
+      context: ../../api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ['php', 'artisan', 'queue:work', '--tries=2', '--timeout=300', '--sleep=1']
+    environment:
+      <<: *api-environment
+    volumes:
+      - api-storage:/app/storage/app/public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+  scraper:
+    build:
+      context: ../../scraping
+    restart: unless-stopped
+    environment:
+      TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:?set TGSCRAPER_TOKEN in deploy/.env}
+    networks: [internal]
+
+  embeddings:
+    build:
+      context: ../../embeddings
+    restart: unless-stopped
+    environment:
+      MODEL2VEC_TOKEN: ${MODEL2VEC_TOKEN:?set MODEL2VEC_TOKEN in deploy/.env}
+      MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}
+    networks: [internal]
+
+  covers:
+    build:
+      context: ../../covers
+    restart: unless-stopped
+    environment:
+      COVER_MATCHER_TOKEN: ${COVER_MATCHER_TOKEN:?set COVER_MATCHER_TOKEN in deploy/.env}
+    networks: [internal]
+
+  ipguard:
+    build:
+      context: ../../ipguard
+    restart: unless-stopped
+    environment:
+      IPGUARD_DB: /data/ipguard.sqlite
+      IPGUARD_DATA_DIR: /data
+      IPGUARD_HOST: 0.0.0.0
+      IPGUARD_PORT: '8100'
+      IPGUARD_ALLOWED_COUNTRIES: DZ
+      PROXY_DAILY_LIMIT_MB: ${PROXY_DAILY_LIMIT_MB:-0}
+      IPLOCATE_API_KEY: ${IPLOCATE_API_KEY:?set IPLOCATE_API_KEY in deploy/.env}
+      FLASHPROXY_LITE_PROXIES: ${FLASHPROXY_LITE_PROXIES}
+    volumes:
+      - ipguard-data:/data
+    networks: [internal]
+
+  ipguard-tor:
+    build:
+      context: ../../ipguard
+    restart: unless-stopped
+    command: ['bun', 'run', 'src/cli.ts', 'harvest:tor']
+    environment:
+      IPGUARD_DB: /data/ipguard.sqlite
+      IPGUARD_DATA_DIR: /data
+      TOR_EXIT_COUNTRY: dz
+    volumes:
+      - ipguard-data:/data
+    depends_on:
+      - ipguard
+    networks: [internal]
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ORIGIN: ${APP_ORIGIN}
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      BODY_SIZE_LIMIT: 50M
+      API_URL: http://api:8000
+      # The app is only reachable through nginx on this host.
+      TRUST_PROXY: 'true'
+      SECURITY_ENABLED: 'true'
+      CROWDSEC_LAPI_URL: http://crowdsec:8080
+      CROWDSEC_APPSEC_URL: http://crowdsec:7422
+      CROWDSEC_BOUNCER_KEY: ${CROWDSEC_APP_BOUNCER_KEY:?set CROWDSEC_APP_BOUNCER_KEY in deploy/.env}
+      IPGUARD_URL: http://ipguard:8100
+      IPGUARD_ENABLED: 'true'
+      IPGUARD_FAIL_OPEN: 'true'
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY}
+      FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      FIREBASE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET}
+      FIREBASE_MESSAGING_SENDER_ID: ${FIREBASE_MESSAGING_SENDER_ID}
+      FIREBASE_APP_ID: ${FIREBASE_APP_ID}
+      FIREBASE_MEASUREMENT_ID: ${FIREBASE_MEASUREMENT_ID}
+      FIREBASE_APP_CHECK_SITE_KEY: ${FIREBASE_APP_CHECK_SITE_KEY}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in deploy/.env}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in deploy/.env}
+    depends_on:
+      - api
+      - crowdsec
+      - ipguard
+    ports:
+      - '127.0.0.1:3000:3000'
+    networks: [internal]
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.1
+    restart: unless-stopped
+    environment:
+      COLLECTIONS: 'crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/whitelist-good-actors crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/appsec-bot-challenge'
+      NO_HUB_UPGRADE: 'true'
+      # Must match the group that owns /var/log/nginx/*.log on the host.
+      GID: ${CROWDSEC_GID:-4}
+      TZ: ${TZ:-UTC}
+      # Creates the bouncer key used by the SvelteKit app and Laravel on first start.
+      BOUNCER_KEY_app: ${CROWDSEC_APP_BOUNCER_KEY}
+      # Machine account used by the Laravel dashboard to read alerts.
+      AGENT_USERNAME: ${CROWDSEC_MONITOR_USERNAME:-kitabok-monitor}
+      AGENT_PASSWORD: ${CROWDSEC_MONITOR_PASSWORD:?set CROWDSEC_MONITOR_PASSWORD in deploy/.env}
+    volumes:
+      - crowdsec-data:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+      - /var/log/nginx:/var/log/nginx:ro
+    ports:
+      # Host nginx bouncer and cscli connect here; never expose publicly.
+      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:7422:7422'
+    networks: [internal]
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  db-data:
+  api-storage:
+  crowdsec-data:
+  crowdsec-config:
+  ipguard-data:
