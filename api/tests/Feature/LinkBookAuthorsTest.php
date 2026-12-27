@@ -14,7 +14,7 @@ class LinkBookAuthorsTest extends TestCase
     public function test_it_links_book_lines_to_sourced_authors_and_deletes_manual_authors(): void
     {
         $manual = Author::factory()->create(['display_name' => 'محمد بن إسماعيل البخاري']);
-        $manualText = Author::factory()->create(['display_name' => 'فريق كتابك']);
+        $manualText = Author::factory()->create(['display_name' => 'فريق بيت الحكمة']);
         $imported = Author::factory()->create([
             'display_name' => 'البخاري',
             'source' => 'shamila.ws',
@@ -29,7 +29,7 @@ class LinkBookAuthorsTest extends TestCase
         ]);
         $text = $book->authors()->create([
             'author_id' => $manualText->id,
-            'name' => 'فريق كتابك',
+            'name' => 'فريق بيت الحكمة',
             'position' => 1,
         ]);
 
@@ -40,7 +40,7 @@ class LinkBookAuthorsTest extends TestCase
         $this->assertSame('البخاري', $linked->name);
 
         $this->assertNull($text->fresh()->author_id);
-        $this->assertSame('فريق كتابك', $text->fresh()->name);
+        $this->assertSame('فريق بيت الحكمة', $text->fresh()->name);
 
         $this->assertDatabaseMissing('authors', ['id' => $manual->id]);
         $this->assertDatabaseMissing('authors', ['id' => $manualText->id]);

@@ -42,7 +42,7 @@ const messages = {
 	'menu.emptyDropdown': 'No groups yet — add one to build this dropdown.',
 	'menu.emptyGroup': 'No links yet',
 	'menu.previewTitle': 'Storefront preview',
-	'menu.previewBrand': 'كتابك',
+	'menu.previewBrand': 'بيت الحكمة',
 	'menu.previewSearch': 'ابحث عن كتاب أو مؤلف…',
 	'menu.previewCart': 'السلة',
 	'menu.selectedItem': 'Selected item',

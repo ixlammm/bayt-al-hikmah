@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'brand' => 'Kitabok',
+    'brand' => 'Bayt Al Hikmah',
     'badge' => 'Admin',
     'subtitle' => 'Site admin',
     'role' => 'Administrator',
@@ -40,7 +40,7 @@ return [
         'password' => 'Password',
         'remember' => 'Remember me on this device',
         'submit' => 'Sign in',
-        'foot' => 'Kitabok team area',
+        'foot' => 'Bayt Al Hikmah team area',
         'back' => 'Back to the site',
         'invalid' => 'The email address or password is incorrect.',
         'inactive' => 'This account has been deactivated.',

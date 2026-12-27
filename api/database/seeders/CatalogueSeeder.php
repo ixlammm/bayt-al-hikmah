@@ -345,7 +345,7 @@ class CatalogueSeeder extends Seeder
                 'library' => 'talib',
                 'category' => 'al-sira-lil-atfal',
                 'title' => 'السيرة النبوية للأطفال',
-                'authors' => ['فريق كتابك'],
+                'authors' => ['فريق بيت الحكمة'],
                 'volumes_count' => 1,
                 'paper_quality' => 'ورق مقوى مصور',
                 'verifier' => null,
