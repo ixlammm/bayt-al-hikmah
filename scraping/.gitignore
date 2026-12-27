@@ -1,0 +1,5 @@
+/tgscraper
+/bin/
+*.test
+
+/datasets/

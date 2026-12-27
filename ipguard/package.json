@@ -1,0 +1,15 @@
+{
+	"name": "kitabok-ipguard",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"serve": "bun run src/cli.ts serve",
+		"harvest:proxy": "bun run src/cli.ts harvest:proxy",
+		"harvest:tor": "bun run src/cli.ts harvest:tor",
+		"import": "bun run src/cli.ts import",
+		"check": "bun run src/cli.ts check",
+		"stats": "bun run src/cli.ts stats",
+		"test": "bun test"
+	}
+}

@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules/
+vendor/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite-*
+
+# Local env files (keep the examples)
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Local logs and scratch data
+.dev-logs/
+.openchamber/
+misc/
+scraping/datasets/
+ipguard/data/
+drizzle/data/
+
+# Book cover detection experiment data
+tests/book_cover_detection/all_images/
+tests/book_cover_detection/out/
+tests/book_cover_detection/obb_dataset/
+tests/book_cover_detection/runs/
+tests/book_cover_detection/models/
+tests/book_cover_detection/images/
+tests/book_cover_detection/yolo11n-obb.pt

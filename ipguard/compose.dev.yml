@@ -1,0 +1,34 @@
+services:
+  ipguard:
+    build:
+      context: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      IPGUARD_HOST: 0.0.0.0
+      IPGUARD_DB: /data/ipguard.sqlite
+      IPGUARD_DATA_DIR: /data
+    volumes:
+      - ipguard-data:/data
+    ports:
+      # The Laravel API and SvelteKit dev server run on the host and call this.
+      - '127.0.0.1:8100:8100'
+
+  tor-harvester:
+    build:
+      context: .
+    restart: unless-stopped
+    command: ['bun', 'run', 'src/cli.ts', 'harvest:tor']
+    env_file:
+      - .env
+    environment:
+      IPGUARD_DB: /data/ipguard.sqlite
+      IPGUARD_DATA_DIR: /data
+    volumes:
+      - ipguard-data:/data
+    depends_on:
+      - ipguard
+
+volumes:
+  ipguard-data:

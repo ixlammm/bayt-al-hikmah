@@ -1,0 +1,11 @@
+services:
+  embeddings:
+    build:
+      context: .
+    restart: unless-stopped
+    # The API dev container runs with --network host, so binding here makes
+    # http://127.0.0.1:8091 reachable from PHP without publishing a port.
+    network_mode: host
+    environment:
+      MODEL2VEC_TOKEN: ${MODEL2VEC_TOKEN:-dev-token}
+      MODEL2VEC_MODEL: ${MODEL2VEC_MODEL:-minishlab/potion-multilingual-128M}

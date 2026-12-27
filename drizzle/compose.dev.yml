@@ -1,0 +1,26 @@
+services:
+  drizzle-gateway:
+    image: ghcr.io/drizzle-team/gateway:latest
+    container_name: kitabok-drizzle-gateway
+    restart: unless-stopped
+    ports:
+      # Only the host (and the Cloudflare tunnel) can reach the gateway.
+      - '127.0.0.1:4983:4983'
+    env_file:
+      - .env
+    environment:
+      PORT: '4983'
+      STORE_PATH: /app
+    volumes:
+      - drizzle-gateway-data:/app
+    networks:
+      - default
+      - postgres
+
+networks:
+  postgres:
+    external: true
+    name: ${DRIZZLE_POSTGRES_NETWORK:-seaweed_postgres_default}
+
+volumes:
+  drizzle-gateway-data:

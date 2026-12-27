@@ -1,0 +1,28 @@
+{
+	"name": "kitabok",
+	"private": true,
+	"scripts": {
+		"dev": "concurrently -k -n api,worker,scraper,embeddings,covers,ipguard,crowdsec,admin,web,drizzle -c yellow,green,magenta,blue,cyan,red,yellow,magenta,cyan,gray \"bun run dev:api\" \"bun run dev:worker\" \"bun run dev:scraper\" \"bun run dev:embeddings\" \"bun run dev:covers\" \"bun run dev:ipguard\" \"bun run dev:crowdsec\" \"bun run dev:admin\" \"bun run dev:web\" \"bun run dev:drizzle\"",
+		"dev:api": "cd api && ./bin/serve",
+		"dev:admin": "cd api && bun run dev",
+		"dev:web": "cd app && bun run dev",
+		"dev:tailscale": "concurrently -k -n api,worker,scraper,embeddings,ipguard,crowdsec,admin,web,drizzle,ts-web,ts-api -c yellow,green,magenta,blue,red,yellow,magenta,cyan,gray,blue,green \"bun run dev:api\" \"bun run dev:worker\" \"bun run dev:scraper\" \"bun run dev:embeddings\" \"bun run dev:ipguard\" \"bun run dev:crowdsec\" \"bun run dev:admin\" \"bun run dev:web\" \"bun run dev:drizzle\" \"wait-on tcp:5173 && tailscale serve --http=5173 5173\" \"wait-on tcp:8000 && tailscale serve --http=8000 8000\"",
+		"build": "bun run build:web && bun run build:admin",
+		"build:web": "cd app && bun run build",
+		"build:admin": "cd api && bun run build",
+		"check": "cd app && bun run check",
+		"test": "cd api && ./bin/php artisan test",
+		"dev:worker": "cd api && ./bin/php artisan queue:work --tries=2 --timeout=300 --sleep=1",
+		"dev:scraper": "docker compose -f scraping/compose.dev.yml up",
+		"dev:embeddings": "docker compose -f embeddings/compose.dev.yml up",
+		"dev:covers": "docker compose -f covers/compose.dev.yml up",
+		"dev:ipguard": "docker compose -f ipguard/compose.dev.yml up",
+		"dev:drizzle": "docker compose -f drizzle/compose.dev.yml up",
+		"test:ipguard": "cd ipguard && bun test",
+		"dev:crowdsec": "mkdir -p app/.dev-logs && touch app/.dev-logs/access.log && docker compose -f app/compose.crowdsec.dev.yml up"
+	},
+	"devDependencies": {
+		"concurrently": "^10.0.7",
+		"wait-on": "^9.5.1"
+	}
+}

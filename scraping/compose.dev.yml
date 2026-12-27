@@ -1,0 +1,11 @@
+services:
+  scraper:
+    build:
+      context: .
+    restart: unless-stopped
+    # The API dev container runs with --network host, so binding here makes
+    # http://127.0.0.1:8099 reachable from PHP without publishing a port.
+    network_mode: host
+    environment:
+      TGSCRAPER_ADDR: 127.0.0.1:8099
+      TGSCRAPER_TOKEN: ${TGSCRAPER_TOKEN:-dev-token}
